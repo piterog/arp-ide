@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-07",
+  "path": "large.txt",
+  "baselineBytes": 8100000,
+  "baselineLines": 100000,
+  "baselineDigest": "139263b8eff082672cada149d36a43b43f4ee92cce2cf9732ced337e51f73939",
+  "openAndNavigate": "confirmed_manual",
+  "unsavedNativeClose": "blocked_manual",
+  "saveAndReopen": "confirmed_manual",
+  "ownerCloseTitle": "Salve o arquivo antes de fechar",
+  "originalDiskPreservedBeforeSave": true,
+  "originalPrefixPreservedInSnapshot": true,
+  "snapshotBytes": 8100032,
+  "snapshotDigest": "1b22d940c7f89b3015340b9b21074b83f7071c151a56b1e8368090874eb2b842",
+  "snapshotMode": "0600",
+  "appendedText": "ARP_LARGEFILE_CHECK ação Café",
+  "savedBytes": 8100032,
+  "savedDigest": "1b22d940c7f89b3015340b9b21074b83f7071c151a56b1e8368090874eb2b842",
+  "originalPrefixPreservedAfterSave": true,
+  "snapshotClearedAfterSave": true,
+  "windowClosedByOwner": true,
+  "configuredInputSources": [
+    "xkb:br",
+    "xkb:us+intl"
+  ],
+  "observedActiveInputEngine": "xkb:us:intl:eng",
+  "inputObservationNote": "Read from GNOME/IBus during this session; not a full per-keystroke input-method trace.",
+  "exitCode": 0,
+  "ownedProfileProcessesAfterClose": [],
+  "workPausedByOwner": true
+}

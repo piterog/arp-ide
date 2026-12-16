@@ -1,0 +1,74 @@
+# Editor e workspace
+Monaco gerencia modelos por URI; abas, grupos, sessões, arquivos e recuperação são responsabilidade do ArP. Sincronizar mudanças com LSP, preservar encoding/EOL, detectar arquivos externos e conflitos de salvamento. Não perder buffers ao trocar projeto. Explorer virtualizado, operações explícitas e Git decorations. Uma janela por projeto; favoritos e recentes. Busca textual via rg com regex, filtros, gitignore, streaming/cancelamento; busca de nomes e símbolos separada. Critérios: abrir/salvar/copiar/mover arquivo de fixture, restaurar sessão, pesquisar e navegar para linha; recuperar buffer após falha simulada sem sobrescrever mudança externa.
+
+O editor também permite comparar dois caminhos relativos do workspace em uma visualização Monaco
+lado a lado e somente leitura. Os dois conteúdos são lidos do disco pelo `file_read` autorizado;
+o buffer aberto e suas alterações não salvas permanecem separados. Leituras fora do workspace ou
+com formato/tamanho não suportado retornam erro. Fechar ou limpar descarta respostas atrasadas e
+libera os modelos. Comparação entre versões Git ainda não integra esse fluxo.
+
+## Entrega 002 no Fedora
+
+No Fedora, `arpi .` escolhe o diretório atual para a janela principal e
+`arpi caminho` escolhe outra pasta. A abertura segue a [ADR 017](../decisions/017-arpi.md).
+O alvo inicial é o primeiro do seletor. Sem argumento, a tela inicial permite
+escolher a combinação de PHP e Laravel. Fechar o projeto volta a essa tela.
+
+Cada janela possui uma coleção de até 128 documentos e oito leituras simultâneas.
+Cada aba mantém modelo Monaco e posição. Só a aba ativa mantém a superfície de edição.
+O monitoramento agrupa os caminhos carregados. Ctrl+S salva a aba ativa. Ctrl+P busca
+nomes no projeto e nas abas. Ctrl+Shift+F abre a busca de conteúdo. Ctrl+E lista os
+últimos 32 arquivos visitados, inclusive abas fechadas. Reabrir relê o arquivo e
+reposiciona o cursor. Limpar a lista ou fechar o projeto esquece esses dados. A lateral
+lista uma pasta por expansão e permite comparar dois arquivos salvos. Em projeto
+confiável, os botões de criação permitem escolher a raiz ou a pasta selecionada.
+A criação é exclusiva e não substitui entradas existentes.
+
+Com confiança e Phpactor, Ctrl+B consulta a definição e Alt+F7 busca referências.
+Alt+Seta esquerda volta ao ponto de origem. Alt+F12 alterna o terminal. Ctrl+K fora
+dos campos, do terminal e do Monaco abre a revisão Git em projeto confiável.
+Fonte, tamanho, indentação e espaços ficam nos dados privados do usuário. A sessão por
+projeto guarda dimensões dos painéis e até 32 abas, incluindo a ativa. Ao escolher de
+novo a pasta, a aba ativa carrega primeiro. As demais são lidas quando selecionadas.
+Arquivos indisponíveis são omitidos com aviso. **Esquecer sessão deste projeto** remove
+o registro e desativa novas gravações da sessão até a próxima abertura. Essa opção não
+altera os arquivos do projeto nem apaga a recuperação de texto da ADR 004.
+Consultar [evidências e limites](../evidence/002-ide-diaria.md).
+
+## Serviço de busca e watch da PoC — T038
+
+`src-tauri/src/services/search.rs` oferece `start`, `watch`, `read_output`, `cancel`, `close`
+e `close_workspace`, com IDs pertencentes à janela/workspace. Não executa código do projeto;
+busca e observação podem ocorrer em workspace não confiável. Nenhuma operação modifica buffers,
+revisões ou arquivos. A integração T041 deverá tratar a notificação como invalidação, reler pelo
+serviço seguro e preservar buffers alterados. A verificação de revisão no salvamento continua
+obrigatória, pois notificações não equivalem a um snapshot consistente do disco.
+
+Busca aceita texto literal ou regex do motor padrão do ripgrep, extensões alfanuméricas sem
+ponto e globs de exclusão. Configuração externa do rg e ignores globais/de diretórios pais são
+desabilitados; ignores locais são preservados. Arquivos ocultos e binários seguem a política
+padrão do rg. A descoberta por `--files --null` é limitada a 4 MiB; a leitura de conteúdo usa
+arquivos regulares abertos por handles e protegidos contra escape/symlink, em lotes de até 32.
+O executável recebe aliases `/proc/<pid>/fd/<fd>`, sem abrir os caminhos relativos do usuário.
+Essa separação acrescenta subprocessos por lote; seu custo real fica para as medições da PoC.
+
+Cada stream tem até 64 eventos enfileirados, cada um limitado a 64 KiB serializados; são no
+máximo quatro streams (busca/watch) por workspace. Eventos carregam ID e sequência crescente;
+o término fica separado da fila e só é entregue depois dos dados, uma vez. Busca tem prazo de
+60 s, teto de 10.000 ocorrências e verifica o limite de arquivo de 16 MiB ao abrir cada handle.
+Linhas/eventos grandes e excesso de ocorrências falham explicitamente, preservando os resultados
+parciais com estado final de falha. Linhas são numeradas desde 1; ranges usam offsets de bytes
+UTF-8 desde 0, a converter para as posições do editor na T041. Caminhos/textos sem representação
+UTF-8 nesta API são rejeitados explicitamente. Documentos podem mudar durante a busca.
+
+Monitoramento usa `notify` 8.2.0, fixado no Cargo.lock, sem recursos padrão de outras plataformas.
+O backend Linux observa os pais fixados de até 128 documentos existentes, sem recursão ou
+seguimento de symlinks do projeto. Observar o pai permite detectar trocas atômicas de arquivo.
+O callback não bloqueia; overflow da fila ou indicação de eventos perdidos encerra o stream
+com `RescanRequired`. O consumidor deverá reler e recriar a observação. Fechar aguarda o worker
+e a liberação do handler do notify; erro de coleta permanece explícito.
+
+Fontes da dependência: [Config do notify](https://docs.rs/notify/8.2.0/notify/struct.Config.html),
+metadados conferidos por `cargo info notify@8.2.0` (CC0-1.0, Rust mínimo 1.77).
+Resultados e limitações em [search.md](../poc/evidence/search.md). IPC, UI, vínculo ao registro
+de operações e fechamento pela janela permanecem na T041.

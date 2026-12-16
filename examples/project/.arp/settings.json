@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "git": {
+    "aiCommit": {
+      "enabled": true,
+      "language": "pt-BR",
+      "provider": "openai",
+      "format": "[{ticket}] {summary}",
+      "maxSubjectLength": 72,
+      "includeDescription": true,
+      "includeEmoji": false,
+      "promptFile": ".arp/prompts/commit.md",
+      "diffScope": "staged"
+    }
+  }
+}

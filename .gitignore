@@ -1,0 +1,29 @@
+# Dependências e builds
+node_modules/
+dist/
+coverage/
+src-tauri/target/
+src-tauri/gen/
+
+# Ferramentas e dados gerados localmente
+.specify/feature.json
+.specify/integrations/packages/
+.specify/integrations/packages.json
+.specify/extensions/*/local-config.yml
+
+# Configuração local e segredos
+.env
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key
+
+# Saídas locais
+__pycache__/
+*.py[cod]
+*.log
+*.swp
+*.swo
+.DS_Store
+Thumbs.db

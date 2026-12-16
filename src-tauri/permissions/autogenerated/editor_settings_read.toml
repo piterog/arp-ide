@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-editor-settings-read"
+description = "Enables the editor_settings_read command without any pre-configured scope."
+commands.allow = ["editor_settings_read"]
+
+[[permission]]
+identifier = "deny-editor-settings-read"
+description = "Denies the editor_settings_read command without any pre-configured scope."
+commands.deny = ["editor_settings_read"]

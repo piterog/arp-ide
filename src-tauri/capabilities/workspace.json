@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "workspace",
+  "description": "Minimal capability for backend-created workspace windows.",
+  "windows": ["workspace-*"],
+  "permissions": ["poc-workspace-commands"]
+}

@@ -1,0 +1,1 @@
+{"schemaVersion":1,"commands":[{"id":"laravel.test","name":"Executar testes","executable":"php","args":["artisan","test"],"cwd":".","confirm":true}]}

@@ -1,0 +1,36 @@
+# G05.5 — resolução visual limitada de conflitos Git
+
+**Data:** 2026-12-15  
+**Decisão:** [ADR 013 aprovada](../../decisions/013-git-conflict-resolution.md)
+
+## Entrega
+
+O painel Git enumera conflitos locais e apresenta as versões base, ours e theirs por identificadores opacos. O usuário edita o resultado completo, solicita uma prévia e confirma a gravação. O backend restringe a operação a um arquivo regular UTF-8 de até 1 MiB com estágios 1/2/3. Para detectar rename/modify, compara os caminhos de conflito com renomes detectados em cada merge base, com limite de 64 bases; IDs marcados como não suportados também são rejeitados nos endpoints de lado e prévia. A confirmação revalida confiança, HEAD, índice, conteúdo/modo do worktree e estado do conflito; prepara o novo índice sem executar hooks ou filtros e grava arquivo e índice com journal privado de recuperação.
+
+O journal fica em diretório da aplicação com permissões restritas, tem limites para quantidade e espaço e é oferecido para recuperação explícita. A recuperação compara os estados atuais com os bytes registrados; se houver divergência, recusa-se a sobrescrever. Enquanto um journal pendente existe para a raiz do repositório, mutações Git ficam bloqueadas.
+
+Conflitos add/add, delete/modify, rename, conflito de modo, binário, UTF-8 inválido, arquivo ausente, symlink, gitlink/submódulo e caminhos que não possam ser abertos com segurança são exibidos como não suportados e não podem ser confirmados. A resolução é de conteúdo completo, sem combinação automática de marcadores ou aplicação parcial.
+
+## Validação executada
+
+- `src-tauri/tests/git.rs`: resolução em SHA-1 e SHA-256; leitura opaca dos três estágios; cancelamento; rejeição de confirmação obsoleta após alteração do worktree, índice ou HEAD; verificação de que somente o arquivo selecionado e sua entrada de índice são alterados após sucesso. Add/add, delete/modify, rename/modify, binário, UTF-8 inválido, symlink e conteúdo acima de 1 MiB são informados como não suportados; arquivo/índice permanecem intactos. Tentativas diretas de ler lados ou pedir prévia para um ID de conflito rename também são recusadas.
+- Testes do journal: recuperação com worktree alterado e índice antigo; índice trocado antes da marca de commit; recusa de arquivo divergente; limpeza de journal já committed preservando o resultado. Injeção de falhas após seis limites duráveis (índice preparado, journal persistido, lock criado, arquivo substituído, índice confirmado e journal marcado como committed) recuperou o estado esperado. Um processo filho também saiu abruptamente após a substituição do arquivo e antes da troca do índice; o processo pai restaurou arquivo e índice e removeu o `index.lock` órfão. O encerramento abrupto foi produzido por `process::exit` no filho nos pontos instrumentados, não por SIGKILL aleatório dentro de uma syscall. Outro filho saiu após a renomeação atômica do journal para limpeza; após simular remoção parcial do tombstone, uma nova consulta retomou a limpeza e manteve o resultado committed. Todos passaram.
+- Uma regressão adicional injeta erro antes de cada chamada de gravação/sincronização instrumentada na transação completa, incluindo journal, índice bloqueado e sincronizações de diretório, e verifica a recuperação do par arquivo/índice. Ela encontrou lock vazio deixado por falha de gravação em `.git/index.lock`; agora o serviço compara dispositivo/inode com o descritor que criou e remove apenas esse lock antes de retornar o erro. A varredura de todos os limites passou.
+- Um teste concorrente pausa a confirmação após substituir o arquivo e inicia um processo Python separado que altera o mesmo caminho antes da troca final do índice. A confirmação retorna `STALE`, conserva os bytes escritos pelo processo externo e deixa o journal pendente; a recuperação detecta a divergência e se recusa a sobrescrever o arquivo. Esse teste cobre essa janela específica, não toda interleaving possível nem um segundo processo ArP disputando `.git/index.lock`.
+- Outro teste pausa após criar `.git/index.lock` e executa `git add` em processo separado. O Git concorrente falha ao adquirir o lock e não altera o índice; liberada a pausa, ArP conclui a resolução e o repositório fica sem entradas não mescladas nem lock órfão.
+- `tests/unit/git-branches.spec.ts`: seis testes passaram, cobrindo contrato/UI de conflito e recuperação.
+- Smoke desktop Fedora, após rebuild de release com a limpeza de `index.lock` em caso de erro, em fixture descartável: `tests/desktop/git-file-comparison.spec.ts` passou (1 teste), incluindo comparação e mutações Git, resolução, prévia e confirmação. Fixture: `/tmp/arp-poc-validation-aflzasnv`.
+- Suíte Rust completa, serializada com `--test-threads=1`: passou; biblioteca 69 passaram/1 ignorado, testes Git 46 passaram/1 ignorado e as demais suítes passaram (1 teste de Secret Service ignorado). A execução paralela inicial excedeu o limite global de snapshots e falhou com `LimitExceeded`; a repetição serial passou. Clippy `--all-targets -- -D warnings` e `cargo fmt --check` passaram nesta atualização; typecheck, lint e Prettier passaram na atualização anterior.
+- Suíte frontend completa: 60 passaram e 1 ficou marcado como todo. Typecheck, lint e formatação passaram após as alterações.
+
+Em uma repetição do smoke final, o fluxo de troca de branch após edição externa do fixture retornou `STALE` em vez da resposta esperada de worktree sujo; nenhuma mutação foi feita. A repetição com fixture novo passou. A ocorrência intermitente continua sem causa identificada e não se declara uma correção causal.
+
+## Limitações e trabalho restante
+
+Ainda faltam injeção de escrita parcial dentro da syscall, falha real de hardware/fsync, SIGKILL aleatório em cada syscall da transação, interleavings concorrentes em todos os limites, disputa de `.git/index.lock` entre processos ArP e cobertura de todos os caminhos inseguros e symlinks possíveis; há cobertura específica de symlink de arquivo e de diretório pai. Os erros injetados ocorrem imediatamente antes das chamadas de escrita/sincronização e não simulam bytes parcialmente escritos pelo kernel. Há testes de autorização/revogação no serviço e na entrega IPC, SHA-1/SHA-256, obsolescência por worktree/índice/HEAD, limite de conteúdo, conflitos binários/add/add/delete-modify/rename-modify/UTF-8 inválido/symlink/gitlink, traversal por symlink pai com sentinel externo, recuperação de journal divergente, alteração externa concorrente no intervalo da substituição do arquivo e commit do índice e recusa de `git add` concorrente pelo `index.lock`. A execução paralela da suíte Git também satura o limite global de snapshots; a suíte passou serialmente. Portanto, a validação de aceite permanece parcial. O sistema deixa journal pendente para ação explícita se não puder determinar com segurança o estado.
+
+O journal guarda temporariamente cópias do conteúdo do arquivo e do índice em armazenamento privado da aplicação. Isso pode duplicar dados sensíveis até recuperação ou limpeza. Não foi usado projeto do usuário como fixture.
+
+## Aceite do proprietário — 2026-12-16
+
+O proprietário aceitou G05.5 dentro do escopo da ADR 013 e com base nas evidências acima. As limitações técnicas descritas permanecem registradas como riscos conhecidos, sem bloquear este aceite.

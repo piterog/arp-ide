@@ -1,0 +1,23 @@
+{
+  "name": "arp-fixtures/php-8.2",
+  "type": "project",
+  "description": "Fixture local para análise estática da PoC ArP.",
+  "require": {
+    "php": "8.2.*"
+  },
+  "autoload": {
+    "psr-4": {
+      "Arp\\Fixture\\": "src/"
+    }
+  },
+  "config": {
+    "allow-plugins": false,
+    "platform": {
+      "php": "8.2.0"
+    },
+    "preferred-install": "dist",
+    "sort-packages": true
+  },
+  "minimum-stability": "stable",
+  "prefer-stable": true
+}

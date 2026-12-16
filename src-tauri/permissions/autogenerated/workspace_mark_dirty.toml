@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-workspace-mark-dirty"
+description = "Enables the workspace_mark_dirty command without any pre-configured scope."
+commands.allow = ["workspace_mark_dirty"]
+
+[[permission]]
+identifier = "deny-workspace-mark-dirty"
+description = "Denies the workspace_mark_dirty command without any pre-configured scope."
+commands.deny = ["workspace_mark_dirty"]

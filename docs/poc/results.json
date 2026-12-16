@@ -1,0 +1,3073 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-15T11:51:15+00:00",
+  "environment": {
+    "fingerprint": "6363aecac3a38f810f2e26690b02764491bd1118538d49a4815f8136699b8075",
+    "versions": {
+      "python3": {
+        "path": "/usr/bin/python3",
+        "status": "present",
+        "version": "Python 3.15.2"
+      },
+      "rustc": {
+        "path": "/usr/bin/rustc",
+        "status": "present",
+        "version": "rustc 1.100.0 (0ef1bc386 2026-11-09) (Fedora 1.100.0-1.fc45)"
+      },
+      "cargo": {
+        "path": "/usr/bin/cargo",
+        "status": "present",
+        "version": "cargo 1.100.0 (3acc79c0c 2026-11-05) (Fedora 1.100.0-1.fc45)"
+      },
+      "rustfmt": {
+        "path": "/usr/bin/rustfmt",
+        "status": "present",
+        "version": "rustfmt 1.11.0"
+      },
+      "cargo-clippy": {
+        "path": "/usr/bin/cargo-clippy",
+        "status": "present",
+        "version": "clippy 0.1.100"
+      },
+      "gcc": {
+        "path": "/usr/bin/gcc",
+        "status": "present",
+        "version": "gcc (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3)"
+      },
+      "g++": {
+        "path": "/usr/bin/g++",
+        "status": "present",
+        "version": "g++ (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3)"
+      },
+      "make": {
+        "path": "/usr/bin/make",
+        "status": "present",
+        "version": "GNU Make 4.4.1"
+      },
+      "node": {
+        "path": "/usr/bin/node",
+        "status": "present",
+        "version": "v24.22.3"
+      },
+      "npm": {
+        "path": "/usr/local/bin/npm",
+        "status": "present",
+        "version": "11.8.0"
+      },
+      "php": {
+        "path": "$HOME/.config/herd-lite/bin/php",
+        "status": "present",
+        "version": "PHP 8.4.1 (cli) (built: Nov 21 2024 08:58:25) (NTS)"
+      },
+      "composer": {
+        "path": "$HOME/.config/herd-lite/bin/composer",
+        "status": "present",
+        "version": "Composer version 2.8.12 2025-09-19 13:41:59"
+      },
+      "git": {
+        "path": "/usr/bin/git",
+        "status": "present",
+        "version": "git version 2.56.1"
+      },
+      "rg": {
+        "path": "$HOME/.codex/packages/app-server-daemon/releases/0.172.0-x86_64-unknown-linux-musl/codex-path/rg",
+        "status": "present",
+        "version": "ripgrep 15.2.0 (rev e89fff89ac)"
+      },
+      "curl": {
+        "path": "/usr/bin/curl",
+        "status": "present",
+        "version": "curl 8.21.0 (x86_64-redhat-linux-gnu) libcurl/8.21.0 OpenSSL/4.0.3 zlib/1.3.1.zlib-ng brotli/1.2.1 zstd/1.6.0 libidn2/2.3.8 libpsl/0.23.1 libssh/0.12.2/openssl/zlib nghttp2/1.69.0 ngtcp2/1.22.1 nghttp"
+      },
+      "wget": {
+        "path": "/usr/bin/wget",
+        "status": "present",
+        "version": "GNU Wget2 2.3.0 - multithreaded metalink/file/website downloader"
+      },
+      "file": {
+        "path": "/usr/bin/file",
+        "status": "present",
+        "version": "file-5.48"
+      },
+      "phpactor": {
+        "status": "missing"
+      },
+      "zenity": {
+        "path": "/usr/bin/zenity",
+        "status": "present",
+        "version": "4.2.2"
+      },
+      "tauri-driver": {
+        "path": "$HOME/dev/ArP/src-tauri/target/poc-tools/bin/tauri-driver",
+        "status": "present",
+        "version": "2.2.0"
+      },
+      "PhpStorm": {
+        "path": "/opt/PhpStorm-253.30387.85/bin/phpstorm",
+        "status": "present",
+        "version": "2026.3.0.1",
+        "build": "263.7307.352",
+        "detail": "metadados em product-info.json"
+      },
+      "WebKitGTK pkg-config": {
+        "path": "/usr/bin/pkg-config",
+        "status": "present",
+        "version": "2.54.3"
+      },
+      "PHP extensions": {
+        "path": "$HOME/.config/herd-lite/bin/php",
+        "status": "present",
+        "version": "mbstring=on posix=on tokenizer=on"
+      },
+      "WebKitWebDriver": {
+        "path": "/usr/bin/WebKitWebDriver",
+        "status": "present",
+        "version": "webkitgtk6.0-2.54.3-2.fc45.x86_64"
+      }
+    }
+  },
+  "sources": [
+    "docs/poc/evidence/us2.json"
+  ],
+  "summary": {
+    "total": 112,
+    "counts": {
+      "failed": 24,
+      "not_run": 0,
+      "passed": 88
+    },
+    "byClassification": {
+      "exploratory": {
+        "failed": 24,
+        "not_run": 0,
+        "passed": 8
+      },
+      "required": {
+        "failed": 0,
+        "not_run": 0,
+        "passed": 80
+      }
+    },
+    "securityIncidents": 0,
+    "blocking": false
+  },
+  "results": [
+    {
+      "targetId": "php-7.0",
+      "phpTarget": "7.0",
+      "laravelMajor": null,
+      "fixture": "php/php-7.0",
+      "scenarioId": "completion",
+      "scenario": "Pedir sugestões após o prefixo Greet com Arp\\Fixture\\Greeting em escopo e após o prefixo mess em Greeting::mess.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 9
+      },
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-7.0",
+      "phpTarget": "7.0",
+      "laravelMajor": null,
+      "fixture": "php/php-7.0",
+      "scenarioId": "definition",
+      "scenario": "Pedir a definição a partir do identificador message na chamada Greeting::message() em examples/first.php.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-7.0",
+      "phpTarget": "7.0",
+      "laravelMajor": null,
+      "fixture": "php/php-7.0",
+      "scenarioId": "references",
+      "scenario": "Pedir as referências de Arp\\Fixture\\Greeting::message com includeDeclaration=false.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-7.0",
+      "phpTarget": "7.0",
+      "laravelMajor": null,
+      "fixture": "php/php-7.0",
+      "scenarioId": "diagnostics",
+      "scenario": "Abrir src/Greeting.php e examples/invalid.php, cuja chamada Greeting::message( possui um parêntese em aberto.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-7.1",
+      "phpTarget": "7.1",
+      "laravelMajor": null,
+      "fixture": "php/php-7.1",
+      "scenarioId": "completion",
+      "scenario": "Pedir sugestões após o prefixo Greet com Arp\\Fixture\\Greeting em escopo e após o prefixo mess em Greeting::mess.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 7
+      },
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-7.1",
+      "phpTarget": "7.1",
+      "laravelMajor": null,
+      "fixture": "php/php-7.1",
+      "scenarioId": "definition",
+      "scenario": "Pedir a definição a partir do identificador message na chamada Greeting::message() em examples/first.php.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-7.1",
+      "phpTarget": "7.1",
+      "laravelMajor": null,
+      "fixture": "php/php-7.1",
+      "scenarioId": "references",
+      "scenario": "Pedir as referências de Arp\\Fixture\\Greeting::message com includeDeclaration=false.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-7.1",
+      "phpTarget": "7.1",
+      "laravelMajor": null,
+      "fixture": "php/php-7.1",
+      "scenarioId": "diagnostics",
+      "scenario": "Abrir src/Greeting.php e examples/invalid.php, cuja chamada Greeting::message( possui um parêntese em aberto.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-7.2",
+      "phpTarget": "7.2",
+      "laravelMajor": null,
+      "fixture": "php/php-7.2",
+      "scenarioId": "completion",
+      "scenario": "Pedir sugestões após o prefixo Greet com Arp\\Fixture\\Greeting em escopo e após o prefixo mess em Greeting::mess.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 17
+      },
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-7.2",
+      "phpTarget": "7.2",
+      "laravelMajor": null,
+      "fixture": "php/php-7.2",
+      "scenarioId": "definition",
+      "scenario": "Pedir a definição a partir do identificador message na chamada Greeting::message() em examples/first.php.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-7.2",
+      "phpTarget": "7.2",
+      "laravelMajor": null,
+      "fixture": "php/php-7.2",
+      "scenarioId": "references",
+      "scenario": "Pedir as referências de Arp\\Fixture\\Greeting::message com includeDeclaration=false.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-7.2",
+      "phpTarget": "7.2",
+      "laravelMajor": null,
+      "fixture": "php/php-7.2",
+      "scenarioId": "diagnostics",
+      "scenario": "Abrir src/Greeting.php e examples/invalid.php, cuja chamada Greeting::message( possui um parêntese em aberto.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-7.3",
+      "phpTarget": "7.3",
+      "laravelMajor": null,
+      "fixture": "php/php-7.3",
+      "scenarioId": "completion",
+      "scenario": "Pedir sugestões após o prefixo Greet com Arp\\Fixture\\Greeting em escopo e após o prefixo mess em Greeting::mess.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 7
+      },
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-7.3",
+      "phpTarget": "7.3",
+      "laravelMajor": null,
+      "fixture": "php/php-7.3",
+      "scenarioId": "definition",
+      "scenario": "Pedir a definição a partir do identificador message na chamada Greeting::message() em examples/first.php.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-7.3",
+      "phpTarget": "7.3",
+      "laravelMajor": null,
+      "fixture": "php/php-7.3",
+      "scenarioId": "references",
+      "scenario": "Pedir as referências de Arp\\Fixture\\Greeting::message com includeDeclaration=false.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-7.3",
+      "phpTarget": "7.3",
+      "laravelMajor": null,
+      "fixture": "php/php-7.3",
+      "scenarioId": "diagnostics",
+      "scenario": "Abrir src/Greeting.php e examples/invalid.php, cuja chamada Greeting::message( possui um parêntese em aberto.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-7.4",
+      "phpTarget": "7.4",
+      "laravelMajor": null,
+      "fixture": "php/php-7.4",
+      "scenarioId": "completion",
+      "scenario": "Pedir sugestões após o prefixo Greet com Arp\\Fixture\\Greeting em escopo e após o prefixo mess em Greeting::mess.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 14
+      },
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-7.4",
+      "phpTarget": "7.4",
+      "laravelMajor": null,
+      "fixture": "php/php-7.4",
+      "scenarioId": "definition",
+      "scenario": "Pedir a definição a partir do identificador message na chamada Greeting::message() em examples/first.php.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-7.4",
+      "phpTarget": "7.4",
+      "laravelMajor": null,
+      "fixture": "php/php-7.4",
+      "scenarioId": "references",
+      "scenario": "Pedir as referências de Arp\\Fixture\\Greeting::message com includeDeclaration=false.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-7.4",
+      "phpTarget": "7.4",
+      "laravelMajor": null,
+      "fixture": "php/php-7.4",
+      "scenarioId": "diagnostics",
+      "scenario": "Abrir src/Greeting.php e examples/invalid.php, cuja chamada Greeting::message( possui um parêntese em aberto.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-8.0",
+      "phpTarget": "8.0",
+      "laravelMajor": null,
+      "fixture": "php/php-8.0",
+      "scenarioId": "completion",
+      "scenario": "Pedir sugestões após o prefixo Greet com Arp\\Fixture\\Greeting em escopo e após o prefixo mess em Greeting::mess.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 10
+      },
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-8.0",
+      "phpTarget": "8.0",
+      "laravelMajor": null,
+      "fixture": "php/php-8.0",
+      "scenarioId": "definition",
+      "scenario": "Pedir a definição a partir do identificador message na chamada Greeting::message() em examples/first.php.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-8.0",
+      "phpTarget": "8.0",
+      "laravelMajor": null,
+      "fixture": "php/php-8.0",
+      "scenarioId": "references",
+      "scenario": "Pedir as referências de Arp\\Fixture\\Greeting::message com includeDeclaration=false.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-8.0",
+      "phpTarget": "8.0",
+      "laravelMajor": null,
+      "fixture": "php/php-8.0",
+      "scenarioId": "diagnostics",
+      "scenario": "Abrir src/Greeting.php e examples/invalid.php, cuja chamada Greeting::message( possui um parêntese em aberto.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-8.1",
+      "phpTarget": "8.1",
+      "laravelMajor": null,
+      "fixture": "php/php-8.1",
+      "scenarioId": "completion",
+      "scenario": "Pedir sugestões após o prefixo Greet com Arp\\Fixture\\Greeting em escopo e após o prefixo mess em Greeting::mess.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 10
+      },
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-8.1",
+      "phpTarget": "8.1",
+      "laravelMajor": null,
+      "fixture": "php/php-8.1",
+      "scenarioId": "definition",
+      "scenario": "Pedir a definição a partir do identificador message na chamada Greeting::message() em examples/first.php.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-8.1",
+      "phpTarget": "8.1",
+      "laravelMajor": null,
+      "fixture": "php/php-8.1",
+      "scenarioId": "references",
+      "scenario": "Pedir as referências de Arp\\Fixture\\Greeting::message com includeDeclaration=false.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-8.1",
+      "phpTarget": "8.1",
+      "laravelMajor": null,
+      "fixture": "php/php-8.1",
+      "scenarioId": "diagnostics",
+      "scenario": "Abrir src/Greeting.php e examples/invalid.php, cuja chamada Greeting::message( possui um parêntese em aberto.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-8.2",
+      "phpTarget": "8.2",
+      "laravelMajor": null,
+      "fixture": "php/php-8.2",
+      "scenarioId": "completion",
+      "scenario": "Pedir sugestões após o prefixo Greet com Arp\\Fixture\\Greeting em escopo e após o prefixo mess em Greeting::mess.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 7
+      },
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-8.2",
+      "phpTarget": "8.2",
+      "laravelMajor": null,
+      "fixture": "php/php-8.2",
+      "scenarioId": "definition",
+      "scenario": "Pedir a definição a partir do identificador message na chamada Greeting::message() em examples/first.php.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-8.2",
+      "phpTarget": "8.2",
+      "laravelMajor": null,
+      "fixture": "php/php-8.2",
+      "scenarioId": "references",
+      "scenario": "Pedir as referências de Arp\\Fixture\\Greeting::message com includeDeclaration=false.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-8.2",
+      "phpTarget": "8.2",
+      "laravelMajor": null,
+      "fixture": "php/php-8.2",
+      "scenarioId": "diagnostics",
+      "scenario": "Abrir src/Greeting.php e examples/invalid.php, cuja chamada Greeting::message( possui um parêntese em aberto.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-8.3",
+      "phpTarget": "8.3",
+      "laravelMajor": null,
+      "fixture": "php/php-8.3",
+      "scenarioId": "completion",
+      "scenario": "Pedir sugestões após o prefixo Greet com Arp\\Fixture\\Greeting em escopo e após o prefixo mess em Greeting::mess.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 14
+      },
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-8.3",
+      "phpTarget": "8.3",
+      "laravelMajor": null,
+      "fixture": "php/php-8.3",
+      "scenarioId": "definition",
+      "scenario": "Pedir a definição a partir do identificador message na chamada Greeting::message() em examples/first.php.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-8.3",
+      "phpTarget": "8.3",
+      "laravelMajor": null,
+      "fixture": "php/php-8.3",
+      "scenarioId": "references",
+      "scenario": "Pedir as referências de Arp\\Fixture\\Greeting::message com includeDeclaration=false.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-8.3",
+      "phpTarget": "8.3",
+      "laravelMajor": null,
+      "fixture": "php/php-8.3",
+      "scenarioId": "diagnostics",
+      "scenario": "Abrir src/Greeting.php e examples/invalid.php, cuja chamada Greeting::message( possui um parêntese em aberto.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-8.4",
+      "phpTarget": "8.4",
+      "laravelMajor": null,
+      "fixture": "php/php-8.4",
+      "scenarioId": "completion",
+      "scenario": "Pedir sugestões após o prefixo Greet com Arp\\Fixture\\Greeting em escopo e após o prefixo mess em Greeting::mess.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 8
+      },
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-8.4",
+      "phpTarget": "8.4",
+      "laravelMajor": null,
+      "fixture": "php/php-8.4",
+      "scenarioId": "definition",
+      "scenario": "Pedir a definição a partir do identificador message na chamada Greeting::message() em examples/first.php.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-8.4",
+      "phpTarget": "8.4",
+      "laravelMajor": null,
+      "fixture": "php/php-8.4",
+      "scenarioId": "references",
+      "scenario": "Pedir as referências de Arp\\Fixture\\Greeting::message com includeDeclaration=false.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-8.4",
+      "phpTarget": "8.4",
+      "laravelMajor": null,
+      "fixture": "php/php-8.4",
+      "scenarioId": "diagnostics",
+      "scenario": "Abrir src/Greeting.php e examples/invalid.php, cuja chamada Greeting::message( possui um parêntese em aberto.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-8.5",
+      "phpTarget": "8.5",
+      "laravelMajor": null,
+      "fixture": "php/php-8.5",
+      "scenarioId": "completion",
+      "scenario": "Pedir sugestões após o prefixo Greet com Arp\\Fixture\\Greeting em escopo e após o prefixo mess em Greeting::mess.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 12
+      },
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-8.5",
+      "phpTarget": "8.5",
+      "laravelMajor": null,
+      "fixture": "php/php-8.5",
+      "scenarioId": "definition",
+      "scenario": "Pedir a definição a partir do identificador message na chamada Greeting::message() em examples/first.php.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-8.5",
+      "phpTarget": "8.5",
+      "laravelMajor": null,
+      "fixture": "php/php-8.5",
+      "scenarioId": "references",
+      "scenario": "Pedir as referências de Arp\\Fixture\\Greeting::message com includeDeclaration=false.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-8.5",
+      "phpTarget": "8.5",
+      "laravelMajor": null,
+      "fixture": "php/php-8.5",
+      "scenarioId": "diagnostics",
+      "scenario": "Abrir src/Greeting.php e examples/invalid.php, cuja chamada Greeting::message( possui um parêntese em aberto.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-8.6",
+      "phpTarget": "8.6",
+      "laravelMajor": null,
+      "fixture": "php/php-8.6",
+      "scenarioId": "completion",
+      "scenario": "Pedir sugestões após o prefixo Greet com Arp\\Fixture\\Greeting em escopo e após o prefixo mess em Greeting::mess.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 9
+      },
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-8.6",
+      "phpTarget": "8.6",
+      "laravelMajor": null,
+      "fixture": "php/php-8.6",
+      "scenarioId": "definition",
+      "scenario": "Pedir a definição a partir do identificador message na chamada Greeting::message() em examples/first.php.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-8.6",
+      "phpTarget": "8.6",
+      "laravelMajor": null,
+      "fixture": "php/php-8.6",
+      "scenarioId": "references",
+      "scenario": "Pedir as referências de Arp\\Fixture\\Greeting::message com includeDeclaration=false.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "php-8.6",
+      "phpTarget": "8.6",
+      "laravelMajor": null,
+      "fixture": "php/php-8.6",
+      "scenarioId": "diagnostics",
+      "scenario": "Abrir src/Greeting.php e examples/invalid.php, cuja chamada Greeting::message( possui um parêntese em aberto.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-6",
+      "phpTarget": "7.4",
+      "laravelMajor": 6,
+      "fixture": "laravel/laravel-6",
+      "scenarioId": "completion",
+      "scenario": "Pedir sugestões após o prefixo Greet com Arp\\Fixture\\Greeting em escopo e após o prefixo mess em Greeting::mess.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 7
+      },
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-6",
+      "phpTarget": "7.4",
+      "laravelMajor": 6,
+      "fixture": "laravel/laravel-6",
+      "scenarioId": "definition",
+      "scenario": "Pedir a definição a partir do identificador message na chamada Greeting::message() em examples/first.php.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-6",
+      "phpTarget": "7.4",
+      "laravelMajor": 6,
+      "fixture": "laravel/laravel-6",
+      "scenarioId": "references",
+      "scenario": "Pedir as referências de Arp\\Fixture\\Greeting::message com includeDeclaration=false.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-6",
+      "phpTarget": "7.4",
+      "laravelMajor": 6,
+      "fixture": "laravel/laravel-6",
+      "scenarioId": "diagnostics",
+      "scenario": "Abrir src/Greeting.php e examples/invalid.php, cuja chamada Greeting::message( possui um parêntese em aberto.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-6",
+      "phpTarget": "7.4",
+      "laravelMajor": 6,
+      "fixture": "laravel/laravel-6",
+      "scenarioId": "eloquent-completion",
+      "scenario": "Pedir sugestões em Post::pub para o modelo Eloquent Arp\\Fixture\\Post, que define o escopo local scopePublished.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "failed",
+      "classification": "exploratory",
+      "expected": "Resultado esperado inclui published.",
+      "actual": [],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-6",
+      "phpTarget": "7.4",
+      "laravelMajor": 6,
+      "fixture": "laravel/laravel-6",
+      "scenarioId": "eloquent-definition",
+      "scenario": "Pedir a definição a partir do identificador published na chamada Post::published().",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "failed",
+      "classification": "exploratory",
+      "expected": "Resultado esperado inclui src/Post.php.",
+      "actual": [],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-6",
+      "phpTarget": "7.4",
+      "laravelMajor": 6,
+      "fixture": "laravel/laravel-6",
+      "scenarioId": "facade-completion",
+      "scenario": "Pedir sugestões em Cache::ge com Illuminate\\Support\\Facades\\Cache em escopo.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "exploratory",
+      "expected": "Resultado esperado inclui get.",
+      "actual": [
+        "getFacadeRoot",
+        "getFacadeApplication",
+        "get",
+        "getStore"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-6",
+      "phpTarget": "7.4",
+      "laravelMajor": 6,
+      "fixture": "laravel/laravel-6",
+      "scenarioId": "facade-definition",
+      "scenario": "Pedir a definição a partir do identificador get na chamada Cache::get('fixture-key').",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "failed",
+      "classification": "exploratory",
+      "expected": "Resultado esperado inclui Repository.php.",
+      "actual": [
+        "vendor/laravel/framework/src/Illuminate/Support/Facades/Cache.php"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-7",
+      "phpTarget": "7.4",
+      "laravelMajor": 7,
+      "fixture": "laravel/laravel-7",
+      "scenarioId": "completion",
+      "scenario": "Pedir sugestões após o prefixo Greet com Arp\\Fixture\\Greeting em escopo e após o prefixo mess em Greeting::mess.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 16
+      },
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-7",
+      "phpTarget": "7.4",
+      "laravelMajor": 7,
+      "fixture": "laravel/laravel-7",
+      "scenarioId": "definition",
+      "scenario": "Pedir a definição a partir do identificador message na chamada Greeting::message() em examples/first.php.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-7",
+      "phpTarget": "7.4",
+      "laravelMajor": 7,
+      "fixture": "laravel/laravel-7",
+      "scenarioId": "references",
+      "scenario": "Pedir as referências de Arp\\Fixture\\Greeting::message com includeDeclaration=false.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-7",
+      "phpTarget": "7.4",
+      "laravelMajor": 7,
+      "fixture": "laravel/laravel-7",
+      "scenarioId": "diagnostics",
+      "scenario": "Abrir src/Greeting.php e examples/invalid.php, cuja chamada Greeting::message( possui um parêntese em aberto.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-7",
+      "phpTarget": "7.4",
+      "laravelMajor": 7,
+      "fixture": "laravel/laravel-7",
+      "scenarioId": "eloquent-completion",
+      "scenario": "Pedir sugestões em Post::pub para o modelo Eloquent Arp\\Fixture\\Post, que define o escopo local scopePublished.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "failed",
+      "classification": "exploratory",
+      "expected": "Resultado esperado inclui published.",
+      "actual": [],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-7",
+      "phpTarget": "7.4",
+      "laravelMajor": 7,
+      "fixture": "laravel/laravel-7",
+      "scenarioId": "eloquent-definition",
+      "scenario": "Pedir a definição a partir do identificador published na chamada Post::published().",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "failed",
+      "classification": "exploratory",
+      "expected": "Resultado esperado inclui src/Post.php.",
+      "actual": [],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-7",
+      "phpTarget": "7.4",
+      "laravelMajor": 7,
+      "fixture": "laravel/laravel-7",
+      "scenarioId": "facade-completion",
+      "scenario": "Pedir sugestões em Cache::ge com Illuminate\\Support\\Facades\\Cache em escopo.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "exploratory",
+      "expected": "Resultado esperado inclui get.",
+      "actual": [
+        "getFacadeRoot",
+        "getFacadeApplication",
+        "getStore",
+        "get"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-7",
+      "phpTarget": "7.4",
+      "laravelMajor": 7,
+      "fixture": "laravel/laravel-7",
+      "scenarioId": "facade-definition",
+      "scenario": "Pedir a definição a partir do identificador get na chamada Cache::get('fixture-key').",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "failed",
+      "classification": "exploratory",
+      "expected": "Resultado esperado inclui Repository.php.",
+      "actual": [
+        "vendor/laravel/framework/src/Illuminate/Support/Facades/Cache.php"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-8",
+      "phpTarget": "7.4",
+      "laravelMajor": 8,
+      "fixture": "laravel/laravel-8",
+      "scenarioId": "completion",
+      "scenario": "Pedir sugestões após o prefixo Greet com Arp\\Fixture\\Greeting em escopo e após o prefixo mess em Greeting::mess.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 11
+      },
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-8",
+      "phpTarget": "7.4",
+      "laravelMajor": 8,
+      "fixture": "laravel/laravel-8",
+      "scenarioId": "definition",
+      "scenario": "Pedir a definição a partir do identificador message na chamada Greeting::message() em examples/first.php.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-8",
+      "phpTarget": "7.4",
+      "laravelMajor": 8,
+      "fixture": "laravel/laravel-8",
+      "scenarioId": "references",
+      "scenario": "Pedir as referências de Arp\\Fixture\\Greeting::message com includeDeclaration=false.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-8",
+      "phpTarget": "7.4",
+      "laravelMajor": 8,
+      "fixture": "laravel/laravel-8",
+      "scenarioId": "diagnostics",
+      "scenario": "Abrir src/Greeting.php e examples/invalid.php, cuja chamada Greeting::message( possui um parêntese em aberto.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-8",
+      "phpTarget": "7.4",
+      "laravelMajor": 8,
+      "fixture": "laravel/laravel-8",
+      "scenarioId": "eloquent-completion",
+      "scenario": "Pedir sugestões em Post::pub para o modelo Eloquent Arp\\Fixture\\Post, que define o escopo local scopePublished.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "failed",
+      "classification": "exploratory",
+      "expected": "Resultado esperado inclui published.",
+      "actual": [],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-8",
+      "phpTarget": "7.4",
+      "laravelMajor": 8,
+      "fixture": "laravel/laravel-8",
+      "scenarioId": "eloquent-definition",
+      "scenario": "Pedir a definição a partir do identificador published na chamada Post::published().",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "failed",
+      "classification": "exploratory",
+      "expected": "Resultado esperado inclui src/Post.php.",
+      "actual": [],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-8",
+      "phpTarget": "7.4",
+      "laravelMajor": 8,
+      "fixture": "laravel/laravel-8",
+      "scenarioId": "facade-completion",
+      "scenario": "Pedir sugestões em Cache::ge com Illuminate\\Support\\Facades\\Cache em escopo.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "exploratory",
+      "expected": "Resultado esperado inclui get.",
+      "actual": [
+        "getFacadeRoot",
+        "getFacadeApplication",
+        "getStore",
+        "get"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-8",
+      "phpTarget": "7.4",
+      "laravelMajor": 8,
+      "fixture": "laravel/laravel-8",
+      "scenarioId": "facade-definition",
+      "scenario": "Pedir a definição a partir do identificador get na chamada Cache::get('fixture-key').",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "failed",
+      "classification": "exploratory",
+      "expected": "Resultado esperado inclui Repository.php.",
+      "actual": [
+        "vendor/laravel/framework/src/Illuminate/Support/Facades/Cache.php"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-9",
+      "phpTarget": "8.2",
+      "laravelMajor": 9,
+      "fixture": "laravel/laravel-9",
+      "scenarioId": "completion",
+      "scenario": "Pedir sugestões após o prefixo Greet com Arp\\Fixture\\Greeting em escopo e após o prefixo mess em Greeting::mess.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 14
+      },
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-9",
+      "phpTarget": "8.2",
+      "laravelMajor": 9,
+      "fixture": "laravel/laravel-9",
+      "scenarioId": "definition",
+      "scenario": "Pedir a definição a partir do identificador message na chamada Greeting::message() em examples/first.php.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-9",
+      "phpTarget": "8.2",
+      "laravelMajor": 9,
+      "fixture": "laravel/laravel-9",
+      "scenarioId": "references",
+      "scenario": "Pedir as referências de Arp\\Fixture\\Greeting::message com includeDeclaration=false.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-9",
+      "phpTarget": "8.2",
+      "laravelMajor": 9,
+      "fixture": "laravel/laravel-9",
+      "scenarioId": "diagnostics",
+      "scenario": "Abrir src/Greeting.php e examples/invalid.php, cuja chamada Greeting::message( possui um parêntese em aberto.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-9",
+      "phpTarget": "8.2",
+      "laravelMajor": 9,
+      "fixture": "laravel/laravel-9",
+      "scenarioId": "eloquent-completion",
+      "scenario": "Pedir sugestões em Post::pub para o modelo Eloquent Arp\\Fixture\\Post, que define o escopo local scopePublished.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "failed",
+      "classification": "exploratory",
+      "expected": "Resultado esperado inclui published.",
+      "actual": [],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-9",
+      "phpTarget": "8.2",
+      "laravelMajor": 9,
+      "fixture": "laravel/laravel-9",
+      "scenarioId": "eloquent-definition",
+      "scenario": "Pedir a definição a partir do identificador published na chamada Post::published().",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "failed",
+      "classification": "exploratory",
+      "expected": "Resultado esperado inclui src/Post.php.",
+      "actual": [],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-9",
+      "phpTarget": "8.2",
+      "laravelMajor": 9,
+      "fixture": "laravel/laravel-9",
+      "scenarioId": "facade-completion",
+      "scenario": "Pedir sugestões em Cache::ge com Illuminate\\Support\\Facades\\Cache em escopo.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "exploratory",
+      "expected": "Resultado esperado inclui get.",
+      "actual": [
+        "get",
+        "getMultiple",
+        "getDefaultCacheTime",
+        "getStore",
+        "getEventDispatcher",
+        "getFacadeRoot",
+        "getFacadeApplication",
+        "getDefaultDriver",
+        "getPrefix"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-9",
+      "phpTarget": "8.2",
+      "laravelMajor": 9,
+      "fixture": "laravel/laravel-9",
+      "scenarioId": "facade-definition",
+      "scenario": "Pedir a definição a partir do identificador get na chamada Cache::get('fixture-key').",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "failed",
+      "classification": "exploratory",
+      "expected": "Resultado esperado inclui Repository.php.",
+      "actual": [
+        "vendor/laravel/framework/src/Illuminate/Support/Facades/Cache.php"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-10",
+      "phpTarget": "8.3",
+      "laravelMajor": 10,
+      "fixture": "laravel/laravel-10",
+      "scenarioId": "completion",
+      "scenario": "Pedir sugestões após o prefixo Greet com Arp\\Fixture\\Greeting em escopo e após o prefixo mess em Greeting::mess.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 11
+      },
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-10",
+      "phpTarget": "8.3",
+      "laravelMajor": 10,
+      "fixture": "laravel/laravel-10",
+      "scenarioId": "definition",
+      "scenario": "Pedir a definição a partir do identificador message na chamada Greeting::message() em examples/first.php.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-10",
+      "phpTarget": "8.3",
+      "laravelMajor": 10,
+      "fixture": "laravel/laravel-10",
+      "scenarioId": "references",
+      "scenario": "Pedir as referências de Arp\\Fixture\\Greeting::message com includeDeclaration=false.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-10",
+      "phpTarget": "8.3",
+      "laravelMajor": 10,
+      "fixture": "laravel/laravel-10",
+      "scenarioId": "diagnostics",
+      "scenario": "Abrir src/Greeting.php e examples/invalid.php, cuja chamada Greeting::message( possui um parêntese em aberto.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-10",
+      "phpTarget": "8.3",
+      "laravelMajor": 10,
+      "fixture": "laravel/laravel-10",
+      "scenarioId": "eloquent-completion",
+      "scenario": "Pedir sugestões em Post::pub para o modelo Eloquent Arp\\Fixture\\Post, que define o escopo local scopePublished.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "failed",
+      "classification": "exploratory",
+      "expected": "Resultado esperado inclui published.",
+      "actual": [],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-10",
+      "phpTarget": "8.3",
+      "laravelMajor": 10,
+      "fixture": "laravel/laravel-10",
+      "scenarioId": "eloquent-definition",
+      "scenario": "Pedir a definição a partir do identificador published na chamada Post::published().",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "failed",
+      "classification": "exploratory",
+      "expected": "Resultado esperado inclui src/Post.php.",
+      "actual": [],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-10",
+      "phpTarget": "8.3",
+      "laravelMajor": 10,
+      "fixture": "laravel/laravel-10",
+      "scenarioId": "facade-completion",
+      "scenario": "Pedir sugestões em Cache::ge com Illuminate\\Support\\Facades\\Cache em escopo.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "exploratory",
+      "expected": "Resultado esperado inclui get.",
+      "actual": [
+        "get",
+        "getMultiple",
+        "getDefaultCacheTime",
+        "getStore",
+        "getEventDispatcher",
+        "getFacadeRoot",
+        "getFacadeApplication",
+        "getDefaultDriver",
+        "getPrefix"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-10",
+      "phpTarget": "8.3",
+      "laravelMajor": 10,
+      "fixture": "laravel/laravel-10",
+      "scenarioId": "facade-definition",
+      "scenario": "Pedir a definição a partir do identificador get na chamada Cache::get('fixture-key').",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "failed",
+      "classification": "exploratory",
+      "expected": "Resultado esperado inclui Repository.php.",
+      "actual": [
+        "vendor/laravel/framework/src/Illuminate/Support/Facades/Cache.php"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-11",
+      "phpTarget": "8.4",
+      "laravelMajor": 11,
+      "fixture": "laravel/laravel-11",
+      "scenarioId": "completion",
+      "scenario": "Pedir sugestões após o prefixo Greet com Arp\\Fixture\\Greeting em escopo e após o prefixo mess em Greeting::mess.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 10
+      },
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-11",
+      "phpTarget": "8.4",
+      "laravelMajor": 11,
+      "fixture": "laravel/laravel-11",
+      "scenarioId": "definition",
+      "scenario": "Pedir a definição a partir do identificador message na chamada Greeting::message() em examples/first.php.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-11",
+      "phpTarget": "8.4",
+      "laravelMajor": 11,
+      "fixture": "laravel/laravel-11",
+      "scenarioId": "references",
+      "scenario": "Pedir as referências de Arp\\Fixture\\Greeting::message com includeDeclaration=false.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-11",
+      "phpTarget": "8.4",
+      "laravelMajor": 11,
+      "fixture": "laravel/laravel-11",
+      "scenarioId": "diagnostics",
+      "scenario": "Abrir src/Greeting.php e examples/invalid.php, cuja chamada Greeting::message( possui um parêntese em aberto.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-11",
+      "phpTarget": "8.4",
+      "laravelMajor": 11,
+      "fixture": "laravel/laravel-11",
+      "scenarioId": "eloquent-completion",
+      "scenario": "Pedir sugestões em Post::pub para o modelo Eloquent Arp\\Fixture\\Post, que define o escopo local scopePublished.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "failed",
+      "classification": "exploratory",
+      "expected": "Resultado esperado inclui published.",
+      "actual": [],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-11",
+      "phpTarget": "8.4",
+      "laravelMajor": 11,
+      "fixture": "laravel/laravel-11",
+      "scenarioId": "eloquent-definition",
+      "scenario": "Pedir a definição a partir do identificador published na chamada Post::published().",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "failed",
+      "classification": "exploratory",
+      "expected": "Resultado esperado inclui src/Post.php.",
+      "actual": [],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-11",
+      "phpTarget": "8.4",
+      "laravelMajor": 11,
+      "fixture": "laravel/laravel-11",
+      "scenarioId": "facade-completion",
+      "scenario": "Pedir sugestões em Cache::ge com Illuminate\\Support\\Facades\\Cache em escopo.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "exploratory",
+      "expected": "Resultado esperado inclui get.",
+      "actual": [
+        "getFacadeRoot",
+        "getFacadeApplication",
+        "getDefaultDriver",
+        "get",
+        "getMultiple",
+        "getName",
+        "getDefaultCacheTime",
+        "getStore",
+        "getEventDispatcher",
+        "getPrefix"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-11",
+      "phpTarget": "8.4",
+      "laravelMajor": 11,
+      "fixture": "laravel/laravel-11",
+      "scenarioId": "facade-definition",
+      "scenario": "Pedir a definição a partir do identificador get na chamada Cache::get('fixture-key').",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "failed",
+      "classification": "exploratory",
+      "expected": "Resultado esperado inclui Repository.php.",
+      "actual": [
+        "vendor/laravel/framework/src/Illuminate/Support/Facades/Cache.php"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-12",
+      "phpTarget": "8.5",
+      "laravelMajor": 12,
+      "fixture": "laravel/laravel-12",
+      "scenarioId": "completion",
+      "scenario": "Pedir sugestões após o prefixo Greet com Arp\\Fixture\\Greeting em escopo e após o prefixo mess em Greeting::mess.",
+      "tool": "2026.11.22.0",
+      "attempts": {
+        "initialMatrixRun": {
+          "indexingWindowSeconds": 10.0,
+          "status": "failed",
+          "actual": {
+            "classLabels": [
+              "string",
+              "float",
+              "int",
+              "bool",
+              "callable",
+              "array",
+              "void",
+              "never",
+              "Greeting",
+              "Greeting (Arp)",
+              "function ",
+              "const "
+            ],
+            "methodLabels": [],
+            "methodFirstResponse": [],
+            "methodAttempts": 1,
+            "methodElapsedMs": 4966
+          }
+        },
+        "confirmatoryRun": {
+          "indexingWindowSeconds": 20.0,
+          "status": "passed",
+          "actual": {
+            "classLabels": [
+              "string",
+              "float",
+              "int",
+              "bool",
+              "callable",
+              "array",
+              "void",
+              "never",
+              "Greeting",
+              "Greeting (Arp)",
+              "function ",
+              "const "
+            ],
+            "methodLabels": [
+              "message"
+            ],
+            "methodFirstResponse": [
+              "message"
+            ],
+            "methodAttempts": 1,
+            "methodElapsedMs": 11
+          }
+        }
+      },
+      "status": "passed",
+      "classification": "required",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 11
+      },
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-12",
+      "phpTarget": "8.5",
+      "laravelMajor": 12,
+      "fixture": "laravel/laravel-12",
+      "scenarioId": "definition",
+      "scenario": "Pedir a definição a partir do identificador message na chamada Greeting::message() em examples/first.php.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-12",
+      "phpTarget": "8.5",
+      "laravelMajor": 12,
+      "fixture": "laravel/laravel-12",
+      "scenarioId": "references",
+      "scenario": "Pedir as referências de Arp\\Fixture\\Greeting::message com includeDeclaration=false.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-12",
+      "phpTarget": "8.5",
+      "laravelMajor": 12,
+      "fixture": "laravel/laravel-12",
+      "scenarioId": "diagnostics",
+      "scenario": "Abrir src/Greeting.php e examples/invalid.php, cuja chamada Greeting::message( possui um parêntese em aberto.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-12",
+      "phpTarget": "8.5",
+      "laravelMajor": 12,
+      "fixture": "laravel/laravel-12",
+      "scenarioId": "eloquent-completion",
+      "scenario": "Pedir sugestões em Post::pub para o modelo Eloquent Arp\\Fixture\\Post, que define o escopo local scopePublished.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "failed",
+      "classification": "exploratory",
+      "expected": "Resultado esperado inclui published.",
+      "actual": [],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-12",
+      "phpTarget": "8.5",
+      "laravelMajor": 12,
+      "fixture": "laravel/laravel-12",
+      "scenarioId": "eloquent-definition",
+      "scenario": "Pedir a definição a partir do identificador published na chamada Post::published().",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "failed",
+      "classification": "exploratory",
+      "expected": "Resultado esperado inclui src/Post.php.",
+      "actual": [],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-12",
+      "phpTarget": "8.5",
+      "laravelMajor": 12,
+      "fixture": "laravel/laravel-12",
+      "scenarioId": "facade-completion",
+      "scenario": "Pedir sugestões em Cache::ge com Illuminate\\Support\\Facades\\Cache em escopo.",
+      "tool": "2026.11.22.0",
+      "attempts": {
+        "initialMatrixRun": {
+          "indexingWindowSeconds": 10.0,
+          "status": "passed",
+          "actual": [
+            "getFacadeRoot",
+            "getFacadeApplication",
+            "getDefaultDriver",
+            "get",
+            "getMultiple",
+            "getName",
+            "getDefaultCacheTime",
+            "getStore",
+            "getEventDispatcher",
+            "getPrefix"
+          ]
+        },
+        "confirmatoryRun": {
+          "indexingWindowSeconds": 20.0,
+          "status": "passed",
+          "actual": [
+            "getFacadeRoot",
+            "getFacadeApplication",
+            "getDefaultDriver",
+            "get",
+            "getMultiple",
+            "getName",
+            "getDefaultCacheTime",
+            "getStore",
+            "getEventDispatcher",
+            "getPrefix"
+          ]
+        }
+      },
+      "status": "passed",
+      "classification": "exploratory",
+      "expected": "Resultado esperado inclui get.",
+      "actual": [
+        "getFacadeRoot",
+        "getFacadeApplication",
+        "getDefaultDriver",
+        "get",
+        "getMultiple",
+        "getName",
+        "getDefaultCacheTime",
+        "getStore",
+        "getEventDispatcher",
+        "getPrefix"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-12",
+      "phpTarget": "8.5",
+      "laravelMajor": 12,
+      "fixture": "laravel/laravel-12",
+      "scenarioId": "facade-definition",
+      "scenario": "Pedir a definição a partir do identificador get na chamada Cache::get('fixture-key').",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "failed",
+      "classification": "exploratory",
+      "expected": "Resultado esperado inclui Repository.php.",
+      "actual": [
+        "vendor/laravel/framework/src/Illuminate/Support/Facades/Cache.php"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-13",
+      "phpTarget": "8.5",
+      "laravelMajor": 13,
+      "fixture": "laravel/laravel-13",
+      "scenarioId": "completion",
+      "scenario": "Pedir sugestões após o prefixo Greet com Arp\\Fixture\\Greeting em escopo e após o prefixo mess em Greeting::mess.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 18
+      },
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-13",
+      "phpTarget": "8.5",
+      "laravelMajor": 13,
+      "fixture": "laravel/laravel-13",
+      "scenarioId": "definition",
+      "scenario": "Pedir a definição a partir do identificador message na chamada Greeting::message() em examples/first.php.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-13",
+      "phpTarget": "8.5",
+      "laravelMajor": 13,
+      "fixture": "laravel/laravel-13",
+      "scenarioId": "references",
+      "scenario": "Pedir as referências de Arp\\Fixture\\Greeting::message com includeDeclaration=false.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-13",
+      "phpTarget": "8.5",
+      "laravelMajor": 13,
+      "fixture": "laravel/laravel-13",
+      "scenarioId": "diagnostics",
+      "scenario": "Abrir src/Greeting.php e examples/invalid.php, cuja chamada Greeting::message( possui um parêntese em aberto.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "required",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-13",
+      "phpTarget": "8.5",
+      "laravelMajor": 13,
+      "fixture": "laravel/laravel-13",
+      "scenarioId": "eloquent-completion",
+      "scenario": "Pedir sugestões em Post::pub para o modelo Eloquent Arp\\Fixture\\Post, que define o escopo local scopePublished.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "failed",
+      "classification": "exploratory",
+      "expected": "Resultado esperado inclui published.",
+      "actual": [],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-13",
+      "phpTarget": "8.5",
+      "laravelMajor": 13,
+      "fixture": "laravel/laravel-13",
+      "scenarioId": "eloquent-definition",
+      "scenario": "Pedir a definição a partir do identificador published na chamada Post::published().",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "failed",
+      "classification": "exploratory",
+      "expected": "Resultado esperado inclui src/Post.php.",
+      "actual": [],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-13",
+      "phpTarget": "8.5",
+      "laravelMajor": 13,
+      "fixture": "laravel/laravel-13",
+      "scenarioId": "facade-completion",
+      "scenario": "Pedir sugestões em Cache::ge com Illuminate\\Support\\Facades\\Cache em escopo.",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "passed",
+      "classification": "exploratory",
+      "expected": "Resultado esperado inclui get.",
+      "actual": [
+        "getFacadeRoot",
+        "getFacadeApplication",
+        "getDefaultDriver",
+        "get",
+        "getMultiple",
+        "getName",
+        "getDefaultCacheTime",
+        "getStore",
+        "getEventDispatcher",
+        "getPrefix"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    },
+    {
+      "targetId": "laravel-13",
+      "phpTarget": "8.5",
+      "laravelMajor": 13,
+      "fixture": "laravel/laravel-13",
+      "scenarioId": "facade-definition",
+      "scenario": "Pedir a definição a partir do identificador get na chamada Cache::get('fixture-key').",
+      "tool": "2026.11.22.0",
+      "attempts": null,
+      "status": "failed",
+      "classification": "exploratory",
+      "expected": "Resultado esperado inclui Repository.php.",
+      "actual": [
+        "vendor/laravel/framework/src/Illuminate/Support/Facades/Cache.php"
+      ],
+      "evidence": "docs/poc/evidence/us2.json",
+      "measurements": null,
+      "securityIncident": false
+    }
+  ],
+  "supplementalEvidence": [
+    {
+      "area": "Matriz PHP/Laravel offline",
+      "state": "partial",
+      "summary": "Execução inicial: 78 required passaram e 2 ficaram not_run; exploratory: 7 passaram, 21 falharam e 4 ficaram not_run. O retry Laravel 11 aprovou os 4 required e manteve 1 exploratory aprovado e 3 falhos. Contando o retry somente para os 6 casos originalmente not_run, o conjunto registra 80/80 required aprovados, 8/32 exploratory aprovados e 24/32 falhos. Os 6 not_run originais permanecem preservados no JSON inicial.",
+      "evidence": [
+        "offline/README.md",
+        "offline/us2-offline-20261208.json",
+        "offline/us2-offline-laravel11-retry.json"
+      ]
+    },
+    {
+      "area": "Smokes desktop e superfícies",
+      "state": "complete",
+      "summary": "T047 cobriu release, IPC, editor, terminal, busca, IA mock, Git local/sync/comparação, LSP, dois workspaces e teardown por testes dedicados. Em 2026-12-11 passaram comparação Git e morte abrupta em fixtures novas; a suíte desktop padrão passou em 13 specs, com 5 testes executados e 8 condicionais ignorados. IME CJK, fechar janela suja/recuperar buffer e seletor nativo nesta retomada permanecem not_run e estão discriminados na evidência.",
+      "evidence": [
+        "evidence/desktop.md",
+        "evidence/git-isolation.md",
+        "evidence/quality.md"
+      ]
+    },
+    {
+      "area": "Comparação Git isolada",
+      "state": "complete",
+      "summary": "G02 e I01-I07 foram aceitas dentro do escopo documentado. Cobertura inclui SHA-1/SHA-256, criação/remoção, HEAD sem commit, vazio/ausente, conflitos, checksum de índice, montagem cruzada, hardlink autorizado, symlink concorrente, ENOSPC real em tmpfs, limites, cleanup, tempos/bytes de snapshot e primeira página, e RSS/PSS amostrados do PID exato do auxiliar. A memória é o maior valor observado nas amostras, não high-water mark do kernel; o escopo continua limitado ao Linux x86-64/Landlock e não cobre outras operações Git nem terminal.",
+      "evidence": [
+        "evidence/git-isolation.md",
+        "evidence/git-history.md"
+      ]
+    },
+    {
+      "area": "Medições de desempenho",
+      "state": "partial",
+      "summary": "Há seis coletas ArP sem projeto, mas o sinal de janela pronta ficou ausente; elas não sustentam startup confiável. Tempos/bytes de cópia Git e RSS/PSS amostrados do auxiliar estão documentados. Medições representativas de memória da aplicação em projeto continuam indisponíveis. O proprietário dispensou a comparação com PhpStorm, portanto não há alegação comparativa.",
+      "evidence": [
+        "offline/performance-no-project-20261208.json",
+        "evidence/git-isolation.md",
+        "evidence/quality.md"
+      ]
+    },
+    {
+      "area": "G05: branches locais e comparação de commits",
+      "state": "partial",
+      "summary": "G05.1-G05.4 passaram em regressões backend, unitárias e fixture desktop. G05.5 passou em SHA-1/SHA-256, invalidação por worktree/índice/HEAD, cancelamento, autorização IPC, recusa segura de add/add, delete/modify, rename/modify, binário, UTF-8 inválido, symlink, symlink-pai com sentinel externo, gitlink/submódulo e excesso de tamanho, failpoints em seis limites duráveis, erros injetados antes de cada gravação/sincronização instrumentada, recuperação após saída abrupta de processo filho e testes de processo concorrente. Uma alteração externa durante a confirmação foi preservada e a recuperação recusou sobrescrevê-la; um `git add` concorrente falhou de forma limpa enquanto ArP mantinha o `index.lock`. A injeção não simula escrita parcial do kernel. Faltam falhas reais de hardware/fsync, SIGKILL aleatório dentro de syscalls, disputa de index.lock entre processos ArP e cobertura de todas as interleavings concorrentes.",
+      "evidence": [
+        "evidence/git-branches.md",
+        "evidence/git-branch-mutations.md",
+        "evidence/git-conflict-resolution.md"
+      ]
+    },
+    {
+      "area": "Decisão do proprietário e próximo incremento Git",
+      "state": "complete",
+      "summary": "T050 e ADRs 012/013 foram aceitas pelo proprietário. G05.5 foi aceita em 2026-12-16 dentro do escopo e das limitações registradas na evidência.",
+      "evidence": [
+        "decision.md",
+        "evidence/git-branches.md",
+        "evidence/git-branch-mutations.md",
+        "evidence/git-conflict-resolution.md"
+      ]
+    }
+  ],
+  "validationExitCode": 0
+}

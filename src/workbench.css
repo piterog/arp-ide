@@ -1,0 +1,223 @@
+body {
+  margin: 0;
+  background: #171b20;
+}
+:where(.workbench, .preferences)
+  :where(button, input, select, textarea):not(.monaco-editor *, .xterm *) {
+  color: inherit;
+  font: inherit;
+  border: 1px solid #38444f;
+  border-radius: 5px;
+  background: #252c34;
+  padding: 5px 9px;
+  box-sizing: border-box;
+  max-width: 100%;
+}
+:where(.workbench, .preferences)
+  :where(input, textarea):not(.monaco-editor *, .xterm *) {
+  background: #151a20;
+}
+:where(.workbench, .preferences) :where(button, select):enabled {
+  cursor: pointer;
+}
+:where(.workbench, .preferences) button:hover:enabled:not(.monaco-editor *) {
+  background-color: #32404a;
+}
+:where(.workbench, .preferences) :disabled {
+  opacity: 0.55;
+}
+.workbench .primary-action,
+.preferences .primary-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #72e1c8;
+  border-color: transparent;
+  color: #112923;
+  font-weight: 650;
+}
+.workbench .primary-action:hover:enabled,
+.preferences .primary-action:hover:enabled {
+  background: #8de9d5;
+}
+.workbench .welcome-area {
+  background:
+    radial-gradient(ellipse at 50% 30%, #203332 0, transparent 56%), #171b20;
+}
+.start {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 328px);
+  gap: 10px;
+}
+.start .brand-mark {
+  width: 58px;
+  color: var(--arp-accent);
+  margin-bottom: 8px;
+}
+.start h1 {
+  margin: 0;
+  font-size: 29px;
+  letter-spacing: -0.04em;
+  font-weight: 600;
+}
+.start p {
+  margin: 0 0 15px;
+  min-height: 20px;
+  font-size: 14px;
+  color: var(--arp-muted);
+}
+.start button,
+.start select {
+  height: 39px;
+  font-size: 14px;
+}
+.start select {
+  margin-bottom: 10px;
+}
+.start label {
+  font-weight: 600;
+  margin-bottom: -4px;
+}
+.start p[role='status'] {
+  margin: 4px 0 0;
+  max-width: 320px;
+}
+.project-tools,
+.path-form,
+.project-info {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.project-tools {
+  padding: 5px 0;
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: thin;
+}
+.recent-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--arp-line);
+}
+.recent-actions button {
+  background: transparent;
+  border: none;
+  font-size: 12px;
+}
+.path-form {
+  flex: 1;
+  min-width: 182px;
+}
+.path-form input {
+  min-width: 78px;
+  flex: 1;
+  max-width: 480px;
+}
+.project-tools button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  flex-shrink: 0;
+}
+.project-tools svg,
+.start button svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.project-tools button:has(svg) {
+  padding-inline: 6px;
+}
+.project-info {
+  flex: 1;
+  gap: 16px;
+  white-space: nowrap;
+}
+.project-info [role='status'] {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.project-info [data-testid='workspace-dirty'] {
+  color: var(--arp-accent);
+}
+.edit-stack {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.empty-editor {
+  display: grid;
+  gap: 7px;
+  margin: auto;
+  width: min(320px, 90%);
+  padding: 10px 0;
+}
+.empty-editor button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 10px;
+  background: none;
+  border-color: transparent;
+  color: var(--arp-muted);
+}
+.empty-editor h2 {
+  font-size: 17px;
+  font-weight: 500;
+  margin: 0 10px 8px;
+}
+.workbench kbd {
+  color: var(--arp-muted);
+  font:
+    11px ui-monospace,
+    monospace;
+}
+.diff-screen {
+  padding: 12px;
+  overflow: auto;
+  min-height: 0;
+}
+.diff-screen > button {
+  margin-bottom: 14px;
+}
+.tool-pane .pane-content > section {
+  padding: 10px;
+  overflow-wrap: anywhere;
+}
+.tool-pane .pane-content h2 {
+  font-size: 14px;
+  margin: 0 0 6px;
+}
+.tool-pane .pane-content form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.tool-pane .pane-content p {
+  margin: 6px 0;
+}
+@media (max-width: 800px) {
+  .project-tools kbd {
+    display: none;
+  }
+  .project-tools {
+    font-size: 12px;
+    gap: 4px;
+  }
+}

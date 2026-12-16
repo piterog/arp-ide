@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "poc",
+  "description": "Minimal capability for the local ArP PoC window.",
+  "windows": ["main"],
+  "permissions": ["poc-window-management"]
+}

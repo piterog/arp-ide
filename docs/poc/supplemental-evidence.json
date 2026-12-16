@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "items": [
+    {
+      "area": "Matriz PHP/Laravel offline",
+      "state": "partial",
+      "summary": "Execução inicial: 78 required passaram e 2 ficaram not_run; exploratory: 7 passaram, 21 falharam e 4 ficaram not_run. O retry Laravel 11 aprovou os 4 required e manteve 1 exploratory aprovado e 3 falhos. Contando o retry somente para os 6 casos originalmente not_run, o conjunto registra 80/80 required aprovados, 8/32 exploratory aprovados e 24/32 falhos. Os 6 not_run originais permanecem preservados no JSON inicial.",
+      "evidence": [
+        "offline/README.md",
+        "offline/us2-offline-20261208.json",
+        "offline/us2-offline-laravel11-retry.json"
+      ]
+    },
+    {
+      "area": "Smokes desktop e superfícies",
+      "state": "complete",
+      "summary": "T047 cobriu release, IPC, editor, terminal, busca, IA mock, Git local/sync/comparação, LSP, dois workspaces e teardown por testes dedicados. Em 2026-12-11 passaram comparação Git e morte abrupta em fixtures novas; a suíte desktop padrão passou em 13 specs, com 5 testes executados e 8 condicionais ignorados. IME CJK, fechar janela suja/recuperar buffer e seletor nativo nesta retomada permanecem not_run e estão discriminados na evidência.",
+      "evidence": [
+        "evidence/desktop.md",
+        "evidence/git-isolation.md",
+        "evidence/quality.md"
+      ]
+    },
+    {
+      "area": "Comparação Git isolada",
+      "state": "complete",
+      "summary": "G02 e I01-I07 foram aceitas dentro do escopo documentado. Cobertura inclui SHA-1/SHA-256, criação/remoção, HEAD sem commit, vazio/ausente, conflitos, checksum de índice, montagem cruzada, hardlink autorizado, symlink concorrente, ENOSPC real em tmpfs, limites, cleanup, tempos/bytes de snapshot e primeira página, e RSS/PSS amostrados do PID exato do auxiliar. A memória é o maior valor observado nas amostras, não high-water mark do kernel; o escopo continua limitado ao Linux x86-64/Landlock e não cobre outras operações Git nem terminal.",
+      "evidence": [
+        "evidence/git-isolation.md",
+        "evidence/git-history.md"
+      ]
+    },
+    {
+      "area": "Medições de desempenho",
+      "state": "partial",
+      "summary": "Há seis coletas ArP sem projeto, mas o sinal de janela pronta ficou ausente; elas não sustentam startup confiável. Tempos/bytes de cópia Git e RSS/PSS amostrados do auxiliar estão documentados. Medições representativas de memória da aplicação em projeto continuam indisponíveis. O proprietário dispensou a comparação com PhpStorm, portanto não há alegação comparativa.",
+      "evidence": [
+        "offline/performance-no-project-20261208.json",
+        "evidence/git-isolation.md",
+        "evidence/quality.md"
+      ]
+    },
+    {
+      "area": "G05: branches locais e comparação de commits",
+      "state": "partial",
+      "summary": "G05.1-G05.4 passaram em regressões backend, unitárias e fixture desktop. G05.5 passou em SHA-1/SHA-256, invalidação por worktree/índice/HEAD, cancelamento, autorização IPC, recusa segura de add/add, delete/modify, rename/modify, binário, UTF-8 inválido, symlink, symlink-pai com sentinel externo, gitlink/submódulo e excesso de tamanho, failpoints em seis limites duráveis, erros injetados antes de cada gravação/sincronização instrumentada, recuperação após saída abrupta de processo filho e testes de processo concorrente. Uma alteração externa durante a confirmação foi preservada e a recuperação recusou sobrescrevê-la; um `git add` concorrente falhou de forma limpa enquanto ArP mantinha o `index.lock`. A injeção não simula escrita parcial do kernel. Faltam falhas reais de hardware/fsync, SIGKILL aleatório dentro de syscalls, disputa de index.lock entre processos ArP e cobertura de todas as interleavings concorrentes.",
+      "evidence": [
+        "evidence/git-branches.md",
+        "evidence/git-branch-mutations.md",
+        "evidence/git-conflict-resolution.md"
+      ]
+    },
+    {
+      "area": "Decisão do proprietário e próximo incremento Git",
+      "state": "complete",
+      "summary": "T050 e ADRs 012/013 foram aceitas pelo proprietário. G05.5 foi aceita em 2026-12-16 dentro do escopo e das limitações registradas na evidência.",
+      "evidence": [
+        "decision.md",
+        "evidence/git-branches.md",
+        "evidence/git-branch-mutations.md",
+        "evidence/git-conflict-resolution.md"
+      ]
+    }
+  ]
+}

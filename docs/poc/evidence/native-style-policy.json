@@ -1,0 +1,8 @@
+{
+  "offsetPx": 114,
+  "inlineScriptExecuted": false,
+  "themeColor": "rgb(17, 34, 51)",
+  "violations": {
+    "script-src-elem": 1
+  }
+}

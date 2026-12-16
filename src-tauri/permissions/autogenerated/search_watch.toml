@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-search-watch"
+description = "Enables the search_watch command without any pre-configured scope."
+commands.allow = ["search_watch"]
+
+[[permission]]
+identifier = "deny-search-watch"
+description = "Denies the search_watch command without any pre-configured scope."
+commands.deny = ["search_watch"]

@@ -1,0 +1,47 @@
+{
+  "date": "2026-12-07",
+  "path": "conflict-check.txt",
+  "baselineDigest": "49494bb051fc65f0d1b7703da2bc6d694c09aef97b03a988c440d97f932e9b41",
+  "unsavedDigest": "2b7f645f775194bc40a86e785726544aa419938b182faa33b0128a08629c860b",
+  "externalDigest": "7058bbf3c316462055d59eb0bf154ff5db53d0efbc82495ebd6b777538cc3c12",
+  "recoveryMode": "0600",
+  "recoveryDirectoryMode": "0700",
+  "externalReplacement": "atomic",
+  "saveAttempt": "rejected_conflict",
+  "comparison": "confirmed_manual",
+  "externalBytesPreservedAfterSaveAttempt": true,
+  "ownerSaveMessage": "O arquivo foi alterado externamente; o buffer foi preservado.",
+  "unsavedSnapshotPreservedAfterSaveAttempt": true,
+  "comparisonObserved": {
+    "left": "VERSAO_EXTERNA_ARP",
+    "right": "MINHA_EDICAO_ARP ação Café"
+  },
+  "beforeCrashProcesses": [
+    {
+      "pid": 2255945,
+      "ppid": 596155,
+      "startTicks": 33625646,
+      "name": "arp-poc"
+    },
+    {
+      "pid": 2256029,
+      "ppid": 2255945,
+      "startTicks": 33625658,
+      "name": "WebKitNetworkPr"
+    },
+    {
+      "pid": 2256046,
+      "ppid": 2255945,
+      "startTicks": 33625664,
+      "name": "WebKitWebProces"
+    }
+  ],
+  "crashTest": "injected_sigkill",
+  "remainingAfterCrash": [],
+  "agentCleanup": [],
+  "recoveryAfterRestart": "confirmed_readonly_manual",
+  "recoveredTextConfirmed": true,
+  "saveDisabledConfirmed": true,
+  "externalBytesPreservedAfterRecovery": true,
+  "snapshotPreservedAfterRecovery": true
+}

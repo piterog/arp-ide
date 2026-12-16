@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-file-recovery-write"
+description = "Enables the file_recovery_write command without any pre-configured scope."
+commands.allow = ["file_recovery_write"]
+
+[[permission]]
+identifier = "deny-file-recovery-write"
+description = "Denies the file_recovery_write command without any pre-configured scope."
+commands.deny = ["file_recovery_write"]

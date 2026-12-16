@@ -1,0 +1,675 @@
+<script setup lang="ts">
+import {
+  computed,
+  defineAsyncComponent,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  shallowRef,
+  watch,
+} from 'vue'
+import { invoke } from '@tauri-apps/api/core'
+import { getCurrentWindow } from '@tauri-apps/api/window'
+import { resetLanguageSession } from './modules/language/session'
+import manifest from '../fixtures/manifest.json'
+import {
+  isAppError,
+  type SearchMatch,
+  type Workspace,
+  type WorkspaceTarget,
+} from './shared/contracts/poc'
+import type {
+  Entry,
+  OpenTarget,
+  TabState,
+  ToolPanel,
+} from './shared/contracts/workbench'
+import WorkbenchLayout from './layouts/WorkbenchLayout.vue'
+import { createCommandRegistry } from './shared/commands/registry'
+import EditorWorkspace from './modules/editor/EditorWorkspace.vue'
+import ExplorerPanel from './modules/explorer/ExplorerPanel.vue'
+import { listChildren, createEntry } from './modules/explorer/client'
+import { findWorkspaceFiles } from './modules/search/findFiles'
+import { privateSession, sessionMetadata } from './modules/workspace/session'
+import EditorSettings from './modules/settings/EditorSettings.vue'
+import {
+  defaultEditorSettings,
+  validatedSettings,
+  type EditorSettings as Preferences,
+} from './modules/settings/editor'
+import './workbench.css'
+
+const CommitPanel = defineAsyncComponent(
+  () => import('./modules/ai/CommitPanel.vue'),
+)
+const SearchPanel = defineAsyncComponent(
+  () => import('./modules/search/SearchPanel.vue'),
+)
+const GitPanel = defineAsyncComponent(
+  () => import('./modules/git/GitPanel.vue'),
+)
+const TerminalPanel = defineAsyncComponent(
+  () => import('./modules/terminal/TerminalPanel.vue'),
+)
+const FileComparison = defineAsyncComponent(
+  () => import('./modules/editor/FileComparison.vue'),
+)
+const QuickOpen = defineAsyncComponent(
+  () => import('./modules/search/QuickOpen.vue'),
+)
+const targets: readonly WorkspaceTarget[] = manifest.targets.map((target) => ({
+  phpTarget: target.phpTarget as WorkspaceTarget['phpTarget'],
+  laravelMajor: target.laravelMajor,
+}))
+const selectedTargetIndex = ref(0)
+const workspace = ref<Workspace>()
+const trusted = computed(() => workspace.value?.trust === 'trusted')
+const relativePath = ref('')
+const layout = ref<InstanceType<typeof WorkbenchLayout>>()
+const editor = ref<InstanceType<typeof EditorWorkspace>>()
+const git = ref<InstanceType<typeof GitPanel>>()
+const terminal = ref<InstanceType<typeof TerminalPanel>>()
+const search = ref<InstanceType<typeof SearchPanel>>()
+const commitRequested = ref(false)
+const panel = ref<ToolPanel | null>(null)
+const activePath = ref<string | null>(null)
+const tabs = ref<TabState[]>([])
+const dirtyPaths = computed(() =>
+  tabs.value.filter((t) => t.dirty).map((t) => t.path),
+)
+const editorDirty = ref(false)
+const busy = ref(false)
+const feedback = ref('')
+const compare = ref<{ left: string; right?: string }>()
+const quickOpen = ref<'tabs' | 'recent' | null>(null)
+const settingsOpen = ref(false)
+const settings = ref({ ...defaultEditorSettings })
+const session = shallowRef<ReturnType<typeof privateSession>>()
+const sessionWarning = computed(
+  () => session.value?.sessionError.value || session.value?.settingsError.value,
+)
+const workspaceId = computed(() => workspace.value?.id)
+const clients = computed(() => {
+  const id = workspaceId.value
+  if (!id) return undefined
+  return {
+    list: (path?: string) => listChildren(id, path),
+    create: (parent: string | undefined, name: string, kind: Entry['kind']) =>
+      createEntry(id, parent, name, kind),
+    find: (
+      query: string,
+      signal: InstanceType<typeof globalThis.AbortController>['signal'],
+    ) => findWorkspaceFiles(id, query, signal),
+  }
+})
+function snapshot() {
+  const current = editor.value
+  if (!current || !layout.value) return
+  return sessionMetadata(
+    tabs.value.map((tab) => tab.path),
+    activePath.value,
+    layout.value.getLayout(),
+    current.getPosition,
+  )
+}
+function updatePreferences(value: Preferences) {
+  settings.value = validatedSettings(value)
+  session.value?.saveSettings(settings.value)
+}
+async function forgetSession() {
+  const current = session.value
+  if (!current) return
+  await current.forget()
+  if (current === session.value && current.forgotten.value) {
+    editor.value?.clearRecent()
+    feedback.value =
+      'Sessão apagada. As abas desta abertura não serão guardadas.'
+  }
+}
+watch(
+  [
+    () => tabs.value.map((tab) => tab.path).join('\0'),
+    activePath,
+    () => layout.value?.getLayout(),
+  ],
+  () => {
+    session.value?.schedule()
+  },
+  { flush: 'post' },
+)
+const manualInput = ref<globalThis.HTMLInputElement>()
+let isMainWindow = false
+try {
+  isMainWindow = getCurrentWindow().label === 'main'
+} catch {
+  // Unit tests render without a native window.
+}
+function errorMessage(error: unknown) {
+  return isAppError(error)
+    ? error.message
+    : 'A operação falhou. Tente novamente.'
+}
+
+let dirtyWrites: Promise<void> = Promise.resolve()
+const dirtyError = ref('')
+function recordDirty(dirty: boolean) {
+  const id = workspace.value?.id
+  if (!id || (editorDirty.value === dirty && !dirtyError.value)) return
+  editorDirty.value = dirty
+  dirtyWrites = dirtyWrites.then(async () => {
+    if (workspace.value?.id !== id) return
+    try {
+      await invoke('workspace_mark_dirty', { workspaceId: id, dirty })
+      if (workspace.value?.id === id) dirtyError.value = ''
+    } catch (error) {
+      if (workspace.value?.id === id)
+        dirtyError.value =
+          'Falha ao proteger o fechamento. ' + errorMessage(error)
+    }
+  })
+}
+
+async function openWorkspace(startup = false) {
+  const target = targets[selectedTargetIndex.value]
+  if (!target || workspace.value || busy.value) return
+  busy.value = true
+  feedback.value = ''
+  try {
+    const opened = await invoke<Workspace | null>('workspace_open', {
+      ...target,
+      ...(startup ? { startup: true } : {}),
+    })
+    if (!opened) return
+    const state = privateSession(opened.id, snapshot)
+    const stored = await state.load()
+    settings.value = stored.settings
+    workspace.value = opened
+    session.value = state
+    feedback.value = 'Workspace aberto nesta janela.'
+    if (stored.session) {
+      const { layout: restored, skipped } = stored.session
+      if (skipped)
+        feedback.value = `${skipped} arquivo(s) indisponível(is) foram ignorados.`
+      busy.value = false
+      await nextTick()
+      layout.value?.restoreLayout(restored.dimensions)
+      await editor.value?.restoreTabs(restored)
+    }
+  } catch (error) {
+    feedback.value = errorMessage(error)
+  } finally {
+    busy.value = false
+  }
+}
+async function changeTrust() {
+  const current = workspace.value
+  if (!current || busy.value) return
+  busy.value = true
+  const trust = trusted.value ? 'untrusted' : 'trusted'
+  try {
+    workspace.value = await invoke<Workspace>('workspace_set_trust', {
+      id: current.id,
+      trust,
+    })
+    if (trust === 'untrusted') resetLanguageSession(current.id)
+    feedback.value =
+      trust === 'trusted'
+        ? 'Ferramentas do projeto habilitadas.'
+        : 'Confiança revogada.'
+  } catch (error) {
+    feedback.value = errorMessage(error)
+  } finally {
+    busy.value = false
+  }
+}
+async function closeWorkspace() {
+  const id = workspace.value?.id
+  if (!id || busy.value) return
+  if (editorDirty.value) {
+    feedback.value = 'Salve as abas alteradas antes de fechar o projeto.'
+    return
+  }
+  busy.value = true
+  try {
+    if (dirtyError.value) recordDirty(false)
+    await dirtyWrites
+    if (editorDirty.value || dirtyError.value) return
+    await session.value?.flush()
+    const warning = sessionWarning.value
+    await invoke<void>('workspace_close', { id })
+    session.value?.dispose()
+    session.value = undefined
+    resetLanguageSession(id)
+    workspace.value = undefined
+    relativePath.value = ''
+    panel.value = null
+    compare.value = undefined
+    activePath.value = null
+    quickOpen.value = null
+    settingsOpen.value = false
+    tabs.value = []
+    feedback.value = warning
+      ? 'Workspace fechado. ' + warning
+      : 'Workspace fechado.'
+  } catch (error) {
+    feedback.value = errorMessage(error)
+  } finally {
+    busy.value = false
+  }
+}
+async function createWorkspaceWindow() {
+  if (busy.value) return
+  busy.value = true
+  try {
+    await invoke<string>('workspace_window_new')
+    feedback.value = 'Nova janela de workspace aberta.'
+  } catch (error) {
+    feedback.value = errorMessage(error)
+  } finally {
+    busy.value = false
+  }
+}
+
+async function openTarget(target: OpenTarget) {
+  if (busy.value || target.workspaceId !== workspace.value?.id || !editor.value)
+    return
+  quickOpen.value = null
+  compare.value = undefined
+  await nextTick()
+  try {
+    await editor.value?.open(target)
+  } catch (error) {
+    if (target.workspaceId === workspace.value?.id)
+      feedback.value = errorMessage(error)
+  }
+}
+function openManual() {
+  if (workspace.value && relativePath.value.trim())
+    void openTarget({
+      workspaceId: workspace.value.id,
+      path: relativePath.value,
+      origin: 'manual',
+    })
+}
+function openSearchResult(result: SearchMatch) {
+  const id = workspace.value?.id
+  if (!id) return
+  const offset = result.ranges[0]?.start ?? 0
+  const prefix = new TextEncoder().encode(result.text).subarray(0, offset)
+  const column = new globalThis.TextDecoder().decode(prefix).length + 1
+  void openTarget({
+    workspaceId: id,
+    path: result.path,
+    line: result.line,
+    column,
+    origin: 'search',
+  })
+}
+function compareFiles(left: string, right?: string) {
+  compare.value = { left, right }
+}
+async function showPanel(name: ToolPanel) {
+  panel.value = name
+  await nextTick()
+  layout.value?.focusPanel(name)
+}
+function togglePanel(name: ToolPanel) {
+  if (panel.value === name) {
+    panel.value = null
+    editor.value?.focus()
+  } else void showPanel(name)
+}
+function showQuickOpen() {
+  quickOpen.value = 'tabs'
+}
+function showRecent() {
+  quickOpen.value = 'recent'
+}
+function requestCommit() {
+  commitRequested.value = true
+  void showPanel('git')
+}
+watch([panel, git, terminal, search, commitRequested], async () => {
+  await nextTick()
+  if (panel.value !== 'git') commitRequested.value = false
+  if (panel.value === 'git' && commitRequested.value && git.value) {
+    commitRequested.value = false
+    if (trusted.value) git.value.openCommit()
+  }
+  if (panel.value === 'terminal') await terminal.value?.focus()
+  if (panel.value === 'search')
+    search.value?.$el.querySelector('[data-testid="search-query"]')?.focus()
+})
+function dismissOverlay() {
+  if (quickOpen.value) quickOpen.value = null
+  else if (settingsOpen.value) settingsOpen.value = false
+  else if (compare.value) compare.value = undefined
+  else return
+  void nextTick(() => editor.value?.focus())
+}
+const commands = createCommandRegistry({
+  'editor.save': {
+    run: () => {
+      void editor.value?.saveActive()
+    },
+    enabled: () => !!activePath.value && !compare.value,
+  },
+  'editor.back': {
+    run: () => {
+      void editor.value?.back()
+    },
+  },
+  'files.quickOpen': { run: showQuickOpen },
+  'files.recent': { run: showRecent },
+  'search.workspace': {
+    run: () => {
+      void showPanel('search')
+    },
+  },
+  'terminal.toggle': { run: () => togglePanel('terminal') },
+  'ai.toggle': { run: () => togglePanel('ai') },
+  'git.openCommit': { run: requestCommit, enabled: () => trusted.value },
+  'php.definition': {
+    run: () => {
+      void editor.value?.definition()
+    },
+    enabled: () => trusted.value,
+  },
+  'php.references': {
+    run: () => {
+      void editor.value?.references()
+    },
+    enabled: () => trusted.value,
+  },
+})
+function onKey(event: KeyboardEvent) {
+  if (!workspace.value || busy.value || event.isComposing) return
+  if (
+    event.key === 'Escape' &&
+    (settingsOpen.value || compare.value) &&
+    !quickOpen.value
+  ) {
+    dismissOverlay()
+    event.preventDefault()
+    return
+  }
+  if (
+    !settingsOpen.value &&
+    !quickOpen.value &&
+    !compare.value &&
+    commands.handleKeydown(event)
+  )
+    event.stopPropagation()
+}
+onMounted(() => {
+  globalThis.window.addEventListener('keydown', onKey, true)
+  if (isMainWindow) void openWorkspace(true)
+})
+onBeforeUnmount(() => {
+  session.value?.dispose()
+  globalThis.window.removeEventListener('keydown', onKey, true)
+})
+</script>
+<template>
+  <WorkbenchLayout
+    ref="layout"
+    v-model:panel="panel"
+    :workspace-open="!!workspace"
+  >
+    <template #welcome>
+      <section class="start">
+        <svg class="brand-mark" viewBox="0 0 80 72" aria-hidden="true">
+          <path
+            fill="currentColor"
+            d="M4 62 34 8h13L17 62ZM32 56l8-14h15L45 24l7-12 26 46H43l-4 7H27Z"
+          />
+        </svg>
+        <h1>ArP — Artisan PHP</h1>
+        <p>Abra a pasta do projeto para começar.</p>
+        <label for="target">Versão de análise</label>
+        <select
+          id="target"
+          v-model.number="selectedTargetIndex"
+          :disabled="busy"
+        >
+          <option
+            v-for="(target, index) in targets"
+            :key="index"
+            :value="index"
+          >
+            PHP {{ target.phpTarget
+            }}{{
+              target.laravelMajor === null
+                ? ''
+                : ' · Laravel ' + target.laravelMajor
+            }}
+          </option>
+        </select>
+        <button
+          class="primary-action"
+          data-testid="workspace-open"
+          :disabled="busy"
+          @click="openWorkspace()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 19V5h6l2 3h10v11Z M3 11h18" />
+          </svg>
+          Abrir projeto…
+        </button>
+        <button
+          v-if="isMainWindow"
+          data-testid="new-window"
+          :disabled="busy"
+          @click="createWorkspaceWindow"
+        >
+          Nova janela
+        </button>
+        <p role="status" aria-live="polite">{{ feedback }}</p>
+      </section>
+    </template>
+    <template #toolbar>
+      <div v-if="workspace" class="project-tools">
+        <form class="path-form" @submit.prevent="openManual">
+          <input
+            id="relative-file-path"
+            ref="manualInput"
+            v-model="relativePath"
+            autocomplete="off"
+            aria-label="Caminho relativo do arquivo"
+            :disabled="busy"
+            placeholder="src/arquivo.php"
+          />
+          <button type="submit" :disabled="busy || !relativePath.trim()">
+            Abrir arquivo
+          </button>
+        </form>
+        <button title="Abertura rápida (Ctrl+P)" @click="showQuickOpen">
+          Arquivos <kbd>Ctrl P</kbd>
+        </button>
+        <button
+          data-testid="workspace-trust"
+          :disabled="busy"
+          :title="
+            trusted
+              ? 'Encerrar ferramentas e revogar confiança'
+              : 'Permitir Git, terminal e análise PHP neste projeto'
+          "
+          @click="changeTrust"
+        >
+          {{ trusted ? 'Revogar confiança' : 'Confiar no projeto' }}
+        </button>
+        <button
+          aria-label="Preferências do editor"
+          title="Preferências do editor"
+          @click="settingsOpen = true"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 7h4m4 0h10M3 17h10m4 0h4" />
+            <circle cx="9" cy="7" r="2.5" />
+            <circle cx="15" cy="17" r="2.5" />
+          </svg>
+        </button>
+        <button
+          v-if="isMainWindow"
+          data-testid="new-window"
+          :disabled="busy"
+          aria-label="Nova janela"
+          title="Nova janela"
+          @click="createWorkspaceWindow"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 20V4h16v16ZM4 8h16m-8 3v6m-3-3h6" />
+          </svg>
+        </button>
+        <button
+          data-testid="workspace-close"
+          :disabled="busy"
+          title="Fechar projeto"
+          aria-label="Fechar projeto"
+          @click="closeWorkspace"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m6 6 12 12m0-12L6 18" />
+          </svg>
+        </button>
+      </div>
+    </template>
+    <template #project>
+      <div v-if="workspace" class="recent-actions">
+        <button title="Arquivos recentes (Ctrl+E)" @click="showRecent">
+          Recentes <kbd>Ctrl E</kbd>
+        </button>
+        <button
+          v-if="editor?.recent.length"
+          title="Limpar lista de recentes"
+          aria-label="Limpar lista de recentes"
+          @click="editor?.clearRecent()"
+        >
+          Limpar
+        </button>
+      </div>
+      <ExplorerPanel
+        v-if="workspace"
+        :key="workspace.id"
+        :workspace-id="workspace.id"
+        :active-path="activePath"
+        :list="clients?.list"
+        :trusted="trusted"
+        :create="clients?.create"
+        @open="openTarget"
+        @compare="compareFiles"
+      />
+    </template>
+    <template #editor>
+      <div v-if="workspace" class="edit-stack">
+        <EditorWorkspace
+          v-show="!compare"
+          ref="editor"
+          :key="workspace.id"
+          :workspace="workspace"
+          :suspended="busy"
+          :settings="settings"
+          @active-changed="activePath = $event"
+          @cursor-changed="session?.schedule()"
+          @dirty-changed="recordDirty"
+          @feedback="feedback = $event"
+          @tabs-changed="tabs = $event"
+          @compare="compareFiles"
+        >
+          <template #empty>
+            <div class="empty-editor">
+              <h2>Abra um arquivo</h2>
+              <button @click="manualInput?.focus()">Digitar caminho</button>
+              <button @click="showPanel('search')">
+                Buscar no projeto <kbd>Ctrl Shift F</kbd>
+              </button>
+              <button @click="showPanel('terminal')">
+                Terminal <kbd>Alt F12</kbd>
+              </button>
+            </div>
+          </template>
+        </EditorWorkspace>
+        <div v-if="compare" class="diff-screen">
+          <button @click="dismissOverlay">Voltar ao editor</button>
+          <FileComparison
+            :key="JSON.stringify(compare)"
+            :workspace-id="workspace.id"
+            :initial-path="compare.left"
+            :second-path="compare.right"
+            :dirty-paths="dirtyPaths"
+          />
+        </div>
+      </div>
+    </template>
+    <template #search
+      ><SearchPanel
+        v-if="workspace"
+        ref="search"
+        :workspace-id="workspace.id"
+        @open="openSearchResult"
+    /></template>
+    <template #git
+      ><GitPanel
+        v-if="workspace"
+        ref="git"
+        :workspace-id="workspace.id"
+        :trusted="trusted"
+        :dirty-paths="dirtyPaths"
+        @open="openTarget"
+    /></template>
+    <template #terminal
+      ><TerminalPanel
+        v-if="workspace"
+        ref="terminal"
+        :workspace-id="workspace.id"
+        :trusted="trusted"
+        :visible="panel === 'terminal'"
+    /></template>
+    <template #ai
+      ><CommitPanel
+        v-if="workspace"
+        :workspace-id="workspace.id"
+        :trusted="trusted"
+    /></template>
+    <template #status>
+      <div v-if="workspace" class="project-info">
+        <span v-if="editorDirty" data-testid="workspace-dirty"
+          >● Alterações não salvas</span
+        >
+        <span
+          role="status"
+          aria-live="polite"
+          :title="dirtyError || sessionWarning || feedback"
+          >{{ dirtyError || sessionWarning || feedback }}</span
+        >
+        <span v-if="tabs.length > 32">Sessão limitada a 32 abas</span>
+        <span>{{ trusted ? 'Confiável' : 'Modo restrito' }}</span>
+        <span
+          >PHP {{ workspace.phpTarget }}
+          <template v-if="workspace.laravelMajor"
+            >· Laravel {{ workspace.laravelMajor }}</template
+          ></span
+        >
+      </div>
+    </template>
+  </WorkbenchLayout>
+  <QuickOpen
+    v-if="workspace && quickOpen"
+    :workspace-id="workspace.id"
+    :tabs="tabs"
+    :find="quickOpen === 'tabs' ? clients?.find : undefined"
+    :recent="quickOpen === 'recent' ? (editor?.recent ?? []) : undefined"
+    @open="openTarget"
+    @close="dismissOverlay"
+  />
+  <EditorSettings
+    v-if="workspace && settingsOpen"
+    :model-value="settings"
+    :forgotten="session?.forgotten.value"
+    :warning="sessionWarning"
+    @update:model-value="updatePreferences"
+    @forget="forgetSession"
+    @close="dismissOverlay"
+  />
+</template>

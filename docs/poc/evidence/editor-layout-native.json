@@ -1,0 +1,59 @@
+{
+  "inlineScriptExecuted": false,
+  "lines": [
+    {
+      "text": "<?php",
+      "inlineTop": 0,
+      "top": 389.6875,
+      "computedTop": 0
+    },
+    {
+      "text": "// ARP_POC_SENTINEL_956024ac563e4ab78c7ffc04bb4e6ce8",
+      "inlineTop": 19,
+      "top": 408.6875,
+      "computedTop": 19
+    },
+    {
+      "text": "function greeting() { return \"Olá, 世界 🌍\"; }",
+      "inlineTop": 38,
+      "top": 427.6875,
+      "computedTop": 38
+    },
+    {
+      "text": "echo greeting();",
+      "inlineTop": 57,
+      "top": 446.6875,
+      "computedTop": 57
+    },
+    {
+      "text": "/ automated local edit",
+      "inlineTop": 76,
+      "top": 465.6875,
+      "computedTop": 76
+    },
+    {
+      "text": "",
+      "inlineTop": 95,
+      "top": 484.6875,
+      "computedTop": 95
+    },
+    {
+      "text": "// ARP_PASTE_世界_🙂",
+      "inlineTop": 114,
+      "top": 503.6875,
+      "computedTop": 114
+    },
+    {
+      "text": "",
+      "inlineTop": 133,
+      "top": 522.6875,
+      "computedTop": 133
+    }
+  ],
+  "cspCounts": {
+    "script-src-elem": 1
+  },
+  "fileSha256": "a8345408ebd3c02f7659fec9cfc7c7b83afa05b643d9079a7424bf857398ec42",
+  "bomPreserved": true,
+  "crlfPreserved": true
+}

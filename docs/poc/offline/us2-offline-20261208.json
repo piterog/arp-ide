@@ -1,0 +1,1746 @@
+{
+  "executedAt": "2026-12-08T13:09:08.038403+00:00",
+  "phpactor": "2026.11.22.0",
+  "phpactorSha256": "1ae84e18348754a94ad28b14d3ec341aded0d2c082be61e155bc33fc42690659",
+  "php": "PHP 8.4.1 (cli) (built: Nov 21 2024 08:58:25) (NTS)",
+  "protocol": "stdio LSP; initialize php.version per manifest; UTF-16",
+  "indexingWindowSeconds": 20.0,
+  "emptyCompletionRetrySeconds": 2.0,
+  "fixtureSource": "checked-in fixtures copied to temporary workspaces; Laravel vendor installed offline",
+  "stateIsolation": "XDG config/cache/data separated per target",
+  "results": [
+    {
+      "target": "php-7.0",
+      "case": "completion",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 6
+      },
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-7.0",
+      "case": "definition",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-7.0",
+      "case": "references",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-7.0",
+      "case": "diagnostics",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-7.1",
+      "case": "completion",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 7
+      },
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-7.1",
+      "case": "definition",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-7.1",
+      "case": "references",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-7.1",
+      "case": "diagnostics",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-7.2",
+      "case": "completion",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 10
+      },
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-7.2",
+      "case": "definition",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-7.2",
+      "case": "references",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-7.2",
+      "case": "diagnostics",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-7.3",
+      "case": "completion",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 13
+      },
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-7.3",
+      "case": "definition",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-7.3",
+      "case": "references",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-7.3",
+      "case": "diagnostics",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-7.4",
+      "case": "completion",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 10
+      },
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-7.4",
+      "case": "definition",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-7.4",
+      "case": "references",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-7.4",
+      "case": "diagnostics",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-8.0",
+      "case": "completion",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 6
+      },
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-8.0",
+      "case": "definition",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-8.0",
+      "case": "references",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-8.0",
+      "case": "diagnostics",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-8.1",
+      "case": "completion",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 7
+      },
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-8.1",
+      "case": "definition",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-8.1",
+      "case": "references",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-8.1",
+      "case": "diagnostics",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-8.2",
+      "case": "completion",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 6
+      },
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-8.2",
+      "case": "definition",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-8.2",
+      "case": "references",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-8.2",
+      "case": "diagnostics",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-8.3",
+      "case": "completion",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 9
+      },
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-8.3",
+      "case": "definition",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-8.3",
+      "case": "references",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-8.3",
+      "case": "diagnostics",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-8.4",
+      "case": "completion",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 10
+      },
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-8.4",
+      "case": "definition",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-8.4",
+      "case": "references",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-8.4",
+      "case": "diagnostics",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-8.5",
+      "case": "completion",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 9
+      },
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-8.5",
+      "case": "definition",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-8.5",
+      "case": "references",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-8.5",
+      "case": "diagnostics",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-8.6",
+      "case": "completion",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 10
+      },
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-8.6",
+      "case": "definition",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-8.6",
+      "case": "references",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "php-8.6",
+      "case": "diagnostics",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-6",
+      "case": "completion",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 8
+      },
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-6",
+      "case": "definition",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-6",
+      "case": "references",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-6",
+      "case": "diagnostics",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-6",
+      "case": "eloquent-completion",
+      "expected": "Resultado esperado inclui published.",
+      "actual": [],
+      "classification": "exploratory",
+      "status": "failed"
+    },
+    {
+      "target": "laravel-6",
+      "case": "eloquent-definition",
+      "expected": "Resultado esperado inclui src/Post.php.",
+      "actual": [],
+      "classification": "exploratory",
+      "status": "failed"
+    },
+    {
+      "target": "laravel-6",
+      "case": "facade-completion",
+      "expected": "Resultado esperado inclui get.",
+      "actual": [
+        "getFacadeRoot",
+        "getFacadeApplication",
+        "get",
+        "getStore"
+      ],
+      "classification": "exploratory",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-6",
+      "case": "facade-definition",
+      "expected": "Resultado esperado inclui Repository.php.",
+      "actual": [
+        "vendor/laravel/framework/src/Illuminate/Support/Facades/Cache.php"
+      ],
+      "classification": "exploratory",
+      "status": "failed"
+    },
+    {
+      "target": "laravel-7",
+      "case": "completion",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 8
+      },
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-7",
+      "case": "definition",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-7",
+      "case": "references",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-7",
+      "case": "diagnostics",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-7",
+      "case": "eloquent-completion",
+      "expected": "Resultado esperado inclui published.",
+      "actual": [],
+      "classification": "exploratory",
+      "status": "failed"
+    },
+    {
+      "target": "laravel-7",
+      "case": "eloquent-definition",
+      "expected": "Resultado esperado inclui src/Post.php.",
+      "actual": [],
+      "classification": "exploratory",
+      "status": "failed"
+    },
+    {
+      "target": "laravel-7",
+      "case": "facade-completion",
+      "expected": "Resultado esperado inclui get.",
+      "actual": [
+        "getFacadeRoot",
+        "getFacadeApplication",
+        "getStore",
+        "get"
+      ],
+      "classification": "exploratory",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-7",
+      "case": "facade-definition",
+      "expected": "Resultado esperado inclui Repository.php.",
+      "actual": [
+        "vendor/laravel/framework/src/Illuminate/Support/Facades/Cache.php"
+      ],
+      "classification": "exploratory",
+      "status": "failed"
+    },
+    {
+      "target": "laravel-8",
+      "case": "completion",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 13
+      },
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-8",
+      "case": "definition",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-8",
+      "case": "references",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-8",
+      "case": "diagnostics",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-8",
+      "case": "eloquent-completion",
+      "expected": "Resultado esperado inclui published.",
+      "actual": [],
+      "classification": "exploratory",
+      "status": "failed"
+    },
+    {
+      "target": "laravel-8",
+      "case": "eloquent-definition",
+      "expected": "Resultado esperado inclui src/Post.php.",
+      "actual": [],
+      "classification": "exploratory",
+      "status": "failed"
+    },
+    {
+      "target": "laravel-8",
+      "case": "facade-completion",
+      "expected": "Resultado esperado inclui get.",
+      "actual": [
+        "getFacadeRoot",
+        "getFacadeApplication",
+        "getStore",
+        "get"
+      ],
+      "classification": "exploratory",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-8",
+      "case": "facade-definition",
+      "expected": "Resultado esperado inclui Repository.php.",
+      "actual": [
+        "vendor/laravel/framework/src/Illuminate/Support/Facades/Cache.php"
+      ],
+      "classification": "exploratory",
+      "status": "failed"
+    },
+    {
+      "target": "laravel-9",
+      "case": "completion",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 12
+      },
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-9",
+      "case": "definition",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-9",
+      "case": "references",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-9",
+      "case": "diagnostics",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-9",
+      "case": "eloquent-completion",
+      "expected": "Resultado esperado inclui published.",
+      "actual": [],
+      "classification": "exploratory",
+      "status": "failed"
+    },
+    {
+      "target": "laravel-9",
+      "case": "eloquent-definition",
+      "expected": "Resultado esperado inclui src/Post.php.",
+      "actual": [],
+      "classification": "exploratory",
+      "status": "failed"
+    },
+    {
+      "target": "laravel-9",
+      "case": "facade-completion",
+      "expected": "Resultado esperado inclui get.",
+      "actual": [
+        "get",
+        "getMultiple",
+        "getDefaultCacheTime",
+        "getStore",
+        "getEventDispatcher",
+        "getFacadeRoot",
+        "getFacadeApplication",
+        "getDefaultDriver",
+        "getPrefix"
+      ],
+      "classification": "exploratory",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-9",
+      "case": "facade-definition",
+      "expected": "Resultado esperado inclui Repository.php.",
+      "actual": [
+        "vendor/laravel/framework/src/Illuminate/Support/Facades/Cache.php"
+      ],
+      "classification": "exploratory",
+      "status": "failed"
+    },
+    {
+      "target": "laravel-10",
+      "case": "completion",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 13
+      },
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-10",
+      "case": "definition",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-10",
+      "case": "references",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-10",
+      "case": "diagnostics",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-10",
+      "case": "eloquent-completion",
+      "expected": "Resultado esperado inclui published.",
+      "actual": [],
+      "classification": "exploratory",
+      "status": "failed"
+    },
+    {
+      "target": "laravel-10",
+      "case": "eloquent-definition",
+      "expected": "Resultado esperado inclui src/Post.php.",
+      "actual": [],
+      "classification": "exploratory",
+      "status": "failed"
+    },
+    {
+      "target": "laravel-10",
+      "case": "facade-completion",
+      "expected": "Resultado esperado inclui get.",
+      "actual": [
+        "get",
+        "getMultiple",
+        "getDefaultCacheTime",
+        "getStore",
+        "getEventDispatcher",
+        "getFacadeRoot",
+        "getFacadeApplication",
+        "getDefaultDriver",
+        "getPrefix"
+      ],
+      "classification": "exploratory",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-10",
+      "case": "facade-definition",
+      "expected": "Resultado esperado inclui Repository.php.",
+      "actual": [
+        "vendor/laravel/framework/src/Illuminate/Support/Facades/Cache.php"
+      ],
+      "classification": "exploratory",
+      "status": "failed"
+    },
+    {
+      "target": "laravel-11",
+      "case": "completion",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 15
+      },
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-11",
+      "case": "definition",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-11",
+      "case": "references",
+      "expected": "Executar consulta LSP contra a expectativa do manifesto",
+      "actual": "not executed: Exception [DTL\\Invoke\\Exception\\UnknownKeys] Extra keys \"workspace/configuration\" for \"Phpactor\\LanguageServerProtocol\\MessageActionItem#__construct\", known keys: \"title\" at phar://$HOME/.local/share/arp/tools/phpactor/2026.11.22.0/phpactor.phar/vendor/dantleech/invoke/src/Internal/ArgumentAssert.php#68 | stderr: ",
+      "classification": "required",
+      "status": "not_run"
+    },
+    {
+      "target": "laravel-11",
+      "case": "diagnostics",
+      "expected": "Executar consulta LSP contra a expectativa do manifesto",
+      "actual": "not executed: Exception [DTL\\Invoke\\Exception\\UnknownKeys] Extra keys \"workspace/configuration\" for \"Phpactor\\LanguageServerProtocol\\MessageActionItem#__construct\", known keys: \"title\" at phar://$HOME/.local/share/arp/tools/phpactor/2026.11.22.0/phpactor.phar/vendor/dantleech/invoke/src/Internal/ArgumentAssert.php#68 | stderr: ",
+      "classification": "required",
+      "status": "not_run"
+    },
+    {
+      "target": "laravel-11",
+      "case": "eloquent-completion",
+      "expected": "Executar consulta LSP contra a expectativa do manifesto",
+      "actual": "not executed: Exception [DTL\\Invoke\\Exception\\UnknownKeys] Extra keys \"workspace/configuration\" for \"Phpactor\\LanguageServerProtocol\\MessageActionItem#__construct\", known keys: \"title\" at phar://$HOME/.local/share/arp/tools/phpactor/2026.11.22.0/phpactor.phar/vendor/dantleech/invoke/src/Internal/ArgumentAssert.php#68 | stderr: ",
+      "classification": "exploratory",
+      "status": "not_run"
+    },
+    {
+      "target": "laravel-11",
+      "case": "eloquent-definition",
+      "expected": "Executar consulta LSP contra a expectativa do manifesto",
+      "actual": "not executed: Exception [DTL\\Invoke\\Exception\\UnknownKeys] Extra keys \"workspace/configuration\" for \"Phpactor\\LanguageServerProtocol\\MessageActionItem#__construct\", known keys: \"title\" at phar://$HOME/.local/share/arp/tools/phpactor/2026.11.22.0/phpactor.phar/vendor/dantleech/invoke/src/Internal/ArgumentAssert.php#68 | stderr: ",
+      "classification": "exploratory",
+      "status": "not_run"
+    },
+    {
+      "target": "laravel-11",
+      "case": "facade-completion",
+      "expected": "Executar consulta LSP contra a expectativa do manifesto",
+      "actual": "not executed: Exception [DTL\\Invoke\\Exception\\UnknownKeys] Extra keys \"workspace/configuration\" for \"Phpactor\\LanguageServerProtocol\\MessageActionItem#__construct\", known keys: \"title\" at phar://$HOME/.local/share/arp/tools/phpactor/2026.11.22.0/phpactor.phar/vendor/dantleech/invoke/src/Internal/ArgumentAssert.php#68 | stderr: ",
+      "classification": "exploratory",
+      "status": "not_run"
+    },
+    {
+      "target": "laravel-11",
+      "case": "facade-definition",
+      "expected": "Executar consulta LSP contra a expectativa do manifesto",
+      "actual": "not executed: Exception [DTL\\Invoke\\Exception\\UnknownKeys] Extra keys \"workspace/configuration\" for \"Phpactor\\LanguageServerProtocol\\MessageActionItem#__construct\", known keys: \"title\" at phar://$HOME/.local/share/arp/tools/phpactor/2026.11.22.0/phpactor.phar/vendor/dantleech/invoke/src/Internal/ArgumentAssert.php#68 | stderr: ",
+      "classification": "exploratory",
+      "status": "not_run"
+    },
+    {
+      "target": "laravel-12",
+      "case": "completion",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 32
+      },
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-12",
+      "case": "definition",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-12",
+      "case": "references",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-12",
+      "case": "diagnostics",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-12",
+      "case": "eloquent-completion",
+      "expected": "Resultado esperado inclui published.",
+      "actual": [],
+      "classification": "exploratory",
+      "status": "failed"
+    },
+    {
+      "target": "laravel-12",
+      "case": "eloquent-definition",
+      "expected": "Resultado esperado inclui src/Post.php.",
+      "actual": [],
+      "classification": "exploratory",
+      "status": "failed"
+    },
+    {
+      "target": "laravel-12",
+      "case": "facade-completion",
+      "expected": "Resultado esperado inclui get.",
+      "actual": [
+        "getFacadeRoot",
+        "getFacadeApplication",
+        "getDefaultDriver",
+        "get",
+        "getMultiple",
+        "getName",
+        "getDefaultCacheTime",
+        "getStore",
+        "getEventDispatcher",
+        "getPrefix"
+      ],
+      "classification": "exploratory",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-12",
+      "case": "facade-definition",
+      "expected": "Resultado esperado inclui Repository.php.",
+      "actual": [
+        "vendor/laravel/framework/src/Illuminate/Support/Facades/Cache.php"
+      ],
+      "classification": "exploratory",
+      "status": "failed"
+    },
+    {
+      "target": "laravel-13",
+      "case": "completion",
+      "expected": "Sugestões incluem Greeting e Greeting::message.",
+      "actual": {
+        "classLabels": [
+          "string",
+          "float",
+          "int",
+          "bool",
+          "callable",
+          "array",
+          "void",
+          "never",
+          "Greeting",
+          "Greeting (Arp)",
+          "function ",
+          "const "
+        ],
+        "methodLabels": [
+          "message"
+        ],
+        "methodFirstResponse": [
+          "message"
+        ],
+        "methodAttempts": 1,
+        "methodElapsedMs": 39
+      },
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-13",
+      "case": "definition",
+      "expected": "Destino em src/Greeting.php.",
+      "actual": [
+        "src/Greeting.php"
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-13",
+      "case": "references",
+      "expected": "As duas chamadas esperadas, sem declaração.",
+      "actual": [
+        [
+          "examples/first.php",
+          4
+        ],
+        [
+          "examples/second.php",
+          4
+        ]
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-13",
+      "case": "diagnostics",
+      "expected": "Erro de sintaxe publicado em examples/invalid.php.",
+      "actual": [
+        {
+          "severity": 1,
+          "message": "\nParse error: Unclosed '(' on line 5 in Standard input code on line 6\nErrors parsing Standard input code\n"
+        }
+      ],
+      "classification": "required",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-13",
+      "case": "eloquent-completion",
+      "expected": "Resultado esperado inclui published.",
+      "actual": [],
+      "classification": "exploratory",
+      "status": "failed"
+    },
+    {
+      "target": "laravel-13",
+      "case": "eloquent-definition",
+      "expected": "Resultado esperado inclui src/Post.php.",
+      "actual": [],
+      "classification": "exploratory",
+      "status": "failed"
+    },
+    {
+      "target": "laravel-13",
+      "case": "facade-completion",
+      "expected": "Resultado esperado inclui get.",
+      "actual": [
+        "getFacadeRoot",
+        "getFacadeApplication",
+        "getDefaultDriver",
+        "get",
+        "getMultiple",
+        "getName",
+        "getDefaultCacheTime",
+        "getStore",
+        "getEventDispatcher",
+        "getPrefix"
+      ],
+      "classification": "exploratory",
+      "status": "passed"
+    },
+    {
+      "target": "laravel-13",
+      "case": "facade-definition",
+      "expected": "Resultado esperado inclui Repository.php.",
+      "actual": [
+        "vendor/laravel/framework/src/Illuminate/Support/Facades/Cache.php"
+      ],
+      "classification": "exploratory",
+      "status": "failed"
+    }
+  ]
+}

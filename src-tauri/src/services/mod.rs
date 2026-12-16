@@ -1,0 +1,22 @@
+#[cfg(target_os = "linux")]
+pub mod ai_mock;
+pub mod credentials;
+#[cfg(target_os = "linux")]
+pub mod explorer;
+pub mod filesystem;
+#[cfg(target_os = "linux")]
+pub mod git;
+pub mod language;
+pub mod recovery;
+#[cfg(target_os = "linux")]
+pub mod search;
+#[cfg(target_os = "linux")]
+pub mod session;
+#[cfg(target_os = "linux")]
+pub mod settings;
+pub mod terminal;
+
+#[cfg(target_os = "linux")]
+pub(crate) mod git_isolation;
+#[cfg(target_os = "linux")]
+pub(crate) mod git_snapshot;

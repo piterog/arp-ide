@@ -1,0 +1,2 @@
+# Padrões
+Rust idiomático, Result e erros estruturados, evitar unwrap em caminhos de produção, evitar unsafe sem justificativa. TypeScript strict, contratos IPC tipados, Vue Composition API como proposta. Sem duplicação, funções coesas, responsabilidades por módulo. Não bloquear UI, cancelar trabalho obsoleto, limitar filas/cache e fechar recursos. Dependências justificadas e fixadas; logs sem segredos. Testes e documentação fazem parte da entrega. Commits pequenos e revisáveis; padrão do repositório inicialmente a definir pelo proprietário. AGENTS.md é obrigatório.

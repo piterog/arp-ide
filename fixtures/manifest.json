@@ -1,0 +1,564 @@
+{
+  "schemaVersion": 1,
+  "targets": [
+    {
+      "id": "php-7.0",
+      "phpTarget": "7.0",
+      "laravelMajor": null,
+      "directory": "php/php-7.0",
+      "composer": "php/php-7.0/composer.json",
+      "composerLock": "php/php-7.0/composer.lock",
+      "phpConstraint": "7.0.*",
+      "fixtureProfile": "php-basic",
+      "caseIds": ["completion", "definition", "references", "diagnostics"],
+      "composerPackageCount": 0,
+      "composerLockSha256": "94dffef3726cbb7d99d39f17107de754ea454a90fcca30c3751347250317be12"
+    },
+    {
+      "id": "php-7.1",
+      "phpTarget": "7.1",
+      "laravelMajor": null,
+      "directory": "php/php-7.1",
+      "composer": "php/php-7.1/composer.json",
+      "composerLock": "php/php-7.1/composer.lock",
+      "phpConstraint": "7.1.*",
+      "fixtureProfile": "php-basic",
+      "caseIds": ["completion", "definition", "references", "diagnostics"],
+      "composerPackageCount": 0,
+      "composerLockSha256": "c2b65f650d584689b9c616aa092545abd7a824dd9e80540ecb930362b092add2"
+    },
+    {
+      "id": "php-7.2",
+      "phpTarget": "7.2",
+      "laravelMajor": null,
+      "directory": "php/php-7.2",
+      "composer": "php/php-7.2/composer.json",
+      "composerLock": "php/php-7.2/composer.lock",
+      "phpConstraint": "7.2.*",
+      "fixtureProfile": "php-basic",
+      "caseIds": ["completion", "definition", "references", "diagnostics"],
+      "composerPackageCount": 0,
+      "composerLockSha256": "5d5d969b491d0f53e3657972ed816ea50a7b839dec4545485378fe946e857d6c"
+    },
+    {
+      "id": "php-7.3",
+      "phpTarget": "7.3",
+      "laravelMajor": null,
+      "directory": "php/php-7.3",
+      "composer": "php/php-7.3/composer.json",
+      "composerLock": "php/php-7.3/composer.lock",
+      "phpConstraint": "7.3.*",
+      "fixtureProfile": "php-basic",
+      "caseIds": ["completion", "definition", "references", "diagnostics"],
+      "composerPackageCount": 0,
+      "composerLockSha256": "13f58e5a2b3cc4d441255c0cd080b33ced5d5a6731c5cb3641ae9d10375e2868"
+    },
+    {
+      "id": "php-7.4",
+      "phpTarget": "7.4",
+      "laravelMajor": null,
+      "directory": "php/php-7.4",
+      "composer": "php/php-7.4/composer.json",
+      "composerLock": "php/php-7.4/composer.lock",
+      "phpConstraint": "7.4.*",
+      "fixtureProfile": "php-basic",
+      "caseIds": ["completion", "definition", "references", "diagnostics"],
+      "composerPackageCount": 0,
+      "composerLockSha256": "8a5c36754633ebe85cdca3e350ec14ab451beb431ac8a026c78b47c8d3d62388"
+    },
+    {
+      "id": "php-8.0",
+      "phpTarget": "8.0",
+      "laravelMajor": null,
+      "directory": "php/php-8.0",
+      "composer": "php/php-8.0/composer.json",
+      "composerLock": "php/php-8.0/composer.lock",
+      "phpConstraint": "8.0.*",
+      "fixtureProfile": "php-basic",
+      "caseIds": ["completion", "definition", "references", "diagnostics"],
+      "composerPackageCount": 0,
+      "composerLockSha256": "fb662c8c7f27eb5a1038da801140699146c3847882f4453fb8175a6719ca0849"
+    },
+    {
+      "id": "php-8.1",
+      "phpTarget": "8.1",
+      "laravelMajor": null,
+      "directory": "php/php-8.1",
+      "composer": "php/php-8.1/composer.json",
+      "composerLock": "php/php-8.1/composer.lock",
+      "phpConstraint": "8.1.*",
+      "fixtureProfile": "php-basic",
+      "caseIds": ["completion", "definition", "references", "diagnostics"],
+      "composerPackageCount": 0,
+      "composerLockSha256": "fb350c4f00cdaacb2bac84208efed91ac21a479f6aa5612d0270032ec71fac52"
+    },
+    {
+      "id": "php-8.2",
+      "phpTarget": "8.2",
+      "laravelMajor": null,
+      "directory": "php/php-8.2",
+      "composer": "php/php-8.2/composer.json",
+      "composerLock": "php/php-8.2/composer.lock",
+      "phpConstraint": "8.2.*",
+      "fixtureProfile": "php-basic",
+      "caseIds": ["completion", "definition", "references", "diagnostics"],
+      "composerPackageCount": 0,
+      "composerLockSha256": "61f7a1a7e2ab057011a7f58342f2a10cd8444ba709d7dce7a76fe2770d6a23e9"
+    },
+    {
+      "id": "php-8.3",
+      "phpTarget": "8.3",
+      "laravelMajor": null,
+      "directory": "php/php-8.3",
+      "composer": "php/php-8.3/composer.json",
+      "composerLock": "php/php-8.3/composer.lock",
+      "phpConstraint": "8.3.*",
+      "fixtureProfile": "php-basic",
+      "caseIds": ["completion", "definition", "references", "diagnostics"],
+      "composerPackageCount": 0,
+      "composerLockSha256": "a8f7f813b8ff3a2524bc12fe0c5fd9718ceabd38ab3757a9b3c5ecf96c5c9794"
+    },
+    {
+      "id": "php-8.4",
+      "phpTarget": "8.4",
+      "laravelMajor": null,
+      "directory": "php/php-8.4",
+      "composer": "php/php-8.4/composer.json",
+      "composerLock": "php/php-8.4/composer.lock",
+      "phpConstraint": "8.4.*",
+      "fixtureProfile": "php-basic",
+      "caseIds": ["completion", "definition", "references", "diagnostics"],
+      "composerPackageCount": 0,
+      "composerLockSha256": "f37012ce8a5a21c1c46270db256d6f9855fdfa17864e8304150622c8db5fea07"
+    },
+    {
+      "id": "php-8.5",
+      "phpTarget": "8.5",
+      "laravelMajor": null,
+      "directory": "php/php-8.5",
+      "composer": "php/php-8.5/composer.json",
+      "composerLock": "php/php-8.5/composer.lock",
+      "phpConstraint": "8.5.*",
+      "fixtureProfile": "php-basic",
+      "caseIds": ["completion", "definition", "references", "diagnostics"],
+      "composerPackageCount": 0,
+      "composerLockSha256": "13a7c301cd93b31e764ac2274a6554d361e9aa48098d67c505487be561216d1a"
+    },
+    {
+      "id": "php-8.6",
+      "phpTarget": "8.6",
+      "laravelMajor": null,
+      "directory": "php/php-8.6",
+      "composer": "php/php-8.6/composer.json",
+      "composerLock": "php/php-8.6/composer.lock",
+      "phpConstraint": "8.6.*",
+      "fixtureProfile": "php-basic",
+      "caseIds": ["completion", "definition", "references", "diagnostics"],
+      "composerPackageCount": 0,
+      "composerLockSha256": "e7d5b6baaed001efbd4e2f873d886a2c59a4696a5e719c32b82db37f0a3330cb"
+    },
+    {
+      "id": "laravel-6",
+      "phpTarget": "7.4",
+      "laravelMajor": 6,
+      "directory": "laravel/laravel-6",
+      "composer": "laravel/laravel-6/composer.json",
+      "composerLock": "laravel/laravel-6/composer.lock",
+      "phpConstraint": "7.4.*",
+      "frameworkVersion": "6.20.45",
+      "fixtureProfile": "laravel",
+      "caseIds": [
+        "completion",
+        "definition",
+        "references",
+        "diagnostics",
+        "eloquent-completion",
+        "eloquent-definition",
+        "facade-completion",
+        "facade-definition"
+      ],
+      "composerPackageCount": 48,
+      "composerLockSha256": "21a9efbda9466fdea04f3e14bf696b32fb29fe3e26e0441f8efe0d37310c7720",
+      "expectedFacadeDefinition": {
+        "file": "vendor/laravel/framework/src/Illuminate/Cache/Repository.php",
+        "position": {
+          "line": 90,
+          "character": 20
+        },
+        "symbol": "get"
+      }
+    },
+    {
+      "id": "laravel-7",
+      "phpTarget": "7.4",
+      "laravelMajor": 7,
+      "directory": "laravel/laravel-7",
+      "composer": "laravel/laravel-7/composer.json",
+      "composerLock": "laravel/laravel-7/composer.lock",
+      "phpConstraint": "7.4.*",
+      "frameworkVersion": "7.30.7",
+      "fixtureProfile": "laravel",
+      "caseIds": [
+        "completion",
+        "definition",
+        "references",
+        "diagnostics",
+        "eloquent-completion",
+        "eloquent-definition",
+        "facade-completion",
+        "facade-definition"
+      ],
+      "composerPackageCount": 51,
+      "composerLockSha256": "8655a56dee146fb54043039bb43050d09649773ef1f87a01b6e8e06270488fb3",
+      "expectedFacadeDefinition": {
+        "file": "vendor/laravel/framework/src/Illuminate/Cache/Repository.php",
+        "position": {
+          "line": 90,
+          "character": 20
+        },
+        "symbol": "get"
+      }
+    },
+    {
+      "id": "laravel-8",
+      "phpTarget": "7.4",
+      "laravelMajor": 8,
+      "directory": "laravel/laravel-8",
+      "composer": "laravel/laravel-8/composer.json",
+      "composerLock": "laravel/laravel-8/composer.lock",
+      "phpConstraint": "7.4.*",
+      "frameworkVersion": "8.83.29",
+      "fixtureProfile": "laravel",
+      "caseIds": [
+        "completion",
+        "definition",
+        "references",
+        "diagnostics",
+        "eloquent-completion",
+        "eloquent-definition",
+        "facade-completion",
+        "facade-definition"
+      ],
+      "composerPackageCount": 57,
+      "composerLockSha256": "2d8dee0db334cebd4979a33370a119494033e97c1fe317510ca5c064a5feb78e",
+      "expectedFacadeDefinition": {
+        "file": "vendor/laravel/framework/src/Illuminate/Cache/Repository.php",
+        "position": {
+          "line": 90,
+          "character": 20
+        },
+        "symbol": "get"
+      }
+    },
+    {
+      "id": "laravel-9",
+      "phpTarget": "8.2",
+      "laravelMajor": 9,
+      "directory": "laravel/laravel-9",
+      "composer": "laravel/laravel-9/composer.json",
+      "composerLock": "laravel/laravel-9/composer.lock",
+      "phpConstraint": "8.2.*",
+      "frameworkVersion": "9.52.24",
+      "fixtureProfile": "laravel",
+      "caseIds": [
+        "completion",
+        "definition",
+        "references",
+        "diagnostics",
+        "eloquent-completion",
+        "eloquent-definition",
+        "facade-completion",
+        "facade-definition"
+      ],
+      "composerPackageCount": 60,
+      "composerLockSha256": "5e1ceef3fefac226f28d71ad3bdfc0d0470570816ad833c4f6d0f9a3ed4a55f1",
+      "expectedFacadeDefinition": {
+        "file": "vendor/laravel/framework/src/Illuminate/Cache/Repository.php",
+        "position": {
+          "line": 92,
+          "character": 20
+        },
+        "symbol": "get"
+      }
+    },
+    {
+      "id": "laravel-10",
+      "phpTarget": "8.3",
+      "laravelMajor": 10,
+      "directory": "laravel/laravel-10",
+      "composer": "laravel/laravel-10/composer.json",
+      "composerLock": "laravel/laravel-10/composer.lock",
+      "phpConstraint": "8.3.*",
+      "frameworkVersion": "10.50.5",
+      "fixtureProfile": "laravel",
+      "caseIds": [
+        "completion",
+        "definition",
+        "references",
+        "diagnostics",
+        "eloquent-completion",
+        "eloquent-definition",
+        "facade-completion",
+        "facade-definition"
+      ],
+      "composerPackageCount": 61,
+      "composerLockSha256": "6b3df08828168cc90fbc4eda6664a4305edab923510acf1a6df699b2e4105663",
+      "expectedFacadeDefinition": {
+        "file": "vendor/laravel/framework/src/Illuminate/Cache/Repository.php",
+        "position": {
+          "line": 91,
+          "character": 20
+        },
+        "symbol": "get"
+      }
+    },
+    {
+      "id": "laravel-11",
+      "phpTarget": "8.4",
+      "laravelMajor": 11,
+      "directory": "laravel/laravel-11",
+      "composer": "laravel/laravel-11/composer.json",
+      "composerLock": "laravel/laravel-11/composer.lock",
+      "phpConstraint": "8.4.*",
+      "frameworkVersion": "11.57.2",
+      "fixtureProfile": "laravel",
+      "caseIds": [
+        "completion",
+        "definition",
+        "references",
+        "diagnostics",
+        "eloquent-completion",
+        "eloquent-definition",
+        "facade-completion",
+        "facade-definition"
+      ],
+      "composerPackageCount": 73,
+      "composerLockSha256": "4c344ea2c40f9e844b490444bcd3f234df5500f4131555a613a0b4852194a8d7",
+      "expectedFacadeDefinition": {
+        "file": "vendor/laravel/framework/src/Illuminate/Cache/Repository.php",
+        "position": {
+          "line": 108,
+          "character": 20
+        },
+        "symbol": "get"
+      }
+    },
+    {
+      "id": "laravel-12",
+      "phpTarget": "8.5",
+      "laravelMajor": 12,
+      "directory": "laravel/laravel-12",
+      "composer": "laravel/laravel-12/composer.json",
+      "composerLock": "laravel/laravel-12/composer.lock",
+      "phpConstraint": "8.5.*",
+      "frameworkVersion": "12.75.0",
+      "fixtureProfile": "laravel",
+      "caseIds": [
+        "completion",
+        "definition",
+        "references",
+        "diagnostics",
+        "eloquent-completion",
+        "eloquent-definition",
+        "facade-completion",
+        "facade-definition"
+      ],
+      "composerPackageCount": 74,
+      "composerLockSha256": "f79fe2131bf0dd26a30e26e62ef8f502266154a64164268f17f668720c255df9",
+      "expectedFacadeDefinition": {
+        "file": "vendor/laravel/framework/src/Illuminate/Cache/Repository.php",
+        "position": {
+          "line": 114,
+          "character": 20
+        },
+        "symbol": "get"
+      }
+    },
+    {
+      "id": "laravel-13",
+      "phpTarget": "8.5",
+      "laravelMajor": 13,
+      "directory": "laravel/laravel-13",
+      "composer": "laravel/laravel-13/composer.json",
+      "composerLock": "laravel/laravel-13/composer.lock",
+      "phpConstraint": "8.5.*",
+      "frameworkVersion": "13.45.0",
+      "fixtureProfile": "laravel",
+      "caseIds": [
+        "completion",
+        "definition",
+        "references",
+        "diagnostics",
+        "eloquent-completion",
+        "eloquent-definition",
+        "facade-completion",
+        "facade-definition"
+      ],
+      "composerPackageCount": 74,
+      "composerLockSha256": "5689cd94b50a4812c1aff729ce5682f151450e8cf52085d10f4a60b3bcfa830a",
+      "expectedFacadeDefinition": {
+        "file": "vendor/laravel/framework/src/Illuminate/Cache/Repository.php",
+        "position": {
+          "line": 128,
+          "character": 20
+        },
+        "symbol": "get"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "completion",
+      "appliesTo": "all",
+      "classification": "required",
+      "scenario": "Pedir sugestões após o prefixo Greet com Arp\\Fixture\\Greeting em escopo e após o prefixo mess em Greeting::mess.",
+      "expected": "A primeira lista inclui a classe Greeting e a segunda inclui o método message."
+    },
+    {
+      "id": "definition",
+      "appliesTo": "all",
+      "classification": "required",
+      "scenario": "Pedir a definição a partir do identificador message na chamada Greeting::message() em examples/first.php.",
+      "expected": "O destino aponta para a declaração de Arp\\Fixture\\Greeting::message em src/Greeting.php."
+    },
+    {
+      "id": "references",
+      "appliesTo": "all",
+      "classification": "required",
+      "scenario": "Pedir as referências de Arp\\Fixture\\Greeting::message com includeDeclaration=false.",
+      "expected": "O conjunto contém exatamente as duas chamadas em examples/first.php e examples/second.php."
+    },
+    {
+      "id": "diagnostics",
+      "appliesTo": "all",
+      "classification": "required",
+      "scenario": "Abrir src/Greeting.php e examples/invalid.php, cuja chamada Greeting::message( possui um parêntese em aberto.",
+      "expected": "examples/invalid.php recebe um diagnóstico de erro de sintaxe no trecho da chamada. src/Greeting.php fica sem erros."
+    },
+    {
+      "id": "eloquent-completion",
+      "appliesTo": "laravel",
+      "classification": "exploratory",
+      "scenario": "Pedir sugestões em Post::pub para o modelo Eloquent Arp\\Fixture\\Post, que define o escopo local scopePublished.",
+      "expected": "A lista inclui published como método chamável sobre o modelo."
+    },
+    {
+      "id": "eloquent-definition",
+      "appliesTo": "laravel",
+      "classification": "exploratory",
+      "scenario": "Pedir a definição a partir do identificador published na chamada Post::published().",
+      "expected": "O destino aponta para a declaração de Arp\\Fixture\\Post::scopePublished em src/Post.php."
+    },
+    {
+      "id": "facade-completion",
+      "appliesTo": "laravel",
+      "classification": "exploratory",
+      "scenario": "Pedir sugestões em Cache::ge com Illuminate\\Support\\Facades\\Cache em escopo.",
+      "expected": "A lista inclui get como método chamável sobre a Facade."
+    },
+    {
+      "id": "facade-definition",
+      "appliesTo": "laravel",
+      "classification": "exploratory",
+      "scenario": "Pedir a definição a partir do identificador get na chamada Cache::get('fixture-key').",
+      "expected": "O destino aponta para a implementação de Illuminate\\Cache\\Repository::get nas dependências oficiais da fixture."
+    }
+  ],
+  "diagnosticTemplate": "templates/invalid.php",
+  "lockHashAlgorithm": "sha256",
+  "fixtureProfiles": {
+    "php-basic": {
+      "positionEncoding": "utf-16",
+      "completionClass": {
+        "file": "examples/completion.php",
+        "position": {
+          "line": 8,
+          "character": 35
+        },
+        "prefix": "Greet"
+      },
+      "completionMethod": {
+        "file": "examples/completion.php",
+        "position": {
+          "line": 14,
+          "character": 22
+        },
+        "prefix": "mess"
+      },
+      "definition": {
+        "file": "examples/first.php",
+        "position": {
+          "line": 4,
+          "character": 10
+        },
+        "targetFile": "src/Greeting.php",
+        "targetPosition": {
+          "line": 6,
+          "character": 27
+        }
+      },
+      "references": {
+        "file": "examples/first.php",
+        "position": {
+          "line": 4,
+          "character": 10
+        },
+        "expectedLocations": [
+          {
+            "file": "examples/first.php",
+            "line": 4
+          },
+          {
+            "file": "examples/second.php",
+            "line": 4
+          }
+        ]
+      },
+      "diagnostics": {
+        "file": "examples/invalid.php",
+        "template": "templates/invalid.php",
+        "expectedError": true
+      }
+    },
+    "laravel": {
+      "positionEncoding": "utf-16",
+      "eloquentCompletion": {
+        "file": "examples/eloquent.php",
+        "position": {
+          "line": 4,
+          "character": 9
+        },
+        "prefix": "pub"
+      },
+      "eloquentDefinition": {
+        "file": "examples/eloquent.php",
+        "position": {
+          "line": 5,
+          "character": 6
+        },
+        "targetFile": "src/Post.php",
+        "targetPosition": {
+          "line": 8,
+          "character": 20
+        }
+      },
+      "facadeCompletion": {
+        "file": "examples/facade.php",
+        "position": {
+          "line": 4,
+          "character": 9
+        },
+        "prefix": "ge"
+      },
+      "facadeDefinition": {
+        "file": "examples/facade.php",
+        "position": {
+          "line": 5,
+          "character": 7
+        },
+        "targetPackagePath": "vendor/laravel/framework/src/Illuminate/Cache/Repository.php",
+        "targetSymbol": "get"
+      }
+    }
+  }
+}

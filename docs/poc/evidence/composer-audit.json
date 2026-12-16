@@ -1,0 +1,1444 @@
+{
+  "schemaVersion": 1,
+  "observedAt": "2026-12-02",
+  "composerVersion": "2.8.12",
+  "hostPhpVersion": "8.4.1",
+  "environment": "COMPOSER_HOME e COMPOSER_CACHE_DIR temporários; COMPOSER_AUTH e COMPOSER removidos do ambiente do processo",
+  "records": [
+    {
+      "targetId": "php-7.0",
+      "frameworkVersion": null,
+      "command": "composer audit --locked --format=json",
+      "exitCode": 0,
+      "result": {
+        "advisories": [],
+        "abandoned": [],
+        "message": "No packages - skipping audit."
+      }
+    },
+    {
+      "targetId": "php-7.1",
+      "frameworkVersion": null,
+      "command": "composer audit --locked --format=json",
+      "exitCode": 0,
+      "result": {
+        "advisories": [],
+        "abandoned": [],
+        "message": "No packages - skipping audit."
+      }
+    },
+    {
+      "targetId": "php-7.2",
+      "frameworkVersion": null,
+      "command": "composer audit --locked --format=json",
+      "exitCode": 0,
+      "result": {
+        "advisories": [],
+        "abandoned": [],
+        "message": "No packages - skipping audit."
+      }
+    },
+    {
+      "targetId": "php-7.3",
+      "frameworkVersion": null,
+      "command": "composer audit --locked --format=json",
+      "exitCode": 0,
+      "result": {
+        "advisories": [],
+        "abandoned": [],
+        "message": "No packages - skipping audit."
+      }
+    },
+    {
+      "targetId": "php-7.4",
+      "frameworkVersion": null,
+      "command": "composer audit --locked --format=json",
+      "exitCode": 0,
+      "result": {
+        "advisories": [],
+        "abandoned": [],
+        "message": "No packages - skipping audit."
+      }
+    },
+    {
+      "targetId": "php-8.0",
+      "frameworkVersion": null,
+      "command": "composer audit --locked --format=json",
+      "exitCode": 0,
+      "result": {
+        "advisories": [],
+        "abandoned": [],
+        "message": "No packages - skipping audit."
+      }
+    },
+    {
+      "targetId": "php-8.1",
+      "frameworkVersion": null,
+      "command": "composer audit --locked --format=json",
+      "exitCode": 0,
+      "result": {
+        "advisories": [],
+        "abandoned": [],
+        "message": "No packages - skipping audit."
+      }
+    },
+    {
+      "targetId": "php-8.2",
+      "frameworkVersion": null,
+      "command": "composer audit --locked --format=json",
+      "exitCode": 0,
+      "result": {
+        "advisories": [],
+        "abandoned": [],
+        "message": "No packages - skipping audit."
+      }
+    },
+    {
+      "targetId": "php-8.3",
+      "frameworkVersion": null,
+      "command": "composer audit --locked --format=json",
+      "exitCode": 0,
+      "result": {
+        "advisories": [],
+        "abandoned": [],
+        "message": "No packages - skipping audit."
+      }
+    },
+    {
+      "targetId": "php-8.4",
+      "frameworkVersion": null,
+      "command": "composer audit --locked --format=json",
+      "exitCode": 0,
+      "result": {
+        "advisories": [],
+        "abandoned": [],
+        "message": "No packages - skipping audit."
+      }
+    },
+    {
+      "targetId": "php-8.5",
+      "frameworkVersion": null,
+      "command": "composer audit --locked --format=json",
+      "exitCode": 0,
+      "result": {
+        "advisories": [],
+        "abandoned": [],
+        "message": "No packages - skipping audit."
+      }
+    },
+    {
+      "targetId": "php-8.6",
+      "frameworkVersion": null,
+      "command": "composer audit --locked --format=json",
+      "exitCode": 0,
+      "result": {
+        "advisories": [],
+        "abandoned": [],
+        "message": "No packages - skipping audit."
+      }
+    },
+    {
+      "targetId": "laravel-6",
+      "frameworkVersion": "6.20.45",
+      "command": "composer audit --locked --format=json",
+      "exitCode": 3,
+      "result": {
+        "advisories": {
+          "laravel/framework": {
+            "0": {
+              "advisoryId": "PKSA-yxbx-3c9s-cjt9",
+              "packageName": "laravel/framework",
+              "affectedVersions": ">=13.0.0,<13.40.0|<12.71.0",
+              "title": "Laravel: Task Output Injection - Concurrency Process",
+              "cve": "CVE-2026-128083",
+              "link": "https://github.com/advisories/GHSA-63hm-g96r-2m2q",
+              "reportedAt": "2026-11-13T18:54:31+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-63hm-g96r-2m2q"
+                }
+              ],
+              "severity": "low"
+            },
+            "1": {
+              "advisoryId": "PKSA-b41t-wbzk-9q51",
+              "packageName": "laravel/framework",
+              "affectedVersions": "<10.50.4|>=11.0.0,<11.56.1|>=12.0.0,<12.68.0|>=13.0.0,<13.27.0",
+              "title": "Laravel TokenGuard authentication bypass through non-string API credentials",
+              "cve": "CVE-2026-114509",
+              "link": "https://github.com/advisories/GHSA-f9x3-7vq9-cph6",
+              "reportedAt": "2026-10-23T21:50:27+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-f9x3-7vq9-cph6"
+                }
+              ],
+              "severity": "critical"
+            },
+            "3": {
+              "advisoryId": "PKSA-d5tc-s1qs-h781",
+              "packageName": "laravel/framework",
+              "affectedVersions": ">=13.0.0,<13.30.0|<12.69.0",
+              "title": "Laravel: XSS in Debug Page Information",
+              "cve": "CVE-2026-102279",
+              "link": "https://github.com/advisories/GHSA-jh5r-qr3c-85q8",
+              "reportedAt": "2026-09-29T18:24:25+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-jh5r-qr3c-85q8"
+                }
+              ],
+              "severity": "low"
+            },
+            "4": {
+              "advisoryId": "PKSA-m5cs-t1y6-qpcs",
+              "packageName": "laravel/framework",
+              "affectedVersions": "<12.61.1|>=13.0.0,<13.12.0",
+              "title": "Laravel Framework: Temporary Signed URL Path Confusion",
+              "cve": null,
+              "link": "https://github.com/advisories/GHSA-crmm-hgp2-wgrp",
+              "reportedAt": "2026-06-17T13:54:13+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-crmm-hgp2-wgrp"
+                }
+              ],
+              "severity": "medium"
+            },
+            "5": {
+              "advisoryId": "PKSA-3r5d-mb8f-1qw9",
+              "packageName": "laravel/framework",
+              "affectedVersions": "<12.60.0|>=13.0.0,<=13.9.0",
+              "title": "Laravel Framework: CRLF injection in default email rule ",
+              "cve": null,
+              "link": "https://github.com/advisories/GHSA-5vg9-5847-vvmq",
+              "reportedAt": "2026-06-17T13:53:44+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-5vg9-5847-vvmq"
+                }
+              ],
+              "severity": "high"
+            },
+            "7": {
+              "advisoryId": "PKSA-8qx3-n5y5-vvnd",
+              "packageName": "laravel/framework",
+              "affectedVersions": "<10.48.29|>=11.0.0,<11.44.1|>=12.0.0,<12.1.1",
+              "title": "Laravel has a File Validation Bypass",
+              "cve": "CVE-2025-27515",
+              "link": "https://github.com/advisories/GHSA-78fx-h6xr-vch4",
+              "reportedAt": "2025-03-05T19:09:39+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-78fx-h6xr-vch4"
+                }
+              ],
+              "severity": "medium"
+            }
+          },
+          "league/commonmark": {
+            "0": {
+              "advisoryId": "PKSA-m2dq-1fhr-29b1",
+              "packageName": "league/commonmark",
+              "affectedVersions": ">=1.3.0,<=2.10.1",
+              "title": "league/commonmark: DisallowedRawHtml bypassed when a disallowed tag name ends the raw-HTML literal",
+              "cve": null,
+              "link": "https://github.com/advisories/GHSA-97jj-33gv-5xf9",
+              "reportedAt": "2026-09-30T15:36:33+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-97jj-33gv-5xf9"
+                }
+              ],
+              "severity": "medium"
+            },
+            "2": {
+              "advisoryId": "PKSA-zyf5-hrxv-hrd7",
+              "packageName": "league/commonmark",
+              "affectedVersions": ">=1.5.0,<2.10.0",
+              "title": "league/commonmark: Denial of service via distinctly-named attributes in the Attributes extension",
+              "cve": null,
+              "link": "https://github.com/advisories/GHSA-8rr7-cvq3-gmfh",
+              "reportedAt": "2026-09-01T20:28:40+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-8rr7-cvq3-gmfh"
+                }
+              ],
+              "severity": "high"
+            },
+            "3": {
+              "advisoryId": "PKSA-nv44-1b4d-6gjg",
+              "packageName": "league/commonmark",
+              "affectedVersions": ">=1.5.0,<2.9.1",
+              "title": "league/commonmark: Denial of service in the SmartPunct and Attributes extensions",
+              "cve": null,
+              "link": "https://github.com/advisories/GHSA-jjv6-8j6v-6j52",
+              "reportedAt": "2026-09-01T20:21:45+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-jjv6-8j6v-6j52"
+                }
+              ],
+              "severity": "high"
+            },
+            "5": {
+              "advisoryId": "PKSA-9q1p-3s19-bp1q",
+              "packageName": "league/commonmark",
+              "affectedVersions": ">=0.6.0,<2.9.1",
+              "title": "league/commonmark: Denial of service via crafted code fences, reference links, and emphasis delimiters",
+              "cve": null,
+              "link": "https://github.com/advisories/GHSA-j8pm-gj4c-rq4x",
+              "reportedAt": "2026-09-01T20:17:59+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-j8pm-gj4c-rq4x"
+                }
+              ],
+              "severity": "high"
+            },
+            "8": {
+              "advisoryId": "PKSA-1q6p-sqkj-8mmj",
+              "packageName": "league/commonmark",
+              "affectedVersions": ">=1.5.0,<2.9.0",
+              "title": "league/commonmark:  Denial of service via duplicate footnote definitions",
+              "cve": null,
+              "link": "https://github.com/advisories/GHSA-jfm3-95jq-q3rf",
+              "reportedAt": "2026-08-06T20:40:53+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-jfm3-95jq-q3rf"
+                }
+              ],
+              "severity": "high"
+            },
+            "9": {
+              "advisoryId": "PKSA-mc58-w91n-f5gv",
+              "packageName": "league/commonmark",
+              "affectedVersions": ">=1.5.0,<2.9.0",
+              "title": "league/commonmark: Denial of service via adjacent inline attribute blocks",
+              "cve": null,
+              "link": "https://github.com/advisories/GHSA-g2gp-3wwq-f4ph",
+              "reportedAt": "2026-08-06T20:39:52+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-g2gp-3wwq-f4ph"
+                }
+              ],
+              "severity": "high"
+            },
+            "10": {
+              "advisoryId": "PKSA-t21r-vtr5-3mdz",
+              "packageName": "league/commonmark",
+              "affectedVersions": ">=0.6.0,<2.9.0",
+              "title": "league/commonmark: Quadratic-time denial of service when parsing crafted Markdown",
+              "cve": "CVE-2026-71488",
+              "link": "https://github.com/advisories/GHSA-2q4p-g7hv-5rgv",
+              "reportedAt": "2026-08-06T20:37:20+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-2q4p-g7hv-5rgv"
+                }
+              ],
+              "severity": "high"
+            },
+            "11": {
+              "advisoryId": "PKSA-scnn-p8mm-jbft",
+              "packageName": "league/commonmark",
+              "affectedVersions": ">=1.5.0,<=2.8.3",
+              "title": "league/commonmark: AttributesExtension href/src unsafe-link filter bypass via embedded control bytes",
+              "cve": "CVE-2026-71478",
+              "link": "https://github.com/advisories/GHSA-29pj-957v-52mc",
+              "reportedAt": "2026-08-06T20:30:39+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-29pj-957v-52mc"
+                }
+              ],
+              "severity": "medium"
+            },
+            "14": {
+              "advisoryId": "PKSA-rqc2-tcc6-nc79",
+              "packageName": "league/commonmark",
+              "affectedVersions": ">=1.5.0,<2.7.0",
+              "title": "league/commonmark contains a XSS vulnerability in Attributes extension",
+              "cve": "CVE-2025-46734",
+              "link": "https://github.com/advisories/GHSA-3527-qv2q-pfvx",
+              "reportedAt": "2025-05-05T20:40:36+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-3527-qv2q-pfvx"
+                }
+              ],
+              "severity": "medium"
+            },
+            "15": {
+              "advisoryId": "PKSA-fndg-qryc-dyc9",
+              "packageName": "league/commonmark",
+              "affectedVersions": "<2.6.0",
+              "title": "league/commonmark's quadratic complexity bugs may lead to a denial of service",
+              "cve": null,
+              "link": "https://github.com/advisories/GHSA-c2pc-g5qf-rfrf",
+              "reportedAt": "2024-12-09T20:42:07+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-c2pc-g5qf-rfrf"
+                }
+              ],
+              "severity": "high"
+            }
+          },
+          "league/flysystem": [
+            {
+              "advisoryId": "PKSA-w9tt-7782-78jx",
+              "packageName": "league/flysystem",
+              "affectedVersions": "<=3.35.2",
+              "title": "Flysystem: WhitespacePathNormalizer's control-character (CorruptedPathDetected) check is bypassed by malformed UTF-8 in the path, affecting every adapter",
+              "cve": "CVE-2026-102601",
+              "link": "https://github.com/advisories/GHSA-cxf4-7mrp-vvpr",
+              "reportedAt": "2026-09-29T18:10:14+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-cxf4-7mrp-vvpr"
+                }
+              ],
+              "severity": "low"
+            }
+          ],
+          "symfony/http-foundation": {
+            "1": {
+              "advisoryId": "PKSA-7b9s-mkdg-qfhs",
+              "packageName": "symfony/http-foundation",
+              "affectedVersions": ">=2.0.0,<3.0.0|>=3.0.0,<4.0.0|>=4.0.0,<5.0.0|>=5.0.0,<5.1.0|>=5.1.0,<5.2.0|>=5.2.0,<5.3.0|>=5.3.0,<5.4.0|>=5.4.0,<5.4.57|>=6.0.0,<6.1.0|>=6.1.0,<6.2.0|>=6.2.0,<6.3.0|>=6.3.0,<6.4.0|>=6.4.0,<6.4.50|>=7.0.0,<7.1.0|>=7.1.0,<7.2.0|>=7.2.0,<7.3.0|>=7.3.0,<7.4.0|>=7.4.0,<7.4.23|>=8.0.0,<8.1.0|>=8.1.0,<8.1.11",
+              "title": "CVE-2026-133748: NoPrivateNetworkHttpClient With Custom Subnets Lets IPv4-Mapped Addresses Through",
+              "cve": "CVE-2026-133748",
+              "link": "https://symfony.com/cve-2026-133748",
+              "reportedAt": "2026-11-04T11:23:22+00:00",
+              "sources": [
+                {
+                  "name": "FriendsOfPHP/security-advisories",
+                  "remoteId": "symfony/http-foundation/CVE-2026-133748.yaml"
+                }
+              ],
+              "severity": null
+            },
+            "2": {
+              "advisoryId": "PKSA-qgp8-6q73-5w6n",
+              "packageName": "symfony/http-foundation",
+              "affectedVersions": ">=2.0.0,<2.1.0|>=2.1.0,<2.2.0|>=2.2.0,<2.3.0|>=2.3.0,<2.4.0|>=2.4.0,<2.5.0|>=2.5.0,<2.6.0|>=2.6.0,<2.7.0|>=2.7.0,<2.8.0|>=2.8.0,<3.0.0|>=3.0.0,<3.1.0|>=3.1.0,<3.2.0|>=3.2.0,<3.3.0|>=3.3.0,<3.4.0|>=3.4.0,<4.0.0|>=4.0.0,<4.1.0|>=4.1.0,<4.2.0|>=4.2.0,<4.3.0|>=4.3.0,<4.4.0|>=4.4.0,<5.0.0|>=5.0.0,<5.1.0|>=5.1.0,<5.2.0|>=5.2.0,<5.3.0|>=5.3.0,<5.4.0|>=5.4.0,<5.4.56|>=6.0.0,<6.1.0|>=6.1.0,<6.2.0|>=6.2.0,<6.3.0|>=6.3.0,<6.4.0|>=6.4.0,<6.4.50|>=7.0.0,<7.1.0|>=7.1.0,<7.2.0|>=7.2.0,<7.3.0|>=7.3.0,<7.4.0|>=7.4.0,<7.4.23|>=8.0.0,<8.1.0|>=8.1.0,<8.1.11",
+              "title": "CVE-2026-135802: Generated URLs Can Point to a Host Chosen by the Client",
+              "cve": "CVE-2026-135802",
+              "link": "https://symfony.com/cve-2026-135802",
+              "reportedAt": "2026-11-04T10:45:07+00:00",
+              "sources": [
+                {
+                  "name": "FriendsOfPHP/security-advisories",
+                  "remoteId": "symfony/http-foundation/CVE-2026-135802.yaml"
+                }
+              ],
+              "severity": null
+            },
+            "4": {
+              "advisoryId": "PKSA-24ph-xkrh-y79j",
+              "packageName": "symfony/http-foundation",
+              "affectedVersions": ">=2.0.0,<3.0.0|>=3.0.0,<4.0.0|>=4.0.0,<5.0.0|>=5.0.0,<5.1.0|>=5.1.0,<5.2.0|>=5.2.0,<5.3.0|>=5.3.0,<5.4.0|>=5.4.0,<5.4.56|>=6.0.0,<6.1.0|>=6.1.0,<6.2.0|>=6.2.0,<6.3.0|>=6.3.0,<6.4.0|>=6.4.0,<6.4.50|>=7.0.0,<7.1.0|>=7.1.0,<7.2.0|>=7.2.0,<7.3.0|>=7.3.0,<7.4.0|>=7.4.0,<7.4.23|>=8.0.0,<8.1.0|>=8.1.0,<8.1.11",
+              "title": "CVE-2026-118514: HEAD Requests Bypass the methods Option of security.access_control Rules and Firewalls: Incomplete Fix for CVE-2026-45075",
+              "cve": "CVE-2026-118514",
+              "link": "https://symfony.com/cve-2026-118514",
+              "reportedAt": "2026-11-04T10:45:07+00:00",
+              "sources": [
+                {
+                  "name": "FriendsOfPHP/security-advisories",
+                  "remoteId": "symfony/http-foundation/CVE-2026-118514.yaml"
+                }
+              ],
+              "severity": null
+            },
+            "7": {
+              "advisoryId": "PKSA-365x-2zjk-pt47",
+              "packageName": "symfony/http-foundation",
+              "affectedVersions": ">=2.0.0,<3.0.0|>=3.0.0,<4.0.0|>=4.0.0,<5.0.0|>=5.0.0,<5.1.0|>=5.1.0,<5.2.0|>=5.2.0,<5.3.0|>=5.3.0,<5.4.0|>=5.4.0,<5.4.50|>=6.0.0,<6.1.0|>=6.1.0,<6.2.0|>=6.2.0,<6.3.0|>=6.3.0,<6.4.0|>=6.4.0,<6.4.29|>=7.0.0,<7.1.0|>=7.1.0,<7.2.0|>=7.2.0,<7.3.0|>=7.3.0,<7.3.7",
+              "title": "CVE-2025-64500: Incorrect parsing of PATH_INFO can lead to limited authorization bypass",
+              "cve": "CVE-2025-64500",
+              "link": "https://symfony.com/blog/cve-2025-64500-incorrect-parsing-of-path-info-can-lead-to-limited-authorization-bypass",
+              "reportedAt": "2025-11-12T11:09:14+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-3rg7-wf37-54rm"
+                },
+                {
+                  "name": "FriendsOfPHP/security-advisories",
+                  "remoteId": "symfony/http-foundation/CVE-2025-64500.yaml"
+                }
+              ],
+              "severity": "high"
+            },
+            "8": {
+              "advisoryId": "PKSA-b35n-565h-rs4q",
+              "packageName": "symfony/http-foundation",
+              "affectedVersions": ">=2.0.0,<3.0.0|>=3.0.0,<4.0.0|>=4.0.0,<5.0.0|>=5.0.0,<5.1.0|>=5.1.0,<5.2.0|>=5.2.0,<5.3.0|>=5.3.0,<5.4.0|>=5.4.0,<5.4.46|>=6.0.0,<6.1.0|>=6.1.0,<6.2.0|>=6.2.0,<6.3.0|>=6.3.0,<6.4.0|>=6.4.0,<6.4.14|>=7.0.0,<7.1.0|>=7.1.0,<7.1.7",
+              "title": "CVE-2024-50345: Open redirect via browser-sanitized URLs",
+              "cve": "CVE-2024-50345",
+              "link": "https://symfony.com/cve-2024-50345",
+              "reportedAt": "2024-11-05T08:00:00+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-mrqx-rp3w-jpjp"
+                },
+                {
+                  "name": "FriendsOfPHP/security-advisories",
+                  "remoteId": "symfony/http-foundation/CVE-2024-50345.yaml"
+                }
+              ],
+              "severity": "low"
+            }
+          },
+          "symfony/http-kernel": [
+            {
+              "advisoryId": "PKSA-k1tg-4k6j-w4xf",
+              "packageName": "symfony/http-kernel",
+              "affectedVersions": ">=2.0.0,<3.0.0|>=3.0.0,<4.0.0|>=4.0.0,<5.0.0|>=5.0.0,<5.1.0|>=5.1.0,<5.2.0|>=5.2.0,<5.3.0|>=5.3.0,<5.4.0|>=5.4.0,<5.4.57|>=6.0.0,<6.1.0|>=6.1.0,<6.2.0|>=6.2.0,<6.3.0|>=6.3.0,<6.4.0|>=6.4.0,<6.4.51|>=7.0.0,<7.1.0|>=7.1.0,<7.2.0|>=7.2.0,<7.3.0|>=7.3.0,<7.4.0|>=7.4.0,<7.4.24|>=8.0.0,<8.1.0|>=8.1.0,<8.1.12",
+              "title": "CVE-2026-133743: Inline Fragments Let Untrusted Forwarded Headers Change the URLs of asset() and absolute_url(): Incomplete Fix for CVE-2026-123339",
+              "cve": "CVE-2026-133743",
+              "link": "https://symfony.com/cve-2026-133743",
+              "reportedAt": "2026-11-25T09:12:09+00:00",
+              "sources": [
+                {
+                  "name": "FriendsOfPHP/security-advisories",
+                  "remoteId": "symfony/http-kernel/CVE-2026-133743.yaml"
+                }
+              ],
+              "severity": null
+            },
+            {
+              "advisoryId": "PKSA-3gxv-7xhq-mgmz",
+              "packageName": "symfony/http-kernel",
+              "affectedVersions": ">=2.8.44,<3.0.0|>=3.4.14,<4.0.0|>=4.0.14,<5.0.0|>=5.0.0,<5.1.0|>=5.1.0,<5.2.0|>=5.2.0,<5.3.0|>=5.3.0,<5.4.0|>=5.4.0,<5.4.56|>=6.0.0,<6.1.0|>=6.1.0,<6.2.0|>=6.2.0,<6.3.0|>=6.3.0,<6.4.0|>=6.4.0,<6.4.50|>=7.0.0,<7.1.0|>=7.1.0,<7.2.0|>=7.2.0,<7.3.0|>=7.3.0,<7.4.0|>=7.4.0,<7.4.23|>=8.0.0,<8.1.0|>=8.1.0,<8.1.11",
+              "title": "Inline Fragments Let Untrusted Forwarded Headers Set the Host, Scheme and Port of the URLs Generated for the Main Request",
+              "cve": "CVE-2026-123339",
+              "link": "https://github.com/symfony/symfony/security/advisories/GHSA-wg5q-m2ww-f3c9",
+              "reportedAt": "2026-11-04T10:45:07+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-wg5q-m2ww-f3c9"
+                },
+                {
+                  "name": "FriendsOfPHP/security-advisories",
+                  "remoteId": "symfony/http-kernel/CVE-2026-123339.yaml"
+                }
+              ],
+              "severity": "low"
+            }
+          ],
+          "symfony/process": [
+            {
+              "advisoryId": "PKSA-rkkf-636k-qjb3",
+              "packageName": "symfony/process",
+              "affectedVersions": ">=8.0,<8.0.5|>=7.4,<7.4.5|>=7.3,<7.3.11|>=6.4,<6.4.33|<5.4.51",
+              "title": "Symfony's incorrect argument escaping under MSYS2/Git Bash can lead to destructive file operations on Windows",
+              "cve": "CVE-2026-24739",
+              "link": "https://github.com/advisories/GHSA-r39x-jcww-82v6",
+              "reportedAt": "2026-01-28T21:28:10+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-r39x-jcww-82v6"
+                }
+              ],
+              "severity": "medium"
+            },
+            {
+              "advisoryId": "PKSA-wws7-mr54-jsny",
+              "packageName": "symfony/process",
+              "affectedVersions": ">=2.0.0,<3.0.0|>=3.0.0,<4.0.0|>=4.0.0,<5.0.0|>=5.0.0,<5.1.0|>=5.1.0,<5.2.0|>=5.2.0,<5.3.0|>=5.3.0,<5.4.0|>=5.4.0,<5.4.46|>=6.0.0,<6.1.0|>=6.1.0,<6.2.0|>=6.2.0,<6.3.0|>=6.3.0,<6.4.0|>=6.4.0,<6.4.14|>=7.0.0,<7.1.0|>=7.1.0,<7.1.7",
+              "title": "CVE-2024-51736: Command execution hijack on Windows with Process class",
+              "cve": "CVE-2024-51736",
+              "link": "https://symfony.com/cve-2024-51736",
+              "reportedAt": "2024-11-05T08:00:00+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-qq5c-677p-737q"
+                },
+                {
+                  "name": "FriendsOfPHP/security-advisories",
+                  "remoteId": "symfony/process/CVE-2024-51736.yaml"
+                }
+              ],
+              "severity": "high"
+            }
+          ],
+          "symfony/routing": [
+            {
+              "advisoryId": "PKSA-pbtx-4qgh-mmkh",
+              "packageName": "symfony/routing",
+              "affectedVersions": ">=2.0.0,<3.0.0|>=3.0.0,<4.0.0|>=4.0.0,<5.0.0|>=5.0.0,<5.1.0|>=5.1.0,<5.2.0|>=5.2.0,<5.3.0|>=5.3.0,<5.4.0|>=5.4.0,<5.4.57|>=6.0.0,<6.1.0|>=6.1.0,<6.2.0|>=6.2.0,<6.3.0|>=6.3.0,<6.4.0|>=6.4.0,<6.4.51|>=7.0.0,<7.1.0|>=7.1.0,<7.2.0|>=7.2.0,<7.3.0|>=7.3.0,<7.4.0|>=7.4.0,<7.4.24|>=8.0.0,<8.1.0|>=8.1.0,<8.1.12",
+              "title": "CVE-2026-133746: UrlGenerator Can Still Generate URLs to Another Host: Incomplete Fix for CVE-2026-45065",
+              "cve": "CVE-2026-133746",
+              "link": "https://symfony.com/cve-2026-133746",
+              "reportedAt": "2026-11-25T09:12:09+00:00",
+              "sources": [
+                {
+                  "name": "FriendsOfPHP/security-advisories",
+                  "remoteId": "symfony/routing/CVE-2026-133746.yaml"
+                }
+              ],
+              "severity": null
+            },
+            {
+              "advisoryId": "PKSA-2vy6-qchn-f13r",
+              "packageName": "symfony/routing",
+              "affectedVersions": ">=2.0.0,<3.0.0|>=3.0.0,<4.0.0|>=4.0.0,<5.0.0|>=5.0.0,<5.1.0|>=5.1.0,<5.2.0|>=5.2.0,<5.3.0|>=5.3.0,<5.4.0|>=5.4.0,<5.4.57|>=6.0.0,<6.1.0|>=6.1.0,<6.2.0|>=6.2.0,<6.3.0|>=6.3.0,<6.4.0|>=6.4.0,<6.4.51|>=7.0.0,<7.1.0|>=7.1.0,<7.2.0|>=7.2.0,<7.3.0|>=7.3.0,<7.4.0|>=7.4.0,<7.4.24|>=8.0.0,<8.1.0|>=8.1.0,<8.1.12",
+              "title": "CVE-2026-133754: UrlGenerator Lets Host Placeholder Values Send Generated URLs to Another Host",
+              "cve": "CVE-2026-133754",
+              "link": "https://symfony.com/cve-2026-133754",
+              "reportedAt": "2026-11-25T09:12:09+00:00",
+              "sources": [
+                {
+                  "name": "FriendsOfPHP/security-advisories",
+                  "remoteId": "symfony/routing/CVE-2026-133754.yaml"
+                }
+              ],
+              "severity": null
+            },
+            {
+              "advisoryId": "PKSA-y8c5-1b7f-r1gj",
+              "packageName": "symfony/routing",
+              "affectedVersions": ">=4.1.0,<4.2.0|>=4.2.0,<4.3.0|>=4.3.0,<4.4.0|>=4.4.0,<5.0.0|>=5.0.0,<5.1.0|>=5.1.0,<5.2.0|>=5.2.0,<5.3.0|>=5.3.0,<5.4.0|>=5.4.0,<5.4.56|>=6.0.0,<6.1.0|>=6.1.0,<6.2.0|>=6.2.0,<6.3.0|>=6.3.0,<6.4.0|>=6.4.0,<6.4.50|>=7.0.0,<7.1.0|>=7.1.0,<7.2.0|>=7.2.0,<7.3.0|>=7.3.0,<7.4.0|>=7.4.0,<7.4.23|>=8.0.0,<8.1.0|>=8.1.0,<8.1.11",
+              "title": "CVE-2026-118516: Host Placeholders Can Match the Start of the Path in Compiled URL Matchers, Bypassing Path-Based Access Control",
+              "cve": "CVE-2026-118516",
+              "link": "https://symfony.com/cve-2026-118516",
+              "reportedAt": "2026-11-04T10:45:07+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-xqw3-x93m-887x"
+                },
+                {
+                  "name": "FriendsOfPHP/security-advisories",
+                  "remoteId": "symfony/routing/CVE-2026-118516.yaml"
+                }
+              ],
+              "severity": "medium"
+            },
+            {
+              "advisoryId": "PKSA-bf7t-jnpz-492k",
+              "packageName": "symfony/routing",
+              "affectedVersions": ">=2.0.0,<3.0.0|>=3.0.0,<4.0.0|>=4.0.0,<5.0.0|>=5.0.0,<5.1.0|>=5.1.0,<5.2.0|>=5.2.0,<5.3.0|>=5.3.0,<5.4.0|>=5.4.0,<5.4.53|>=6.0.0,<6.1.0|>=6.1.0,<6.2.0|>=6.2.0,<6.3.0|>=6.3.0,<6.4.0|>=6.4.0,<6.4.41|>=7.0.0,<7.1.0|>=7.1.0,<7.2.0|>=7.2.0,<7.3.0|>=7.3.0,<7.4.0|>=7.4.0,<7.4.13|>=8.0.0,<8.0.13",
+              "title": "CVE-2026-48784: UrlGenerator Dot-Segment Encoding Skips Every Other Chained `../` or `./` → Generated URL Collapses Off-Route Under RFC 3986 Normalization",
+              "cve": "CVE-2026-48784",
+              "link": "https://symfony.com/cve-2026-48784",
+              "reportedAt": "2026-05-26T08:00:00+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-h5x3-xfc9-m39h"
+                },
+                {
+                  "name": "FriendsOfPHP/security-advisories",
+                  "remoteId": "symfony/routing/CVE-2026-48784.yaml"
+                }
+              ],
+              "severity": "medium"
+            },
+            {
+              "advisoryId": "PKSA-yc7t-91v9-99xs",
+              "packageName": "symfony/routing",
+              "affectedVersions": ">=2.0.0,<3.0.0|>=3.0.0,<4.0.0|>=4.0.0,<5.0.0|>=5.0.0,<5.1.0|>=5.1.0,<5.2.0|>=5.2.0,<5.3.0|>=5.3.0,<5.4.0|>=5.4.0,<5.4.52|>=6.0.0,<6.1.0|>=6.1.0,<6.2.0|>=6.2.0,<6.3.0|>=6.3.0,<6.4.0|>=6.4.0,<6.4.40|>=7.0.0,<7.1.0|>=7.1.0,<7.2.0|>=7.2.0,<7.3.0|>=7.3.0,<7.4.0|>=7.4.0,<7.4.12|>=8.0.0,<8.0.12",
+              "title": "CVE-2026-45065: UrlGenerator Route-Requirement Bypass via Unanchored Regex Alternation → Off-Site //host URL Injection",
+              "cve": "CVE-2026-45065",
+              "link": "https://symfony.com/cve-2026-45065",
+              "reportedAt": "2026-05-20T08:00:00+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-72xp-p242-47p9"
+                },
+                {
+                  "name": "FriendsOfPHP/security-advisories",
+                  "remoteId": "symfony/routing/CVE-2026-45065.yaml"
+                }
+              ],
+              "severity": "medium"
+            }
+          ]
+        },
+        "abandoned": {
+          "swiftmailer/swiftmailer": "symfony/mailer",
+          "symfony/debug": "symfony/error-handler"
+        }
+      }
+    },
+    {
+      "targetId": "laravel-7",
+      "frameworkVersion": "7.30.7",
+      "command": "composer audit --locked --format=json",
+      "exitCode": 3,
+      "result": {
+        "advisories": {
+          "laravel/framework": {
+            "0": {
+              "advisoryId": "PKSA-yxbx-3c9s-cjt9",
+              "packageName": "laravel/framework",
+              "affectedVersions": ">=13.0.0,<13.40.0|<12.71.0",
+              "title": "Laravel: Task Output Injection - Concurrency Process",
+              "cve": "CVE-2026-128083",
+              "link": "https://github.com/advisories/GHSA-63hm-g96r-2m2q",
+              "reportedAt": "2026-11-13T18:54:31+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-63hm-g96r-2m2q"
+                }
+              ],
+              "severity": "low"
+            },
+            "1": {
+              "advisoryId": "PKSA-b41t-wbzk-9q51",
+              "packageName": "laravel/framework",
+              "affectedVersions": "<10.50.4|>=11.0.0,<11.56.1|>=12.0.0,<12.68.0|>=13.0.0,<13.27.0",
+              "title": "Laravel TokenGuard authentication bypass through non-string API credentials",
+              "cve": "CVE-2026-114509",
+              "link": "https://github.com/advisories/GHSA-f9x3-7vq9-cph6",
+              "reportedAt": "2026-10-23T21:50:27+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-f9x3-7vq9-cph6"
+                }
+              ],
+              "severity": "critical"
+            },
+            "3": {
+              "advisoryId": "PKSA-d5tc-s1qs-h781",
+              "packageName": "laravel/framework",
+              "affectedVersions": ">=13.0.0,<13.30.0|<12.69.0",
+              "title": "Laravel: XSS in Debug Page Information",
+              "cve": "CVE-2026-102279",
+              "link": "https://github.com/advisories/GHSA-jh5r-qr3c-85q8",
+              "reportedAt": "2026-09-29T18:24:25+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-jh5r-qr3c-85q8"
+                }
+              ],
+              "severity": "low"
+            },
+            "4": {
+              "advisoryId": "PKSA-m5cs-t1y6-qpcs",
+              "packageName": "laravel/framework",
+              "affectedVersions": "<12.61.1|>=13.0.0,<13.12.0",
+              "title": "Laravel Framework: Temporary Signed URL Path Confusion",
+              "cve": null,
+              "link": "https://github.com/advisories/GHSA-crmm-hgp2-wgrp",
+              "reportedAt": "2026-06-17T13:54:13+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-crmm-hgp2-wgrp"
+                }
+              ],
+              "severity": "medium"
+            },
+            "5": {
+              "advisoryId": "PKSA-3r5d-mb8f-1qw9",
+              "packageName": "laravel/framework",
+              "affectedVersions": "<12.60.0|>=13.0.0,<=13.9.0",
+              "title": "Laravel Framework: CRLF injection in default email rule ",
+              "cve": null,
+              "link": "https://github.com/advisories/GHSA-5vg9-5847-vvmq",
+              "reportedAt": "2026-06-17T13:53:44+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-5vg9-5847-vvmq"
+                }
+              ],
+              "severity": "high"
+            },
+            "7": {
+              "advisoryId": "PKSA-8qx3-n5y5-vvnd",
+              "packageName": "laravel/framework",
+              "affectedVersions": "<10.48.29|>=11.0.0,<11.44.1|>=12.0.0,<12.1.1",
+              "title": "Laravel has a File Validation Bypass",
+              "cve": "CVE-2025-27515",
+              "link": "https://github.com/advisories/GHSA-78fx-h6xr-vch4",
+              "reportedAt": "2025-03-05T19:09:39+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-78fx-h6xr-vch4"
+                }
+              ],
+              "severity": "medium"
+            }
+          },
+          "league/commonmark": {
+            "0": {
+              "advisoryId": "PKSA-m2dq-1fhr-29b1",
+              "packageName": "league/commonmark",
+              "affectedVersions": ">=1.3.0,<=2.10.1",
+              "title": "league/commonmark: DisallowedRawHtml bypassed when a disallowed tag name ends the raw-HTML literal",
+              "cve": null,
+              "link": "https://github.com/advisories/GHSA-97jj-33gv-5xf9",
+              "reportedAt": "2026-09-30T15:36:33+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-97jj-33gv-5xf9"
+                }
+              ],
+              "severity": "medium"
+            },
+            "2": {
+              "advisoryId": "PKSA-zyf5-hrxv-hrd7",
+              "packageName": "league/commonmark",
+              "affectedVersions": ">=1.5.0,<2.10.0",
+              "title": "league/commonmark: Denial of service via distinctly-named attributes in the Attributes extension",
+              "cve": null,
+              "link": "https://github.com/advisories/GHSA-8rr7-cvq3-gmfh",
+              "reportedAt": "2026-09-01T20:28:40+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-8rr7-cvq3-gmfh"
+                }
+              ],
+              "severity": "high"
+            },
+            "3": {
+              "advisoryId": "PKSA-nv44-1b4d-6gjg",
+              "packageName": "league/commonmark",
+              "affectedVersions": ">=1.5.0,<2.9.1",
+              "title": "league/commonmark: Denial of service in the SmartPunct and Attributes extensions",
+              "cve": null,
+              "link": "https://github.com/advisories/GHSA-jjv6-8j6v-6j52",
+              "reportedAt": "2026-09-01T20:21:45+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-jjv6-8j6v-6j52"
+                }
+              ],
+              "severity": "high"
+            },
+            "5": {
+              "advisoryId": "PKSA-9q1p-3s19-bp1q",
+              "packageName": "league/commonmark",
+              "affectedVersions": ">=0.6.0,<2.9.1",
+              "title": "league/commonmark: Denial of service via crafted code fences, reference links, and emphasis delimiters",
+              "cve": null,
+              "link": "https://github.com/advisories/GHSA-j8pm-gj4c-rq4x",
+              "reportedAt": "2026-09-01T20:17:59+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-j8pm-gj4c-rq4x"
+                }
+              ],
+              "severity": "high"
+            },
+            "8": {
+              "advisoryId": "PKSA-1q6p-sqkj-8mmj",
+              "packageName": "league/commonmark",
+              "affectedVersions": ">=1.5.0,<2.9.0",
+              "title": "league/commonmark:  Denial of service via duplicate footnote definitions",
+              "cve": null,
+              "link": "https://github.com/advisories/GHSA-jfm3-95jq-q3rf",
+              "reportedAt": "2026-08-06T20:40:53+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-jfm3-95jq-q3rf"
+                }
+              ],
+              "severity": "high"
+            },
+            "9": {
+              "advisoryId": "PKSA-mc58-w91n-f5gv",
+              "packageName": "league/commonmark",
+              "affectedVersions": ">=1.5.0,<2.9.0",
+              "title": "league/commonmark: Denial of service via adjacent inline attribute blocks",
+              "cve": null,
+              "link": "https://github.com/advisories/GHSA-g2gp-3wwq-f4ph",
+              "reportedAt": "2026-08-06T20:39:52+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-g2gp-3wwq-f4ph"
+                }
+              ],
+              "severity": "high"
+            },
+            "10": {
+              "advisoryId": "PKSA-t21r-vtr5-3mdz",
+              "packageName": "league/commonmark",
+              "affectedVersions": ">=0.6.0,<2.9.0",
+              "title": "league/commonmark: Quadratic-time denial of service when parsing crafted Markdown",
+              "cve": "CVE-2026-71488",
+              "link": "https://github.com/advisories/GHSA-2q4p-g7hv-5rgv",
+              "reportedAt": "2026-08-06T20:37:20+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-2q4p-g7hv-5rgv"
+                }
+              ],
+              "severity": "high"
+            },
+            "11": {
+              "advisoryId": "PKSA-scnn-p8mm-jbft",
+              "packageName": "league/commonmark",
+              "affectedVersions": ">=1.5.0,<=2.8.3",
+              "title": "league/commonmark: AttributesExtension href/src unsafe-link filter bypass via embedded control bytes",
+              "cve": "CVE-2026-71478",
+              "link": "https://github.com/advisories/GHSA-29pj-957v-52mc",
+              "reportedAt": "2026-08-06T20:30:39+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-29pj-957v-52mc"
+                }
+              ],
+              "severity": "medium"
+            },
+            "14": {
+              "advisoryId": "PKSA-rqc2-tcc6-nc79",
+              "packageName": "league/commonmark",
+              "affectedVersions": ">=1.5.0,<2.7.0",
+              "title": "league/commonmark contains a XSS vulnerability in Attributes extension",
+              "cve": "CVE-2025-46734",
+              "link": "https://github.com/advisories/GHSA-3527-qv2q-pfvx",
+              "reportedAt": "2025-05-05T20:40:36+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-3527-qv2q-pfvx"
+                }
+              ],
+              "severity": "medium"
+            },
+            "15": {
+              "advisoryId": "PKSA-fndg-qryc-dyc9",
+              "packageName": "league/commonmark",
+              "affectedVersions": "<2.6.0",
+              "title": "league/commonmark's quadratic complexity bugs may lead to a denial of service",
+              "cve": null,
+              "link": "https://github.com/advisories/GHSA-c2pc-g5qf-rfrf",
+              "reportedAt": "2024-12-09T20:42:07+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-c2pc-g5qf-rfrf"
+                }
+              ],
+              "severity": "high"
+            }
+          },
+          "league/flysystem": [
+            {
+              "advisoryId": "PKSA-w9tt-7782-78jx",
+              "packageName": "league/flysystem",
+              "affectedVersions": "<=3.35.2",
+              "title": "Flysystem: WhitespacePathNormalizer's control-character (CorruptedPathDetected) check is bypassed by malformed UTF-8 in the path, affecting every adapter",
+              "cve": "CVE-2026-102601",
+              "link": "https://github.com/advisories/GHSA-cxf4-7mrp-vvpr",
+              "reportedAt": "2026-09-29T18:10:14+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-cxf4-7mrp-vvpr"
+                }
+              ],
+              "severity": "low"
+            }
+          ]
+        },
+        "abandoned": {
+          "swiftmailer/swiftmailer": "symfony/mailer"
+        }
+      }
+    },
+    {
+      "targetId": "laravel-8",
+      "frameworkVersion": "8.83.29",
+      "command": "composer audit --locked --format=json",
+      "exitCode": 3,
+      "result": {
+        "advisories": {
+          "laravel/framework": {
+            "0": {
+              "advisoryId": "PKSA-yxbx-3c9s-cjt9",
+              "packageName": "laravel/framework",
+              "affectedVersions": ">=13.0.0,<13.40.0|<12.71.0",
+              "title": "Laravel: Task Output Injection - Concurrency Process",
+              "cve": "CVE-2026-128083",
+              "link": "https://github.com/advisories/GHSA-63hm-g96r-2m2q",
+              "reportedAt": "2026-11-13T18:54:31+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-63hm-g96r-2m2q"
+                }
+              ],
+              "severity": "low"
+            },
+            "1": {
+              "advisoryId": "PKSA-b41t-wbzk-9q51",
+              "packageName": "laravel/framework",
+              "affectedVersions": "<10.50.4|>=11.0.0,<11.56.1|>=12.0.0,<12.68.0|>=13.0.0,<13.27.0",
+              "title": "Laravel TokenGuard authentication bypass through non-string API credentials",
+              "cve": "CVE-2026-114509",
+              "link": "https://github.com/advisories/GHSA-f9x3-7vq9-cph6",
+              "reportedAt": "2026-10-23T21:50:27+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-f9x3-7vq9-cph6"
+                }
+              ],
+              "severity": "critical"
+            },
+            "3": {
+              "advisoryId": "PKSA-d5tc-s1qs-h781",
+              "packageName": "laravel/framework",
+              "affectedVersions": ">=13.0.0,<13.30.0|<12.69.0",
+              "title": "Laravel: XSS in Debug Page Information",
+              "cve": "CVE-2026-102279",
+              "link": "https://github.com/advisories/GHSA-jh5r-qr3c-85q8",
+              "reportedAt": "2026-09-29T18:24:25+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-jh5r-qr3c-85q8"
+                }
+              ],
+              "severity": "low"
+            },
+            "4": {
+              "advisoryId": "PKSA-m5cs-t1y6-qpcs",
+              "packageName": "laravel/framework",
+              "affectedVersions": "<12.61.1|>=13.0.0,<13.12.0",
+              "title": "Laravel Framework: Temporary Signed URL Path Confusion",
+              "cve": null,
+              "link": "https://github.com/advisories/GHSA-crmm-hgp2-wgrp",
+              "reportedAt": "2026-06-17T13:54:13+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-crmm-hgp2-wgrp"
+                }
+              ],
+              "severity": "medium"
+            },
+            "5": {
+              "advisoryId": "PKSA-3r5d-mb8f-1qw9",
+              "packageName": "laravel/framework",
+              "affectedVersions": "<12.60.0|>=13.0.0,<=13.9.0",
+              "title": "Laravel Framework: CRLF injection in default email rule ",
+              "cve": null,
+              "link": "https://github.com/advisories/GHSA-5vg9-5847-vvmq",
+              "reportedAt": "2026-06-17T13:53:44+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-5vg9-5847-vvmq"
+                }
+              ],
+              "severity": "high"
+            },
+            "7": {
+              "advisoryId": "PKSA-8qx3-n5y5-vvnd",
+              "packageName": "laravel/framework",
+              "affectedVersions": "<10.48.29|>=11.0.0,<11.44.1|>=12.0.0,<12.1.1",
+              "title": "Laravel has a File Validation Bypass",
+              "cve": "CVE-2025-27515",
+              "link": "https://github.com/advisories/GHSA-78fx-h6xr-vch4",
+              "reportedAt": "2025-03-05T19:09:39+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-78fx-h6xr-vch4"
+                }
+              ],
+              "severity": "medium"
+            }
+          },
+          "league/flysystem": [
+            {
+              "advisoryId": "PKSA-w9tt-7782-78jx",
+              "packageName": "league/flysystem",
+              "affectedVersions": "<=3.35.2",
+              "title": "Flysystem: WhitespacePathNormalizer's control-character (CorruptedPathDetected) check is bypassed by malformed UTF-8 in the path, affecting every adapter",
+              "cve": "CVE-2026-102601",
+              "link": "https://github.com/advisories/GHSA-cxf4-7mrp-vvpr",
+              "reportedAt": "2026-09-29T18:10:14+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-cxf4-7mrp-vvpr"
+                }
+              ],
+              "severity": "low"
+            }
+          ]
+        },
+        "abandoned": {
+          "swiftmailer/swiftmailer": "symfony/mailer"
+        }
+      }
+    },
+    {
+      "targetId": "laravel-9",
+      "frameworkVersion": "9.52.24",
+      "command": "composer audit --locked --format=json",
+      "exitCode": 1,
+      "result": {
+        "advisories": {
+          "laravel/framework": {
+            "0": {
+              "advisoryId": "PKSA-yxbx-3c9s-cjt9",
+              "packageName": "laravel/framework",
+              "affectedVersions": ">=13.0.0,<13.40.0|<12.71.0",
+              "title": "Laravel: Task Output Injection - Concurrency Process",
+              "cve": "CVE-2026-128083",
+              "link": "https://github.com/advisories/GHSA-63hm-g96r-2m2q",
+              "reportedAt": "2026-11-13T18:54:31+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-63hm-g96r-2m2q"
+                }
+              ],
+              "severity": "low"
+            },
+            "1": {
+              "advisoryId": "PKSA-b41t-wbzk-9q51",
+              "packageName": "laravel/framework",
+              "affectedVersions": "<10.50.4|>=11.0.0,<11.56.1|>=12.0.0,<12.68.0|>=13.0.0,<13.27.0",
+              "title": "Laravel TokenGuard authentication bypass through non-string API credentials",
+              "cve": "CVE-2026-114509",
+              "link": "https://github.com/advisories/GHSA-f9x3-7vq9-cph6",
+              "reportedAt": "2026-10-23T21:50:27+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-f9x3-7vq9-cph6"
+                }
+              ],
+              "severity": "critical"
+            },
+            "3": {
+              "advisoryId": "PKSA-d5tc-s1qs-h781",
+              "packageName": "laravel/framework",
+              "affectedVersions": ">=13.0.0,<13.30.0|<12.69.0",
+              "title": "Laravel: XSS in Debug Page Information",
+              "cve": "CVE-2026-102279",
+              "link": "https://github.com/advisories/GHSA-jh5r-qr3c-85q8",
+              "reportedAt": "2026-09-29T18:24:25+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-jh5r-qr3c-85q8"
+                }
+              ],
+              "severity": "low"
+            },
+            "4": {
+              "advisoryId": "PKSA-m5cs-t1y6-qpcs",
+              "packageName": "laravel/framework",
+              "affectedVersions": "<12.61.1|>=13.0.0,<13.12.0",
+              "title": "Laravel Framework: Temporary Signed URL Path Confusion",
+              "cve": null,
+              "link": "https://github.com/advisories/GHSA-crmm-hgp2-wgrp",
+              "reportedAt": "2026-06-17T13:54:13+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-crmm-hgp2-wgrp"
+                }
+              ],
+              "severity": "medium"
+            },
+            "5": {
+              "advisoryId": "PKSA-3r5d-mb8f-1qw9",
+              "packageName": "laravel/framework",
+              "affectedVersions": "<12.60.0|>=13.0.0,<=13.9.0",
+              "title": "Laravel Framework: CRLF injection in default email rule ",
+              "cve": null,
+              "link": "https://github.com/advisories/GHSA-5vg9-5847-vvmq",
+              "reportedAt": "2026-06-17T13:53:44+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-5vg9-5847-vvmq"
+                }
+              ],
+              "severity": "high"
+            },
+            "6": {
+              "advisoryId": "PKSA-mdq4-51ck-6kdq",
+              "packageName": "laravel/framework",
+              "affectedVersions": ">=9.0.0,<10.0.0|>=10.0.0,<11.0.0|>=11.0.0,<12.0.0|>=12.0.0,<12.60.0|>=13.0.0,<13.10.0",
+              "title": "Laravel CRLF injection in default email rule",
+              "cve": "CVE-2026-48019",
+              "link": "https://github.com/laravel/framework/security/advisories/GHSA-5vg9-5847-vvmq",
+              "reportedAt": "2026-05-19T18:13:00+00:00",
+              "sources": [
+                {
+                  "name": "FriendsOfPHP/security-advisories",
+                  "remoteId": "laravel/framework/CVE-2026-48019.yaml"
+                }
+              ],
+              "severity": null
+            },
+            "7": {
+              "advisoryId": "PKSA-8qx3-n5y5-vvnd",
+              "packageName": "laravel/framework",
+              "affectedVersions": "<10.48.29|>=11.0.0,<11.44.1|>=12.0.0,<12.1.1",
+              "title": "Laravel has a File Validation Bypass",
+              "cve": "CVE-2025-27515",
+              "link": "https://github.com/advisories/GHSA-78fx-h6xr-vch4",
+              "reportedAt": "2025-03-05T19:09:39+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-78fx-h6xr-vch4"
+                }
+              ],
+              "severity": "medium"
+            }
+          }
+        },
+        "abandoned": []
+      }
+    },
+    {
+      "targetId": "laravel-10",
+      "frameworkVersion": "10.50.5",
+      "command": "composer audit --locked --format=json",
+      "exitCode": 1,
+      "result": {
+        "advisories": {
+          "laravel/framework": {
+            "0": {
+              "advisoryId": "PKSA-yxbx-3c9s-cjt9",
+              "packageName": "laravel/framework",
+              "affectedVersions": ">=13.0.0,<13.40.0|<12.71.0",
+              "title": "Laravel: Task Output Injection - Concurrency Process",
+              "cve": "CVE-2026-128083",
+              "link": "https://github.com/advisories/GHSA-63hm-g96r-2m2q",
+              "reportedAt": "2026-11-13T18:54:31+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-63hm-g96r-2m2q"
+                }
+              ],
+              "severity": "low"
+            },
+            "3": {
+              "advisoryId": "PKSA-d5tc-s1qs-h781",
+              "packageName": "laravel/framework",
+              "affectedVersions": ">=13.0.0,<13.30.0|<12.69.0",
+              "title": "Laravel: XSS in Debug Page Information",
+              "cve": "CVE-2026-102279",
+              "link": "https://github.com/advisories/GHSA-jh5r-qr3c-85q8",
+              "reportedAt": "2026-09-29T18:24:25+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-jh5r-qr3c-85q8"
+                }
+              ],
+              "severity": "low"
+            },
+            "4": {
+              "advisoryId": "PKSA-m5cs-t1y6-qpcs",
+              "packageName": "laravel/framework",
+              "affectedVersions": "<12.61.1|>=13.0.0,<13.12.0",
+              "title": "Laravel Framework: Temporary Signed URL Path Confusion",
+              "cve": null,
+              "link": "https://github.com/advisories/GHSA-crmm-hgp2-wgrp",
+              "reportedAt": "2026-06-17T13:54:13+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-crmm-hgp2-wgrp"
+                }
+              ],
+              "severity": "medium"
+            },
+            "5": {
+              "advisoryId": "PKSA-3r5d-mb8f-1qw9",
+              "packageName": "laravel/framework",
+              "affectedVersions": "<12.60.0|>=13.0.0,<=13.9.0",
+              "title": "Laravel Framework: CRLF injection in default email rule ",
+              "cve": null,
+              "link": "https://github.com/advisories/GHSA-5vg9-5847-vvmq",
+              "reportedAt": "2026-06-17T13:53:44+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-5vg9-5847-vvmq"
+                }
+              ],
+              "severity": "high"
+            },
+            "6": {
+              "advisoryId": "PKSA-mdq4-51ck-6kdq",
+              "packageName": "laravel/framework",
+              "affectedVersions": ">=9.0.0,<10.0.0|>=10.0.0,<11.0.0|>=11.0.0,<12.0.0|>=12.0.0,<12.60.0|>=13.0.0,<13.10.0",
+              "title": "Laravel CRLF injection in default email rule",
+              "cve": "CVE-2026-48019",
+              "link": "https://github.com/laravel/framework/security/advisories/GHSA-5vg9-5847-vvmq",
+              "reportedAt": "2026-05-19T18:13:00+00:00",
+              "sources": [
+                {
+                  "name": "FriendsOfPHP/security-advisories",
+                  "remoteId": "laravel/framework/CVE-2026-48019.yaml"
+                }
+              ],
+              "severity": null
+            }
+          }
+        },
+        "abandoned": []
+      }
+    },
+    {
+      "targetId": "laravel-11",
+      "frameworkVersion": "11.57.2",
+      "command": "composer audit --locked --format=json",
+      "exitCode": 1,
+      "result": {
+        "advisories": {
+          "laravel/framework": {
+            "0": {
+              "advisoryId": "PKSA-yxbx-3c9s-cjt9",
+              "packageName": "laravel/framework",
+              "affectedVersions": ">=13.0.0,<13.40.0|<12.71.0",
+              "title": "Laravel: Task Output Injection - Concurrency Process",
+              "cve": "CVE-2026-128083",
+              "link": "https://github.com/advisories/GHSA-63hm-g96r-2m2q",
+              "reportedAt": "2026-11-13T18:54:31+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-63hm-g96r-2m2q"
+                }
+              ],
+              "severity": "low"
+            },
+            "3": {
+              "advisoryId": "PKSA-d5tc-s1qs-h781",
+              "packageName": "laravel/framework",
+              "affectedVersions": ">=13.0.0,<13.30.0|<12.69.0",
+              "title": "Laravel: XSS in Debug Page Information",
+              "cve": "CVE-2026-102279",
+              "link": "https://github.com/advisories/GHSA-jh5r-qr3c-85q8",
+              "reportedAt": "2026-09-29T18:24:25+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-jh5r-qr3c-85q8"
+                }
+              ],
+              "severity": "low"
+            },
+            "4": {
+              "advisoryId": "PKSA-m5cs-t1y6-qpcs",
+              "packageName": "laravel/framework",
+              "affectedVersions": "<12.61.1|>=13.0.0,<13.12.0",
+              "title": "Laravel Framework: Temporary Signed URL Path Confusion",
+              "cve": null,
+              "link": "https://github.com/advisories/GHSA-crmm-hgp2-wgrp",
+              "reportedAt": "2026-06-17T13:54:13+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-crmm-hgp2-wgrp"
+                }
+              ],
+              "severity": "medium"
+            },
+            "5": {
+              "advisoryId": "PKSA-3r5d-mb8f-1qw9",
+              "packageName": "laravel/framework",
+              "affectedVersions": "<12.60.0|>=13.0.0,<=13.9.0",
+              "title": "Laravel Framework: CRLF injection in default email rule ",
+              "cve": null,
+              "link": "https://github.com/advisories/GHSA-5vg9-5847-vvmq",
+              "reportedAt": "2026-06-17T13:53:44+00:00",
+              "sources": [
+                {
+                  "name": "GitHub",
+                  "remoteId": "GHSA-5vg9-5847-vvmq"
+                }
+              ],
+              "severity": "high"
+            },
+            "6": {
+              "advisoryId": "PKSA-mdq4-51ck-6kdq",
+              "packageName": "laravel/framework",
+              "affectedVersions": ">=9.0.0,<10.0.0|>=10.0.0,<11.0.0|>=11.0.0,<12.0.0|>=12.0.0,<12.60.0|>=13.0.0,<13.10.0",
+              "title": "Laravel CRLF injection in default email rule",
+              "cve": "CVE-2026-48019",
+              "link": "https://github.com/laravel/framework/security/advisories/GHSA-5vg9-5847-vvmq",
+              "reportedAt": "2026-05-19T18:13:00+00:00",
+              "sources": [
+                {
+                  "name": "FriendsOfPHP/security-advisories",
+                  "remoteId": "laravel/framework/CVE-2026-48019.yaml"
+                }
+              ],
+              "severity": null
+            }
+          }
+        },
+        "abandoned": []
+      }
+    },
+    {
+      "targetId": "laravel-12",
+      "frameworkVersion": "12.75.0",
+      "command": "composer audit --locked --format=json",
+      "exitCode": 0,
+      "result": {
+        "advisories": [],
+        "abandoned": []
+      }
+    },
+    {
+      "targetId": "laravel-13",
+      "frameworkVersion": "13.45.0",
+      "command": "composer audit --locked --format=json",
+      "exitCode": 0,
+      "result": {
+        "advisories": [],
+        "abandoned": []
+      }
+    }
+  ]
+}

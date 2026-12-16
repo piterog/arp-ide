@@ -1,0 +1,59 @@
+{
+  "inlineScriptExecuted": false,
+  "lines": [
+    {
+      "text": "ARP_KEYBOARD_FIXTURE",
+      "top": 423.6875,
+      "computedTop": "0px",
+      "style": "top: 0px; height: 19px; line-height: 19px;"
+    },
+    {
+      "text": "",
+      "top": 442.6875,
+      "computedTop": "19px",
+      "style": "top: 19px; height: 19px; line-height: 19px;"
+    },
+    {
+      "text": "",
+      "top": 423.6875,
+      "computedTop": "0px",
+      "style": "top:38px;height:19px;line-height:19px;"
+    },
+    {
+      "text": "",
+      "top": 423.6875,
+      "computedTop": "0px",
+      "style": "top:57px;height:19px;line-height:19px;"
+    },
+    {
+      "text": "",
+      "top": 423.6875,
+      "computedTop": "0px",
+      "style": "top:76px;height:19px;line-height:19px;"
+    },
+    {
+      "text": "",
+      "top": 423.6875,
+      "computedTop": "0px",
+      "style": "top:95px;height:19px;line-height:19px;"
+    },
+    {
+      "text": "世界 🙂",
+      "top": 423.6875,
+      "computedTop": "0px",
+      "style": "top:114px;height:19px;line-height:19px;"
+    },
+    {
+      "text": "FINAL",
+      "top": 423.6875,
+      "computedTop": "0px",
+      "style": "top:133px;height:19px;line-height:19px;"
+    }
+  ],
+  "savedText": "ARP_KEYBOARD_FIXTURE\n\n\n\n\n\n世界 🙂\nFINAL",
+  "cspCounts": {
+    "style-src-attr": 47,
+    "style-src-elem": 2,
+    "script-src-elem": 1
+  }
+}

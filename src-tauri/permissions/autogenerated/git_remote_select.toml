@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-git-remote-select"
+description = "Enables the git_remote_select command without any pre-configured scope."
+commands.allow = ["git_remote_select"]
+
+[[permission]]
+identifier = "deny-git-remote-select"
+description = "Denies the git_remote_select command without any pre-configured scope."
+commands.deny = ["git_remote_select"]

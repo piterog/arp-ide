@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-git-start"
+description = "Enables the git_start command without any pre-configured scope."
+commands.allow = ["git_start"]
+
+[[permission]]
+identifier = "deny-git-start"
+description = "Denies the git_start command without any pre-configured scope."
+commands.deny = ["git_start"]
