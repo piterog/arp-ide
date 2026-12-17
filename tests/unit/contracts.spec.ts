@@ -51,3 +51,31 @@ describe('contratos tipados da PoC', () => {
     ).toBe(false)
   })
 })
+
+it('separa análise pendente de alvo válido e rejeita origens ou gerações inválidas', async () => {
+  const contracts = await import('../../src/shared/contracts/poc')
+  const isAnalysis = Reflect.get(contracts, 'isAnalysis') as (
+    entry: unknown,
+    pairs: WorkspaceTarget[],
+  ) => boolean
+  const pending = { state: 'pending', reason: 'missing', generation: 0 }
+  const defined = {
+    state: 'defined',
+    source: 'platform',
+    target: supported[0],
+    generation: 0,
+  }
+  expect(isAnalysis(pending, supported)).toBe(true)
+  expect(isAnalysis(defined, supported)).toBe(true)
+  for (const invalid of [
+    { ...defined, generation: -1 },
+    { ...defined, generation: 1.5 },
+    { ...defined, source: 'environment' },
+    { ...defined, target: { phpTarget: '5.6', laravelMajor: null } },
+    { ...pending, reason: 'other' },
+    { ...pending, target: supported[0] },
+    { ...pending, suggestion: '5.6' },
+  ]) {
+    expect(isAnalysis(invalid, supported)).toBe(false)
+  }
+})

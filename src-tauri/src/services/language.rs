@@ -20,7 +20,7 @@ use uuid::Uuid;
 use crate::core::{
     error::{AppError, ErrorCode},
     operation::{CONTROL_MESSAGE_LIMIT, OperationBudget, OperationKind},
-    workspace::{WorkspaceId, WorkspaceRegistry, WorkspaceTrust},
+    workspace::{Workspace, WorkspaceId, WorkspaceRegistry, WorkspaceTarget, WorkspaceTrust},
 };
 
 const PHP_ACTOR_VERSION: &str = "2026.11.22.0";
@@ -188,13 +188,6 @@ impl LanguageService {
         workspace_id: WorkspaceId,
         on_notification: impl Fn(LanguageNotification) + Send + Sync + 'static,
     ) -> Result<LanguageSessionInfo, LanguageError> {
-        let workspace = workspaces
-            .get(window, workspace_id)
-            .map_err(|_| LanguageError::Unauthorized)?;
-        if workspace.trust() != WorkspaceTrust::Trusted {
-            return Err(LanguageError::Untrusted);
-        }
-        validate_php_target(&workspace.target().php_target)?;
         let key = SessionKey {
             window: window.to_owned(),
             workspace: workspace_id,
@@ -206,26 +199,29 @@ impl LanguageService {
         if sessions.contains_key(&key) {
             return Err(LanguageError::Conflict);
         }
-        let fresh = workspaces
+        let workspace = workspaces
             .get(window, workspace_id)
             .map_err(|_| LanguageError::Unauthorized)?;
-        if fresh.trust() != WorkspaceTrust::Trusted {
+        if workspace.trust() != WorkspaceTrust::Trusted {
             return Err(LanguageError::Untrusted);
         }
+        let target = workspace.target().ok_or(LanguageError::InvalidInput)?;
+        validate_php_target(&target.php_target)?;
         let session = Arc::new(LanguageSession::spawn(
             &self.config,
             workspace.root(),
-            workspace.target(),
+            target,
             workspace_id,
             Arc::new(on_notification),
         )?);
         sessions.insert(key.clone(), Arc::clone(&session));
         drop(sessions);
-        let initialized = session.initialize(workspace.target()).and_then(|()| {
+        let initialized = session.initialize(target).and_then(|()| {
             let current = workspaces
                 .get(window, workspace_id)
                 .map_err(|_| LanguageError::Unauthorized)?;
             if current.trust() != WorkspaceTrust::Trusted
+                || current.generation() != workspace.generation()
                 || session.client.stopped.load(Ordering::Acquire)
             {
                 return Err(LanguageError::Untrusted);
@@ -247,6 +243,41 @@ impl LanguageService {
             return Err(error);
         }
         Ok(session.info.clone())
+    }
+
+    pub fn set_target(
+        &self,
+        workspaces: &WorkspaceRegistry,
+        window: &str,
+        id: WorkspaceId,
+        generation: u64,
+        target: WorkspaceTarget,
+    ) -> Result<Workspace, LanguageError> {
+        // Start registers the child under this lock before initializing it.
+        let mut sessions = self
+            .sessions
+            .lock()
+            .map_err(|_| LanguageError::ToolFailed)?;
+        let workspace = workspaces
+            .get(window, id)
+            .map_err(|_| LanguageError::Unauthorized)?;
+        if workspace.generation() != generation {
+            return Err(LanguageError::Conflict);
+        }
+        workspaces
+            .validate_target(&target)
+            .map_err(|_| LanguageError::InvalidInput)?;
+        let key = SessionKey {
+            window: window.into(),
+            workspace: id,
+        };
+        if let Some(session) = sessions.get(&key) {
+            session.stop()?;
+            sessions.remove(&key);
+        }
+        workspaces
+            .set_target(window, id, generation, target)
+            .map_err(|_| LanguageError::Unauthorized)
     }
 
     pub fn notify(

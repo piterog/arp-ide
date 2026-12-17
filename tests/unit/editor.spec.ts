@@ -1,9 +1,11 @@
-import { flushPromises, mount } from '@vue/test-utils'
-import { beforeEach, expect, it, test, vi } from 'vitest'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { afterEach, beforeEach, expect, it, test, vi } from 'vitest'
 import { invoke } from '@tauri-apps/api/core'
 import EditorPanel from '../../src/modules/editor/EditorPanel.vue'
 import type { FileRevision } from '../../src/shared/contracts/poc'
 import type { RecoverySnapshot } from '../../src/shared/contracts/poc'
+
+enableAutoUnmount(afterEach)
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }))
 const editorMock = vi.hoisted(() => {

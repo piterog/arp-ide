@@ -1,3 +1,4 @@
+import { chooseMenu, openPath } from './menu'
 import { $, browser } from '@wdio/globals'
 import assert from 'node:assert/strict'
 import { readFile, stat } from 'node:fs/promises'
@@ -18,9 +19,7 @@ desktopTest(
     assert.equal(repo, join(base, 'repo'))
     assert.match(marker, /^ARP_POC_SENTINEL_[a-f0-9]+$/)
     const launcher = '[data-testid="workspace-open"]'
-    const close = '[data-testid="workspace-close"]'
     const trust = '[data-testid="workspace-trust"]'
-    const preferences = '[aria-label="Preferências do editor"]'
     const size = 'dialog.preferences label:nth-of-type(2) select'
     const divider = '.splitter-project'
     const tab = 'button[aria-label="work/Test.php"]'
@@ -34,11 +33,11 @@ desktopTest(
       assert.equal(await $(trust).getText(), 'Confiar no projeto')
     }
     async function closeProject() {
-      await $(close).click()
+      await chooseMenu('Arquivo', 'project.close')
       await $(launcher).waitForDisplayed({ timeout: 15000 })
     }
     await openProject()
-    await $('button[title="Abertura rápida (Ctrl+P)"]').click()
+    await chooseMenu('Arquivo', 'files.quickOpen')
     await $('dialog.quick-open input').waitForDisplayed()
     await $('dialog.quick-open input').setValue('demo.php')
     await $('dialog.quick-open [role="option"]').waitForDisplayed({
@@ -85,7 +84,7 @@ desktopTest(
     assert.match(await $('.explorer [role="alert"]').getText(), /existe/)
     assert.equal(await readFile(path, 'utf8'), 'ArP local')
     await $('.explorer-form button[type="button"]').click()
-    await $(preferences).click()
+    await chooseMenu('Editar', 'settings.open')
     await $(size).selectByVisibleText('18 px')
     await $('button=Concluir').click()
     await $(divider).click()
@@ -98,7 +97,7 @@ desktopTest(
     await openProject()
     assert.equal(await $(tab).isExisting(), false)
     assert.equal(await $(divider).getAttribute('aria-valuenow'), '248')
-    await $(preferences).click()
+    await chooseMenu('Editar', 'settings.open')
     assert.equal(await $(size).getValue(), '18')
     await $('button=Concluir').click()
     await closeProject()
@@ -120,7 +119,7 @@ desktopTest(
     await browser.waitUntil(async () =>
       (await $(visible).getText()).includes(marker),
     )
-    await $(preferences).click()
+    await chooseMenu('Editar', 'settings.open')
     await $('[data-testid="forget-session"]').click()
     await $('[data-testid="forget-session"]').waitForExist({ reverse: true })
     await $('button=Concluir').click()
@@ -132,5 +131,103 @@ desktopTest(
       false,
     )
     await closeProject()
+  },
+)
+
+const dockDemo = process.env.ARP_DOCK_DEMO
+;(dockDemo ? it : it.skip)(
+  'mede o terminal por arraste e teclado e restaura em janela menor',
+  async function () {
+    this.timeout(90000)
+    const open = $('[data-testid="workspace-open"]')
+    const terminal = $('[data-tool="terminal"]')
+    const separator = $('.splitter-bottom')
+    async function geometry() {
+      return browser.execute(() => ({
+        body: document.querySelector('.workbench-body')!.getBoundingClientRect()
+          .height,
+        dock: document
+          .querySelector('[data-panel="terminal"]')!
+          .getBoundingClientRect().height,
+        top: document.querySelector('.workbench-body')!.getBoundingClientRect()
+          .top,
+      }))
+    }
+    async function verify() {
+      const { body, dock } = await geometry()
+      console.log('Altura do terminal e do corpo (px)', dock, body)
+      assert.ok(dock >= body * 0.9)
+      assert.equal(
+        Math.round(dock),
+        Number(await separator.getAttribute('aria-valuenow')),
+      )
+    }
+    await open.click()
+    await terminal.click()
+    await separator.waitForDisplayed()
+    await separator.click()
+    await browser.keys('End')
+    await verify()
+    await browser.keys('Home')
+    const { top } = await geometry()
+    await browser
+      .action('pointer')
+      .move({ origin: separator })
+      .down()
+      .move({
+        x: Math.round((await separator.getLocation()).x + 10),
+        y: Math.ceil(top + 4),
+        duration: 350,
+      })
+      .up()
+      .perform()
+    await verify()
+    await chooseMenu('Arquivo', 'project.close')
+    await open.waitForDisplayed()
+    const old = await browser.getWindowSize()
+    await browser.setWindowSize(old.width, Math.max(320, old.height - 180))
+    await open.click()
+    await terminal.click()
+    await separator.waitForDisplayed()
+    await verify()
+    await $('[data-testid="workspace-trust"]').click()
+    await $('[data-testid="terminal-add"]').waitForEnabled()
+    await $('[data-testid="terminal-add"]').click()
+    const host = $('[data-testid="terminal-host"]')
+    await host.waitForDisplayed({ timeout: 15000 })
+    await host.click()
+    // WebKitWebDriver drops identical keys sent back to back (stty); pace them.
+    let typing = browser.action('key')
+    for (const key of "stty size | sed 's/^/DOCK_ROWS_/'")
+      typing = typing.down(key).up(key).pause(20)
+    await typing.perform()
+    await browser.keys('Enter')
+    let rows = 0
+    let screen = ''
+    try {
+      await browser.waitUntil(
+        async () => {
+          screen = await $('.xterm-rows').getText()
+          rows = Number(/DOCK_ROWS_(\d+) \d+/.exec(screen)?.[1] ?? 0)
+          return rows > 0
+        },
+        { timeout: 15000 },
+      )
+    } catch (error) {
+      console.log('Diagnóstico da PTY:', JSON.stringify(screen))
+      throw error
+    }
+    const drawn = await browser.execute(
+      () => document.querySelector('.xterm-rows')?.childElementCount ?? 0,
+    )
+    console.log('Linhas da PTY e do xterm com o terminal ampliado', rows, drawn)
+    assert.equal(rows, drawn)
+    await verify()
+    await separator.click()
+    await browser.keys('Home')
+    assert.ok((await geometry()).dock <= 120)
+    await terminal.click()
+    await openPath('src/demo.php')
+    await $('[data-testid="editor-buffer"]').waitForDisplayed()
   },
 )

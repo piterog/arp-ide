@@ -1,3 +1,4 @@
+import { chooseMenu } from './menu'
 import { $, browser } from '@wdio/globals'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
@@ -91,7 +92,7 @@ desktopTest(
     assert.equal(expected.size, 54)
 
     await $('[data-testid="workspace-open"]').click()
-    await $('[data-testid="workspace-close"]').waitForDisplayed({
+    await $('[data-testid="workspace-trust"]').waitForDisplayed({
       timeout: 30000,
     })
     await $('[data-testid="workspace-trust"]').click()
@@ -148,7 +149,7 @@ desktopTest(
     assert.deepEqual(await readFile(indexPath), indexBefore)
     assert.deepEqual(await readFile(demoFile), fileBefore)
 
-    await $('[data-testid="workspace-close"]').click()
+    await chooseMenu('Arquivo', 'project.close')
     await $('[data-testid="workspace-open"]').waitForDisplayed({
       timeout: 15000,
     })

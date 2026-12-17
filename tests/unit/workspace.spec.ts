@@ -39,6 +39,11 @@ vi.mock('../../src/modules/ai/CommitPanel.vue', () => ({
 }))
 const invokeMock = vi.mocked(invoke)
 
+async function fileCommand(app: ReturnType<typeof mount>, command: string) {
+  await app.get('[role="menubar"] [aria-label="Arquivo"]').trigger('click')
+  await app.get(`[data-command="${command}"]`).trigger('click')
+}
+
 beforeEach(() => {
   invokeMock
     .mockReset()
@@ -56,8 +61,13 @@ describe('shell de workspace', () => {
       .mockReset()
       .mockResolvedValueOnce({
         id: 'cli',
-        phpTarget: '7.0',
-        laravelMajor: null,
+        label: 'demo',
+        analysis: {
+          state: 'defined',
+          target: { phpTarget: '7.0', laravelMajor: null },
+          source: 'manual',
+          generation: 0,
+        },
         trust: 'untrusted',
       })
       .mockImplementation(async (command) =>
@@ -69,8 +79,6 @@ describe('shell de workspace', () => {
     await flushPromises()
     expect(invokeMock).toHaveBeenNthCalledWith(1, 'workspace_open', {
       startup: true,
-      phpTarget: '7.0',
-      laravelMajor: null,
     })
     expect(invokeMock).toHaveBeenCalledWith('workspace_session_read', {
       workspaceId: 'cli',
@@ -78,7 +86,7 @@ describe('shell de workspace', () => {
     expect(app.get('[data-testid="workspace-trust"]').text()).toBe(
       'Confiar no projeto',
     )
-    await app.get('[data-testid="workspace-close"]').trigger('click')
+    await fileCommand(app, 'project.close')
     await flushPromises()
     expect(app.find('[data-testid="workspace-open"]').exists()).toBe(true)
     expect(
@@ -86,24 +94,26 @@ describe('shell de workspace', () => {
     ).toHaveLength(1)
   })
 
-  it('envia somente o alvo escolhido ao seletor Rust e não mostra a raiz', async () => {
+  it('abre o seletor Rust sem alvo prévio e não mostra a raiz', async () => {
     invokeMock.mockResolvedValueOnce({
       id: '123e4567-e89b-42d3-a456-426614174000',
-      phpTarget: '7.1',
-      laravelMajor: null,
+      label: 'demo',
+      analysis: {
+        state: 'defined',
+        target: { phpTarget: '7.1', laravelMajor: null },
+        source: 'manual',
+        generation: 0,
+      },
       trust: 'untrusted',
     })
     const app = mount(App)
     await flushPromises()
 
-    await app.get('#target').setValue(1)
-    await app.get('[data-testid="workspace-open"]').trigger('click')
+    expect(app.find('#target').exists()).toBe(false)
+    await fileCommand(app, 'project.open')
     await flushPromises()
 
-    expect(invokeMock).toHaveBeenCalledWith('workspace_open', {
-      phpTarget: '7.1',
-      laravelMajor: null,
-    })
+    expect(invokeMock).toHaveBeenCalledWith('workspace_open', {})
     expect(app.text()).toContain('Workspace aberto nesta janela.')
     expect(app.text()).not.toContain('/home/')
   })
@@ -113,7 +123,7 @@ describe('shell de workspace', () => {
     const app = mount(App)
     await flushPromises()
 
-    await app.get('[data-testid="new-window"]').trigger('click')
+    await fileCommand(app, 'window.new')
 
     expect(invokeMock).toHaveBeenCalledWith('workspace_window_new')
     expect(app.text()).toContain('Nova janela de workspace aberta.')
@@ -123,8 +133,13 @@ describe('shell de workspace', () => {
     invokeMock
       .mockResolvedValueOnce({
         id: '123e4567-e89b-42d3-a456-426614174000',
-        phpTarget: '7.0',
-        laravelMajor: null,
+        label: 'demo',
+        analysis: {
+          state: 'defined',
+          target: { phpTarget: '7.0', laravelMajor: null },
+          source: 'manual',
+          generation: 0,
+        },
         trust: 'untrusted',
       })
       .mockImplementation(async (command) =>
@@ -148,8 +163,19 @@ describe('shell de workspace', () => {
 
     await app.get('[data-testid="workspace-open"]').trigger('click')
     await flushPromises()
-    await app.get('#relative-file-path').setValue('src/hello.php')
-    await app.get('form').trigger('submit')
+    expect(app.find('#relative-file-path').exists()).toBe(false)
+    await fileCommand(app, 'files.openPath')
+    await vi.dynamicImportSettled()
+    await flushPromises()
+    const path = app.get('#relative-file-path')
+    await path.setValue('../outside.php')
+    await app.get('dialog.quick-open form').trigger('submit')
+    expect(app.get('dialog.quick-open [role="alert"]').text()).toContain(
+      'relativo',
+    )
+    expect(invokeMock).not.toHaveBeenCalledWith('file_read', expect.anything())
+    await path.setValue('src/hello.php')
+    await app.get('dialog.quick-open form').trigger('submit')
     await vi.dynamicImportSettled()
     await flushPromises()
     expect(invokeMock).toHaveBeenCalledWith('file_read', {
@@ -163,8 +189,13 @@ describe('shell de workspace', () => {
   it('mantém a janela protegida enquanto uma aba está alterada', async () => {
     invokeMock.mockResolvedValueOnce({
       id: 'demo',
-      phpTarget: '7.0',
-      laravelMajor: null,
+      label: 'demo',
+      analysis: {
+        state: 'defined',
+        target: { phpTarget: '7.0', laravelMajor: null },
+        source: 'manual',
+        generation: 0,
+      },
       trust: 'untrusted',
     })
     const app = mount(App)
@@ -174,7 +205,7 @@ describe('shell de workspace', () => {
     const editor = app.getComponent(EditorWorkspace)
     editor.vm.$emit('dirtyChanged', true)
     await flushPromises()
-    await app.get('[data-testid="workspace-close"]').trigger('click')
+    await fileCommand(app, 'project.close')
     expect(invokeMock).toHaveBeenCalledWith('workspace_mark_dirty', {
       workspaceId: 'demo',
       dirty: true,
@@ -185,7 +216,7 @@ describe('shell de workspace', () => {
     )
     expect(app.text()).toContain('Salve as abas')
     editor.vm.$emit('dirtyChanged', false)
-    await app.get('[data-testid="workspace-close"]').trigger('click')
+    await fileCommand(app, 'project.close')
     await flushPromises()
     expect(invokeMock).toHaveBeenCalledWith('workspace_close', { id: 'demo' })
   })
@@ -194,16 +225,26 @@ describe('shell de workspace', () => {
     invokeMock
       .mockResolvedValueOnce({
         id: '123e4567-e89b-42d3-a456-426614174000',
-        phpTarget: '7.0',
-        laravelMajor: null,
+        label: 'demo',
+        analysis: {
+          state: 'defined',
+          target: { phpTarget: '7.0', laravelMajor: null },
+          source: 'manual',
+          generation: 0,
+        },
         trust: 'untrusted',
       })
       .mockImplementation(async (command) =>
         command === 'workspace_set_trust'
           ? {
               id: '123e4567-e89b-42d3-a456-426614174000',
-              phpTarget: '7.0',
-              laravelMajor: null,
+              label: 'demo',
+              analysis: {
+                state: 'defined',
+                target: { phpTarget: '7.0', laravelMajor: null },
+                source: 'manual',
+                generation: 0,
+              },
               trust: 'trusted',
             }
           : command === 'workspace_list_children'
@@ -221,11 +262,122 @@ describe('shell de workspace', () => {
       id: '123e4567-e89b-42d3-a456-426614174000',
       trust: 'trusted',
     })
-    await app.get('[data-testid="workspace-close"]').trigger('click')
+    await fileCommand(app, 'project.close')
     await flushPromises()
     expect(invokeMock).toHaveBeenCalledWith('workspace_close', {
       id: '123e4567-e89b-42d3-a456-426614174000',
     })
     expect(app.find('[data-testid="workspace-open"]').exists()).toBe(true)
+  })
+})
+
+describe('abertura sem alvo prévio e análise adiada', () => {
+  const pending = {
+    id: '123e4567-e89b-42d3-a456-426614174000',
+    label: 'repo',
+    analysis: { state: 'pending', reason: 'missing', generation: 0 },
+    trust: 'untrusted',
+  }
+
+  it('separa as pastas homônimas pelo identificador da abertura', async () => {
+    const labels = new Set<string>()
+    for (const id of [pending.id, '87654321-13cb-4321-a111-000000000999']) {
+      invokeMock
+        .mockReset()
+        .mockResolvedValueOnce({ ...pending, id })
+        .mockImplementation(async (name) =>
+          name === 'workspace_list_children'
+            ? { entries: [], truncated: false }
+            : null,
+        )
+      const app = mount(App)
+      await flushPromises()
+      expect(invokeMock).toHaveBeenNthCalledWith(1, 'workspace_open', {
+        startup: true,
+      })
+      const label = app.get('[data-testid="workspace-label"]').text()
+      expect(label).toContain('repo')
+      expect(label).toContain(id.slice(-6))
+      labels.add(label)
+      app.unmount()
+    }
+    expect(labels.size).toBe(2)
+  })
+
+  it('adia, restaura arquivo e troca o alvo sem iniciar LSP nem mudar confiança', async () => {
+    const path = 'src/demo.php'
+    const target = { phpTarget: '8.2', laravelMajor: null }
+    invokeMock.mockImplementation(async (command) => {
+      switch (command) {
+        case 'workspace_open':
+          return pending
+        case 'workspace_list_children':
+          return { entries: [], truncated: false }
+        case 'workspace_session_read':
+          return {
+            skipped: 0,
+            layout: {
+              version: 1,
+              tabs: [{ path, line: 1, column: 1 }],
+              active: path,
+              dimensions: { project: 248, right: 320, bottom: 260 },
+            },
+          }
+        case 'file_read':
+          return {
+            revision: { path, digest: 'a'.repeat(64), encoding: 'utf8' },
+            text: '<?php',
+            eol: 'lf',
+            readOnly: false,
+          }
+        case 'workspace_set_target':
+          return {
+            ...pending,
+            analysis: {
+              state: 'defined',
+              generation: 1,
+              source: 'manual',
+              target,
+            },
+          }
+        default:
+          return null
+      }
+    })
+    const app = mount(App)
+    await flushPromises()
+    expect(app.find('#target').exists()).toBe(false)
+    await app.get('[data-testid="workspace-open"]').trigger('click')
+    await vi.dynamicImportSettled()
+    await flushPromises()
+    expect(invokeMock).toHaveBeenCalledWith('workspace_open', {})
+    expect(invokeMock).toHaveBeenCalledWith('file_read', {
+      workspaceId: pending.id,
+      path,
+    })
+    await app.get('[data-testid="analysis-later"]').trigger('click')
+    expect(app.find('[data-testid="analysis-later"]').exists()).toBe(false)
+    await app.get('[data-testid="analysis-choose"]').trigger('click')
+    const select = app.get<HTMLSelectElement>('[data-testid="analysis-target"]')
+    const php = Array.from(select.element.options).find(
+      (option) => option.text.trim() === 'PHP 8.2',
+    )
+    expect(php).toBeDefined()
+    await select.setValue(php!.value)
+    await app.get('[data-testid="analysis-apply"]').trigger('click')
+    await flushPromises()
+    expect(invokeMock).toHaveBeenCalledWith('workspace_set_target', {
+      workspaceId: pending.id,
+      generation: 0,
+      target,
+    })
+    expect(app.text()).toContain('PHP 8.2')
+    expect(app.text()).toContain('demo.php')
+    expect(invokeMock.mock.calls.map(([name]) => name)).not.toContain(
+      'language_start',
+    )
+    expect(invokeMock.mock.calls.map(([name]) => name)).not.toContain(
+      'workspace_set_trust',
+    )
   })
 })

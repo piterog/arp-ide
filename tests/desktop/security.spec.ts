@@ -1,3 +1,4 @@
+import { chooseMenu } from './menu'
 import { $, browser } from '@wdio/globals'
 import assert from 'node:assert/strict'
 import { writeFile } from 'node:fs/promises'
@@ -94,7 +95,7 @@ it('permite estilos dinâmicos de posição e tema, mantendo scripts inline bloq
 it('recusa o probe de credenciais em janela workspace', async () => {
   const mainWindow = (await browser.getWindowHandles())[0]
   assert.ok(mainWindow)
-  await $('[data-testid="new-window"]').click()
+  await chooseMenu('Arquivo', 'window.new')
   await browser.waitUntil(
     async () => (await browser.getWindowHandles()).length === 2,
     {

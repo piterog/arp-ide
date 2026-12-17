@@ -212,3 +212,86 @@ describe('terminal autorizado', () => {
     expect(mock.dispose).toHaveBeenCalledOnce()
   })
 })
+
+describe('shell da conta e metadados (D2)', () => {
+  it('só confirma a alternativa em ação separada sem enviar executável ou argumentos', async () => {
+    mock.invoke
+      .mockRejectedValueOnce({
+        code: 'TOOL_MISSING',
+        message: 'Shell da conta indisponível.',
+        retryable: true,
+      })
+      .mockImplementation(async (command) => {
+        if (command === 'terminal_open')
+          return {
+            id: terminalId,
+            rows: 24,
+            columns: 80,
+            shell: { name: 'sh', origin: 'fallback' },
+            folder: 'projeto',
+          }
+        if (command === 'terminal_output') return new Promise(() => {})
+      })
+    panel = mount(TerminalPanel, { props: { workspaceId, trusted: true } })
+    await panel.get('[data-testid="terminal-open"]').trigger('click')
+    await flushPromises()
+    expect(mock.invoke).toHaveBeenCalledOnce()
+    await panel.get('[data-testid="terminal-fallback"]').trigger('click')
+    await flushPromises()
+    expect(mock.invoke).toHaveBeenNthCalledWith(2, 'terminal_open', {
+      workspaceId,
+      rows: 24,
+      columns: 80,
+      confirmFallback: true,
+    })
+    expect(panel.text()).toContain('sh')
+    expect(panel.text()).toContain('alternativa')
+  })
+
+  it('preserva o diretório em falha de observação e descarta quadros após revogação', async () => {
+    let send: ((frame: unknown) => void) | undefined
+    mock.invoke.mockImplementation(async (command, args) => {
+      if (command === 'terminal_open')
+        return {
+          id: terminalId,
+          rows: 24,
+          columns: 80,
+          shell: { name: 'fish', origin: 'account' },
+          folder: 'projeto',
+        }
+      if (command === 'terminal_output') {
+        send = args.onEvent.onmessage
+        return true
+      }
+    })
+    panel = mount(TerminalPanel, { props: { workspaceId, trusted: true } })
+    await panel.get('[data-testid="terminal-open"]').trigger('click')
+    await flushPromises()
+    expect(panel.text()).toContain('fish')
+    expect(panel.text()).toContain('conta')
+    send?.({
+      id: terminalId,
+      sequence: 0,
+      event: { type: 'folder' },
+      folder: 'src',
+    })
+    await flushPromises()
+    send?.({
+      id: terminalId,
+      sequence: 1,
+      event: { type: 'folder' },
+      folder: null,
+    })
+    await flushPromises()
+    expect(panel.text()).toContain('indisponível')
+    await panel.setProps({ trusted: false })
+    send?.({
+      id: terminalId,
+      sequence: 2,
+      event: { type: 'folder' },
+      folder: 'obsoleto',
+    })
+    await flushPromises()
+    expect(panel.emitted('folder')).toEqual([['projeto'], ['src']])
+  })
+})

@@ -68,7 +68,7 @@ impl SessionLayout {
         let sizes = &self.dimensions;
         if self.version != 1
             || !(144.0..=440.0).contains(&sizes.project)
-            || !(120.0..=500.0).contains(&sizes.bottom)
+            || !(120.0..=16384.0).contains(&sizes.bottom)
             || !(220.0..=500.0).contains(&sizes.right)
         {
             return Err(AppError::invalid_input());
@@ -563,6 +563,15 @@ mod tests {
         let mut data = layout();
         data.version = 2;
         assert!(data.validate().is_err());
+        data = layout();
+        for bottom in [120., 500., 950., 16384.] {
+            data.dimensions.bottom = bottom;
+            assert!(data.validate().is_ok());
+        }
+        for bottom in [119., 16385., f64::NAN, f64::INFINITY] {
+            data.dimensions.bottom = bottom;
+            assert!(data.validate().is_err());
+        }
         data = layout();
         data.dimensions.project = 10.;
         assert!(data.validate().is_err());

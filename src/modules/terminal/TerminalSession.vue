@@ -14,6 +14,15 @@ const props = withDefaults(
   defineProps<{ workspaceId: string; trusted: boolean; visible?: boolean }>(),
   { visible: true },
 )
+const emit = defineEmits<{ folder: [name: string] }>()
+const fallback = ref(false)
+const folderUnavailable = ref(false)
+const shell = ref<TerminalInfo['shell']>()
+const origins = {
+  account: 'conta',
+  environment: 'ambiente',
+  fallback: 'alternativa',
+}
 const host = ref<HTMLElement>()
 const control = ref<globalThis.HTMLButtonElement>()
 const panel = ref<HTMLElement>()
@@ -88,7 +97,19 @@ function focus() {
     panel.value?.focus()
   }
 }
-defineExpose({ close, focus })
+let starting: Promise<void> | undefined
+function start(confirmFallback = false) {
+  if (!starting)
+    starting = open(confirmFallback).finally(() => {
+      starting = undefined
+    })
+  return starting
+}
+async function closeTab() {
+  await starting
+  return close()
+}
+defineExpose({ close: closeTab, focus, open: start })
 function input(data: string) {
   const current = session
   if (!current || !active.value) return
@@ -136,6 +157,10 @@ async function output(epoch: number, current: Session, view: Terminal) {
           complete?.()
           return
         }
+        if (frame.folder !== undefined) {
+          folderUnavailable.value = frame.folder === null
+          if (frame.folder !== null) emit('folder', frame.folder)
+        }
         if (frame.event.type === 'data')
           view.write(new Uint8Array(frame.event.data), () => complete?.())
         else {
@@ -164,11 +189,14 @@ async function output(epoch: number, current: Session, view: Terminal) {
   }
   if (epoch === generation) await close()
 }
-async function open() {
+async function open(confirmFallback: boolean) {
   if (!props.trusted || busy.value || active.value || disposed) return
   const workspaceId = props.workspaceId
   busy.value = true
   message.value = ''
+  fallback.value = false
+  shell.value = undefined
+  folderUnavailable.value = false
   await close()
   if (
     session ||
@@ -183,6 +211,7 @@ async function open() {
   try {
     const created = await invoke<TerminalInfo>('terminal_open', {
       workspaceId,
+      ...(confirmFallback ? { confirmFallback: true } : {}),
       rows: 24,
       columns: 80,
     })
@@ -199,6 +228,8 @@ async function open() {
       return
     }
     const current = { ...created, workspaceId }
+    shell.value = current.shell
+    emit('folder', current.folder)
     session = current
     active.value = true
     await nextTick()
@@ -256,6 +287,12 @@ async function open() {
     focus()
     void output(epoch, current, view)
   } catch (error) {
+    if (epoch !== generation) return
+    fallback.value =
+      !confirmFallback &&
+      isAppError(error) &&
+      error.code === 'TOOL_MISSING' &&
+      error.retryable
     report(error)
     await close()
   } finally {
@@ -302,13 +339,23 @@ onBeforeUnmount(() => {
       type="button"
       data-testid="terminal-open"
       :disabled="!trusted || busy"
-      @click="open"
+      @click="start()"
     >
       Abrir terminal
     </button>
     <button v-else type="button" data-testid="terminal-close" @click="close">
       Encerrar terminal
     </button>
+    <button
+      v-if="fallback && trusted"
+      type="button"
+      data-testid="terminal-fallback"
+      @click="start(true)"
+    >
+      Confirmar /bin/sh
+    </button>
+    <p v-if="shell && active">{{ shell.name }} ({{ origins[shell.origin] }})</p>
+    <p v-if="folderUnavailable" role="status">Pasta atual indisponível.</p>
     <p v-if="message" role="status">{{ message }}</p>
     <div
       v-show="active"

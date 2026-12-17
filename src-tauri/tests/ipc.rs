@@ -258,6 +258,7 @@ fn tauri_acl_contains_only_the_window_scoped_typed_command_allowlist() {
         ALLOWED_COMMANDS,
         [
             "workspace_open",
+            "workspace_set_target",
             "workspace_set_trust",
             "workspace_mark_dirty",
             "workspace_close",

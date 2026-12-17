@@ -1,3 +1,4 @@
+import { chooseMenu, openPath } from './menu'
 import { $, browser } from '@wdio/globals'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
@@ -45,15 +46,14 @@ nativeTest(
       `Selecione no diálogo nativo a pasta de demonstração: ${session.repo}`,
     )
     await browser.waitUntil(
-      async () => await $('[data-testid="workspace-close"]').isExisting(),
+      async () => await $('[data-testid="workspace-trust"]').isExisting(),
       {
         timeout: 180000,
         timeoutMsg:
           'A pasta de demonstração precisa ser selecionada no diálogo nativo.',
       },
     )
-    await $('#relative-file-path').setValue('src/demo.php')
-    await $('button=Abrir arquivo').click()
+    await openPath('src/demo.php')
     try {
       await browser.waitUntil(
         async () =>
@@ -203,16 +203,23 @@ nativeTest(
 
     await $('[data-testid="workspace-trust"]').click()
     await $('[data-tool="terminal"]').click()
-    await $('[data-testid="terminal-open"]').waitForEnabled()
-    await $('[data-testid="terminal-open"]').click()
+    await $('[data-testid="terminal-add"]').waitForEnabled()
+    await $('[data-testid="terminal-add"]').click()
     await $('.xterm').waitForDisplayed()
     await $('[data-testid="terminal-host"]').click()
-    await browser.keys("printf 'terminal:%s\\n' ready\n")
+    await browser.keys("printf 'terminal:%s\\n' ready")
+    await browser.keys('Enter')
     await browser.waitUntil(
       async () => (await $('.xterm-rows').getText()).includes('terminal:ready'),
       { timeout: 5000 },
     )
-    await browser.keys('sleep 90 & echo $! > .arp-main-terminal.pid\n')
+    await writeFile(
+      join(session.repo, 'hold.sh'),
+      'echo $$ > .arp-main-terminal.pid\nexec sleep 90\n',
+      { flag: 'wx' },
+    )
+    await browser.keys('sh hold.sh &')
+    await browser.keys('Enter')
     const pidFile = join(session.repo, '.arp-main-terminal.pid')
     await browser.waitUntil(async () =>
       access(pidFile).then(
@@ -288,7 +295,7 @@ nativeTest(
       ),
     )
 
-    await $('[data-testid="workspace-close"]').click()
+    await chooseMenu('Arquivo', 'project.close')
     await $('[data-testid="workspace-open"]').waitForDisplayed()
     await browser.waitUntil(
       async () =>

@@ -1,7 +1,8 @@
-import { $, browser } from '@wdio/globals'
+import { chooseMenu, openPath } from './menu'
+import { $, $$, browser } from '@wdio/globals'
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
+import { readFile, writeFile } from 'node:fs/promises'
+import { basename, join } from 'node:path'
 
 const sessionPath = process.env.ARP_LANGUAGE_SESSION
 const desktopTest = sessionPath ? it : it.skip
@@ -18,11 +19,10 @@ desktopTest(
     assert.ok(session.base.startsWith('/tmp/arp-poc-validation-'))
     assert.equal(session.repo, join(session.base, 'repo'))
     await $('[data-testid="workspace-open"]').click()
-    await $('[data-testid="workspace-close"]').waitForDisplayed({
+    await $('[data-testid="workspace-trust"]').waitForDisplayed({
       timeout: 30000,
     })
-    await $('#relative-file-path').setValue('src/demo.php')
-    await $('button=Abrir arquivo').click()
+    await openPath('src/demo.php')
     await $('[data-testid="editor-buffer"]').waitForDisplayed({
       timeout: 15000,
     })
@@ -39,13 +39,36 @@ desktopTest(
     )
     await $('[data-testid="workspace-trust"]').click()
     await $('[data-tool="terminal"]').click()
-    await $('[data-testid="terminal-open"]').waitForEnabled()
-    await $('[data-testid="terminal-open"]').click()
+    await $('[data-testid="terminal-add"]').waitForEnabled()
+    await $('[data-testid="terminal-add"]').click()
     await $('[data-testid="terminal-host"]').waitForDisplayed({
       timeout: 15000,
     })
     await $('[data-testid="terminal-host"]').click()
-    await browser.keys('php -v\n')
+    await writeFile(
+      join(session.repo, 'probe.sh'),
+      'readlink /proc/$PPID/exe > .arp-shell\n',
+      { flag: 'wx' },
+    )
+    await browser.keys('sh probe.sh')
+    await browser.keys('Enter')
+    const shellFile = join(session.repo, '.arp-shell')
+    await browser.waitUntil(async () => {
+      try {
+        return !!(await readFile(shellFile, 'utf8')).trim()
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false
+        throw error
+      }
+    })
+    const shellName = basename((await readFile(shellFile, 'utf8')).trim())
+    assert.ok(
+      (await $('section[aria-label="Terminal"]').getText()).includes(
+        shellName + ' (conta)',
+      ),
+    )
+    await browser.keys('php -v')
+    await browser.keys('Enter')
     await browser.waitUntil(async () =>
       /PHP \d+\.\d+/.test(await $('.xterm-rows').getText()),
     )
@@ -57,13 +80,65 @@ desktopTest(
     )
     await $('[data-testid="terminal-add"]').click()
     await $(
-      '[role="tabpanel"]:not([style*="display: none"]) [data-testid="terminal-open"]',
-    ).click()
-    await $(
       '[role="tabpanel"]:not([style*="display: none"]) [data-testid="terminal-host"]',
     ).waitForDisplayed({ timeout: 15000 })
-    await $('[data-testid="terminal-remove"]').click()
-    await $('[data-testid="workspace-close"]').click()
+    const activeHost = $(
+      '[role="tabpanel"]:not([style*="display: none"]) .xterm',
+    )
+    await activeHost.click()
+    await browser.keys('cd src')
+    await browser.keys('Enter')
+    const tabs = () => $$('section[aria-label="Terminais"] [role="tab"]')
+    await browser.waitUntil(async () => (await tabs()[1]!.getText()) === 'src')
+    assert.equal(await tabs()[0]!.getText(), 'repo')
+    await tabs()[0]!.click()
+    await browser.waitUntil(
+      async () => (await tabs()[0]!.getAttribute('aria-selected')) === 'true',
+    )
+    await tabs()[0]!.doubleClick()
+    const alias = $('input[aria-label="Apelido do terminal"]')
+    await alias.setValue('Testes')
+    await browser.keys('Enter')
+    await tabs()[1]!.click()
+    await $('[aria-label="Fechar Testes"]').click()
+    await browser.waitUntil(async () => (await tabs().length) === 1)
+    assert.equal(await tabs()[0]!.getText(), 'src')
+    await $('[aria-label="Fechar src"]').click()
+    await browser.waitUntil(async () => (await tabs().length) === 0)
+    // Confirm that revocation reaps a running shell, even when its tab is retained.
+    await $('[data-testid="terminal-add"]').click()
+    await $('[data-testid="terminal-host"]').waitForDisplayed()
+    await $('[data-testid="terminal-host"]').click()
+    await writeFile(join(session.repo, 'pid.sh'), 'echo $PPID > .arp-pid\n', {
+      flag: 'wx',
+    })
+    await browser.keys('sh pid.sh')
+    await browser.keys('Enter')
+    let pid = 0
+    await browser.waitUntil(async () => {
+      try {
+        pid = Number(await readFile(join(session.repo, '.arp-pid'), 'utf8'))
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+      }
+      return Number.isSafeInteger(pid) && pid > 1
+    })
+    const statPath = '/proc/' + pid + '/stat'
+    const startTicks = (stat: string) =>
+      stat.slice(stat.lastIndexOf(')') + 2).split(' ')[19]
+    const identity = startTicks(await readFile(statPath, 'utf8'))
+    assert.ok(identity)
+    await $('[data-testid="workspace-trust"]').click()
+    await $('[data-testid="terminal-add"]').waitForEnabled({ reverse: true })
+    await browser.waitUntil(async () => {
+      try {
+        return startTicks(await readFile(statPath, 'utf8')) !== identity
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return true
+        throw error
+      }
+    })
+    await chooseMenu('Arquivo', 'project.close')
     await $('[data-testid="workspace-open"]').waitForDisplayed({
       timeout: 15000,
     })

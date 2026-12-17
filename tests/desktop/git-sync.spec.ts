@@ -1,3 +1,4 @@
+import { chooseMenu, openPath } from './menu'
 import { $, browser } from '@wdio/globals'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
@@ -50,11 +51,10 @@ nativeTest(
     )
     await $('[data-testid="workspace-open"]').click()
     await browser.waitUntil(
-      async () => await $('[data-testid="workspace-close"]').isExisting(),
+      async () => await $('[data-testid="workspace-trust"]').isExisting(),
       { timeout: 180000 },
     )
-    await $('#relative-file-path').setValue('src/demo.php')
-    await $('button=Abrir arquivo').click()
+    await openPath('src/demo.php')
     await browser.waitUntil(
       async () =>
         (await $('[data-testid="editor-buffer"]').getText()).includes(
@@ -129,7 +129,7 @@ nativeTest(
       (await $('section[aria-label="Git"] p[role="status"]').getText()).trim(),
       '',
     )
-    await $('[data-testid="workspace-close"]').click()
+    await chooseMenu('Arquivo', 'project.close')
     await $('[data-testid="workspace-open"]').waitForDisplayed()
   },
 )

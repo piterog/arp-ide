@@ -54,6 +54,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         })
         .invoke_handler(tauri::generate_handler![
             ipc::workspace_open,
+            ipc::workspace_set_target,
             ipc::workspace_set_trust,
             ipc::workspace_mark_dirty,
             ipc::workspace_close,

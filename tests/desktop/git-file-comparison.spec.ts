@@ -1,3 +1,4 @@
+import { chooseMenu } from './menu'
 import { $, $$, browser } from '@wdio/globals'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
@@ -49,7 +50,7 @@ desktopTest(
     const indexPath = join(session.repo, '.git/index')
     const headBefore = await git('rev-parse', 'HEAD')
     await $('[data-testid="workspace-open"]').click()
-    await $('[data-testid="workspace-close"]').waitForDisplayed({
+    await $('[data-testid="workspace-trust"]').waitForDisplayed({
       timeout: 30000,
     })
     await $('[data-testid="workspace-trust"]').click()
@@ -316,7 +317,7 @@ desktopTest(
       false,
       'revogar confiança fecha e descarta a comparação de branches',
     )
-    await $('[data-testid="workspace-close"]').click()
+    await chooseMenu('Arquivo', 'project.close')
     await $('[data-testid="workspace-open"]').waitForDisplayed({
       timeout: 15000,
     })
@@ -332,7 +333,7 @@ desktopTest(
     await git('clean', '-fd')
     const mainBeforeMutations = (await git('rev-parse', 'HEAD')).trim()
     await $('[data-testid="workspace-open"]').click()
-    await $('[data-testid="workspace-close"]').waitForDisplayed({
+    await $('[data-testid="workspace-trust"]').waitForDisplayed({
       timeout: 30000,
     })
     await $('[data-testid="workspace-trust"]').click()
@@ -391,9 +392,14 @@ desktopTest(
         (await git('branch', '--show-current')).trim() === 'feature-preview',
       { timeout: 30000 },
     )
-    await $('[data-testid="git-branch-switch-preview"]').waitForEnabled({
-      timeout: 30000,
-    })
+    // git status below may rewrite .git/index; let the panel finish reloading first.
+    await browser.waitUntil(
+      async () =>
+        (await $('[data-testid="git-branch-create-base"]').getText()).includes(
+          'feature-preview (atual)',
+        ),
+      { timeout: 30000 },
+    )
     assert.equal(await git('status', '--porcelain=v1'), '')
 
     const cleanFeatureFile = await readFile(join(session.repo, 'src/demo.php'))
@@ -519,6 +525,6 @@ desktopTest(
       await readFile(join(session.repo, 'src/demo.php'), 'utf8'),
       '<?php\n// resolved by ArP\n',
     )
-    await $('[data-testid="workspace-close"]').click()
+    await chooseMenu('Arquivo', 'project.close')
   },
 )

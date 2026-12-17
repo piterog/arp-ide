@@ -7,8 +7,8 @@ if (( $# < 2 )); then
   exit 2
 fi
 case "$1" in
-  tests/desktop/workbench.spec.ts|tests/desktop/session.spec.ts) ;;
-  tests/desktop/language-channel.spec.ts|tests/desktop/language-isolation.spec.ts|tests/desktop/language-server-request.spec.ts|tests/desktop/two-workspaces.spec.ts|tests/desktop/poc.spec.ts|tests/desktop/git-sync.spec.ts|tests/desktop/git-file-comparison.spec.ts|tests/desktop/terminal-comparison.spec.ts) ;;
+  tests/desktop/startup.spec.ts|tests/desktop/workbench.spec.ts|tests/desktop/session.spec.ts) ;;
+  tests/desktop/language-crash.spec.ts|tests/desktop/language-channel.spec.ts|tests/desktop/language-isolation.spec.ts|tests/desktop/language-server-request.spec.ts|tests/desktop/two-workspaces.spec.ts|tests/desktop/poc.spec.ts|tests/desktop/git-sync.spec.ts|tests/desktop/git-file-comparison.spec.ts|tests/desktop/terminal-comparison.spec.ts) ;;
   *) printf 'Spec não permitida.\n' >&2; exit 2 ;;
 esac
 exec unshare --user --map-current-user --keep-caps --net --pid --fork --mount-proc bash -c '

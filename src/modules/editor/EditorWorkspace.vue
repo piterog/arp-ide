@@ -54,6 +54,7 @@ const tabs = computed<TabState[]>(() => {
 const active = ref<string | null>(null)
 const recent = recentFiles()
 const prompt = ref<string | null>(null)
+const cancelPrompt = ref<HTMLElement>()
 const activePanel = () => (active.value ? panels.get(active.value) : undefined)
 const watchProblem = ref('')
 const monitor = watchDocuments(
@@ -83,11 +84,18 @@ watch(
 )
 watch(active, (path) => emit('activeChanged', path))
 watch(
-  () => [props.workspace.trust, props.suspended],
-  () => {
+  () => [
+    props.workspace.trust,
+    props.workspace.analysis.generation,
+    props.suspended,
+  ],
+  ([, nextGeneration], [, oldGeneration]) => {
     generation++
     results.value = []
-    if (props.workspace.trust !== 'trusted') {
+    if (
+      nextGeneration !== oldGeneration ||
+      props.workspace.trust !== 'trusted'
+    ) {
       history.length = 0
       previous.value = false
     }
@@ -105,6 +113,20 @@ function focus() {
 }
 async function saveActive() {
   if (!props.suspended) await activePanel()?.save()
+}
+function saveUnavailable() {
+  const panel = activePanel()
+  return panel ? panel.saveUnavailable?.() : 'Abra um arquivo.'
+}
+function closeActive() {
+  if (active.value) return close(active.value)
+}
+function captureSelection(origin: HTMLElement, held: () => boolean) {
+  const panel = activePanel()
+  return panel?.captureSelection(
+    origin,
+    () => !disposed && !props.suspended && activePanel() === panel && held(),
+  )
 }
 async function restoreTabs(layout: SessionLayout) {
   restored.value = layout.tabs
@@ -170,7 +192,11 @@ async function close(path: string) {
   if (!tab || props.suspended) return
   if (tab.dirty) {
     await select(path)
-    if (active.value === path) prompt.value = path
+    if (active.value === path) {
+      prompt.value = path
+      await nextTick()
+      cancelPrompt.value?.focus()
+    }
     return
   }
   if (active.value === path) generation++
@@ -252,6 +278,9 @@ defineExpose({
   open,
   restoreTabs,
   saveActive,
+  saveUnavailable,
+  captureSelection,
+  closeActive,
   focus,
   back,
   definition,
@@ -306,6 +335,7 @@ defineExpose({
       v-if="
         active &&
         workspace.trust === 'trusted' &&
+        workspace.analysis.state === 'defined' &&
         (/\.(php|phtml)$/i.test(active) || previous)
       "
       class="php-tools"
@@ -341,10 +371,12 @@ defineExpose({
         >Exibidos os primeiros 500 destinos.</span
       >
     </div>
-    <aside v-if="prompt" role="alert">
+    <aside v-if="prompt" role="alert" @keydown.esc.stop="cancelClose">
       Salvar as alterações de {{ prompt }} antes de fechar?
       <button type="button" @click="saveAndClose">Salvar e fechar</button>
-      <button type="button" @click="cancelClose">Cancelar</button>
+      <button ref="cancelPrompt" type="button" @click="cancelClose">
+        Cancelar
+      </button>
     </aside>
     <aside v-if="watchProblem && tabs.length" role="alert">
       {{ watchProblem }}
@@ -369,7 +401,10 @@ defineExpose({
       :workspace-id="workspaceId"
       v-bind="tab.initial"
       :active="tab.path === active"
-      :trusted="workspace.trust === 'trusted'"
+      :trusted="
+        workspace.trust === 'trusted' && workspace.analysis.state === 'defined'
+      "
+      :analysis-generation="workspace.analysis.generation"
       :suspended="suspended"
       :settings="settings"
       :recovery="tab.recovery"

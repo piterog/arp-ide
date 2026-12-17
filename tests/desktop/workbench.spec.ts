@@ -1,3 +1,4 @@
+import { chooseMenu } from './menu'
 import { $, browser } from '@wdio/globals'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
@@ -32,7 +33,7 @@ desktopTest(
       '<?php\n// staged change for local preview\n',
     )
     await $('[data-testid="workspace-open"]').click()
-    const close = $('[data-testid="workspace-close"]')
+    const close = $('[data-testid="workspace-trust"]')
     await close.waitForDisplayed({ timeout: 15000 })
     await $('[data-path="src"]').waitForDisplayed()
     await $('[data-path="src"]').click()
@@ -69,7 +70,7 @@ desktopTest(
       (await readFile(other, 'utf8')).includes('edit B'),
     )
     assert.deepEqual(await readFile(source), initial)
-    await close.click()
+    await chooseMenu('Arquivo', 'project.close')
     await browser.saveScreenshot(join(session.base, 'workbench.png'))
     await browser.waitUntil(async () =>
       (
@@ -92,7 +93,7 @@ desktopTest(
     assert.ok(saved.includes('edit A'))
     assert.deepEqual([...saved.subarray(0, 3)], [239, 187, 191])
     assert.ok(!saved.toString().replaceAll('\r\n', '').includes('\n'))
-    await $('button[aria-label="Preferências do editor"]').click()
+    await chooseMenu('Editar', 'settings.open')
     const size = $('dialog.preferences label:nth-of-type(2) select')
     await size.selectByVisibleText('18 px')
     const fontSize = () =>
@@ -119,10 +120,13 @@ desktopTest(
     await browser.waitUntil(async () =>
       (await $(buffer).getText()).includes('edit A'),
     )
-    await $('button[aria-label="Limpar lista de recentes"]').click()
-    await $('button[aria-label="Limpar lista de recentes"]').waitForExist({
-      reverse: true,
-    })
+    await chooseMenu('Arquivo', 'files.clearRecent')
+    await chooseMenu('Arquivo', 'files.recent')
+    assert.match(
+      await $('dialog.quick-open [role="status"]').getText(),
+      /Nenhum arquivo recente/,
+    )
+    await $('dialog.quick-open button[aria-label^="Fechar"]').click()
     await $('[data-path="src/demo.php"]').click()
     await $('button=Selecionar para comparar').click()
     await $('[data-path="src/change.php"]').click()
@@ -176,7 +180,7 @@ desktopTest(
       await git('show', 'HEAD:src/change.php'),
       '<?php\n// staged change for local preview\n',
     )
-    await close.click()
+    await chooseMenu('Arquivo', 'project.close')
     await $('[data-testid="workspace-open"]').waitForDisplayed()
   },
 )

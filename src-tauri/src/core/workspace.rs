@@ -4,13 +4,19 @@ use std::{
     fs::File,
     io::ErrorKind,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex, MutexGuard},
+    sync::{
+        Arc, Mutex, MutexGuard,
+        atomic::{AtomicUsize, Ordering},
+        mpsc,
+    },
+    time::Duration,
 };
 
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use crate::security::paths::{PathError, WorkspaceRoot};
+use crate::services::composer::{self, Detection};
 
 const VALIDATION_MATRIX: &str = include_str!("../../../fixtures/manifest.json");
 
@@ -45,8 +51,23 @@ pub struct Workspace {
     closing: bool,
     #[serde(skip)]
     dirty: bool,
-    #[serde(flatten)]
-    target: WorkspaceTarget,
+    label: String,
+    analysis: Analysis,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(tag = "state", rename_all = "camelCase")]
+pub enum Analysis {
+    Pending {
+        reason: String,
+        suggestion: Option<String>,
+        generation: u64,
+    },
+    Defined {
+        target: WorkspaceTarget,
+        source: String,
+        generation: u64,
+    },
 }
 
 impl Workspace {
@@ -75,8 +96,25 @@ impl Workspace {
         self.trust_generation
     }
 
-    pub fn target(&self) -> &WorkspaceTarget {
-        &self.target
+    pub fn target(&self) -> Option<&WorkspaceTarget> {
+        match &self.analysis {
+            Analysis::Defined { target, .. } => Some(target),
+            Analysis::Pending { .. } => None,
+        }
+    }
+
+    pub fn generation(&self) -> u64 {
+        match self.analysis {
+            Analysis::Pending { generation, .. } | Analysis::Defined { generation, .. } => {
+                generation
+            }
+        }
+    }
+    pub fn analysis(&self) -> &Analysis {
+        &self.analysis
+    }
+    pub fn label(&self) -> &str {
+        &self.label
     }
 }
 
@@ -119,7 +157,8 @@ struct ValidationMatrix {
 }
 
 pub struct WorkspaceRegistry {
-    targets: Vec<WorkspaceTarget>,
+    targets: Arc<Vec<WorkspaceTarget>>,
+    detectors: Arc<AtomicUsize>,
     workspaces: Mutex<HashMap<String, Workspace>>,
 }
 
@@ -127,7 +166,8 @@ impl WorkspaceRegistry {
     pub fn new() -> Result<Self, serde_json::Error> {
         let matrix: ValidationMatrix = serde_json::from_str(VALIDATION_MATRIX)?;
         Ok(Self {
-            targets: matrix.targets,
+            targets: Arc::new(matrix.targets),
+            detectors: Arc::default(),
             workspaces: Mutex::new(HashMap::new()),
         })
     }
@@ -137,11 +177,7 @@ impl WorkspaceRegistry {
         // canonicalize would follow symlinks before WorkspaceRoot can reject them.
         let root = std::path::absolute(directory)
             .map_err(|error| WorkspaceError::RootUnavailable(error.kind()))?;
-        let target = self
-            .targets
-            .first()
-            .ok_or(WorkspaceError::UnsupportedTarget)?;
-        self.open("main", root, target.clone())?;
+        self.open_detected("main", root)?;
         Ok(())
     }
 
@@ -152,15 +188,33 @@ impl WorkspaceRegistry {
         root: PathBuf,
         target: WorkspaceTarget,
     ) -> Result<Workspace, WorkspaceError> {
+        self.validate_target(&target)?;
+        self.insert(
+            window,
+            root,
+            Analysis::Defined {
+                target,
+                source: "manual".into(),
+                generation: 0,
+            },
+        )
+    }
+
+    fn insert(
+        &self,
+        window: &str,
+        root: PathBuf,
+        analysis: Analysis,
+    ) -> Result<Workspace, WorkspaceError> {
         if window.is_empty() {
             return Err(WorkspaceError::InvalidWindow);
         }
-        self.validate_target(&target)?;
         let root = WorkspaceRoot::open(root).map_err(|error| match error {
             PathError::InvalidRoot => WorkspaceError::InvalidRoot,
             PathError::Io(kind) => WorkspaceError::RootUnavailable(kind),
             other => WorkspaceError::Path(other),
         })?;
+        let label = safe_label(root.path());
 
         let mut workspaces = self.lock()?;
         match workspaces.entry(window.to_owned()) {
@@ -173,11 +227,104 @@ impl WorkspaceRegistry {
                     trust_generation: 0,
                     closing: false,
                     dirty: false,
-                    target,
+                    label,
+                    analysis,
                 };
                 Ok(entry.insert(workspace).clone())
             }
         }
+    }
+
+    pub fn open_detected(&self, window: &str, path: PathBuf) -> Result<Workspace, WorkspaceError> {
+        let workspace = self.insert(
+            window,
+            path,
+            Analysis::Pending {
+                reason: "unavailable".into(),
+                suggestion: None,
+                generation: 0,
+            },
+        )?;
+        let detection = self.detect_manifest(Arc::clone(&workspace.root));
+        let mut workspaces = self.lock()?;
+        let current = Self::owned_workspace(&mut workspaces, window, workspace.id)?;
+        if current.closing {
+            return Err(WorkspaceError::Unauthorized);
+        }
+        if current.generation() == 0 {
+            current.analysis = match detection {
+                Detection::Defined { target, source } => Analysis::Defined {
+                    target,
+                    source: source.into(),
+                    generation: 0,
+                },
+                Detection::Pending { reason, suggestion } => Analysis::Pending {
+                    reason: reason.into(),
+                    suggestion,
+                    generation: 0,
+                },
+            };
+        }
+        Ok(current.clone())
+    }
+
+    fn detect_manifest(&self, root: Arc<WorkspaceRoot>) -> Detection {
+        // Regular files on network or FUSE mounts can stall in open/read. Cap even
+        // workers whose system call outlives the caller's deadline.
+        if self.detectors.fetch_add(1, Ordering::Relaxed) >= 4 {
+            self.detectors.fetch_sub(1, Ordering::Relaxed);
+            return composer::pending("limit");
+        }
+        let active = Arc::clone(&self.detectors);
+        let targets = Arc::clone(&self.targets);
+        let (send, recv) = mpsc::channel();
+        if std::thread::Builder::new()
+            .name("arp-composer".into())
+            .spawn(move || {
+                let result = match root.open_file(Path::new("composer.json")) {
+                    Ok(mut file) => composer::detect_reader(&mut file, &targets),
+                    Err(PathError::Io(ErrorKind::NotFound)) => composer::pending("missing"),
+                    Err(_) => composer::pending("unavailable"),
+                };
+                active.fetch_sub(1, Ordering::Release);
+                let _ = send.send(result); // Timeout discards late reads.
+            })
+            .is_err()
+        {
+            self.detectors.fetch_sub(1, Ordering::Release);
+            return composer::pending("unavailable");
+        }
+        match recv.recv_timeout(Duration::from_secs(2)) {
+            Ok(result) => result,
+            Err(mpsc::RecvTimeoutError::Timeout) => composer::pending("limit"),
+            Err(mpsc::RecvTimeoutError::Disconnected) => composer::pending("unavailable"),
+        }
+    }
+
+    pub(crate) fn set_target(
+        &self,
+        window: &str,
+        id: WorkspaceId,
+        generation: u64,
+        target: WorkspaceTarget,
+    ) -> Result<Workspace, WorkspaceError> {
+        self.validate_target(&target)?;
+        let mut workspaces = self.lock()?;
+        let workspace = Self::owned_workspace(&mut workspaces, window, id)?;
+        if workspace.closing {
+            return Err(WorkspaceError::Unauthorized);
+        }
+        if workspace.generation() != generation {
+            return Err(WorkspaceError::AlreadyOpen);
+        }
+        workspace.analysis = Analysis::Defined {
+            target,
+            source: "manual".into(),
+            generation: generation
+                .checked_add(1)
+                .ok_or(WorkspaceError::StateUnavailable)?,
+        };
+        Ok(workspace.clone())
     }
 
     pub fn validate_target(&self, target: &WorkspaceTarget) -> Result<(), WorkspaceError> {
@@ -329,5 +476,17 @@ impl WorkspaceRegistry {
             .get_mut(window)
             .filter(|workspace| workspace.id == id)
             .ok_or(WorkspaceError::Unauthorized)
+    }
+}
+
+fn safe_label(path: &Path) -> String {
+    let raw = path
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("Projeto");
+    if raw.is_empty() || raw.chars().count()>128 || raw.chars().any(|c| c.is_control() || matches!(c,'/'|'\\'|'\u{061c}'|'\u{200e}'|'\u{200f}'|'\u{202a}'..='\u{202e}'|'\u{2066}'..='\u{2069}')) {
+        "Projeto".into()
+    } else {
+        raw.to_owned()
     }
 }

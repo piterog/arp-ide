@@ -237,7 +237,7 @@ function registerProviders(): void {
           })),
         }
       } catch (error) {
-        reportLanguageError(model, error)
+        if (connection.current()) reportLanguageError(model, error)
         return { suggestions: [] }
       }
     },
@@ -339,7 +339,7 @@ export async function locationsRequest(
       return { uri, range }
     })
   } catch (error) {
-    reportLanguageError(model, error)
+    if (connection.current()) reportLanguageError(model, error)
     return null
   }
 }
@@ -442,7 +442,7 @@ export async function connectLanguageDocument(
   const unlisten = () => {
     if (session.subscribers.get(uri) === receive)
       session.subscribers.delete(uri)
-    connections.delete(model)
+    if (connections.get(model)?.current === current) connections.delete(model)
   }
   const notify = (method: string, params: unknown) =>
     invoke<void>('language_change', { workspaceId, method, params })
@@ -502,7 +502,7 @@ export async function connectLanguageDocument(
     close: async () => {
       const owner = session.subscribers.get(uri) === receive
       unlisten()
-      if (!model.isDisposed?.())
+      if (!model.isDisposed?.() && !connections.has(model))
         monaco.editor.setModelMarkers(model, 'phpactor', [])
       if (owner && languageSessions.get(workspaceId) === session)
         await notify('textDocument/didClose', { textDocument: { uri } })

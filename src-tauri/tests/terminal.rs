@@ -113,6 +113,18 @@ fn terminal_requires_trusted_workspace_and_isolates_session_ownership() {
         Err(TerminalError::Unauthorized)
     );
     assert_eq!(
+        terminals
+            .next_output("comparison", owner.id(), session.id)
+            .unwrap_err(),
+        TerminalError::Unauthorized
+    );
+    assert_eq!(
+        terminals
+            .next_output("main", other.id(), session.id)
+            .unwrap_err(),
+        TerminalError::Unauthorized
+    );
+    assert_eq!(
         terminals.close("comparison", other.id(), session.id),
         Err(TerminalError::Unauthorized)
     );
@@ -141,10 +153,61 @@ fn workspace_teardown_can_overlap_a_tab_close() {
     });
     for tab in [first, second] {
         assert_eq!(
+            terminals
+                .next_output("main", owner.id(), tab.id)
+                .unwrap_err(),
+            TerminalError::Unauthorized
+        );
+        assert_eq!(
             terminals.read_output("main", owner.id(), tab.id),
             Err(TerminalError::Unauthorized)
         );
     }
+}
+
+#[test]
+fn close_waits_for_frame_delivery_in_progress() {
+    use std::sync::mpsc;
+    let project = DemoWorkspace::new();
+    let workspaces = WorkspaceRegistry::new().unwrap();
+    let workspace = project.open(&workspaces, "main");
+    let wid = workspace.id();
+    workspaces
+        .set_trust("main", wid, WorkspaceTrust::Trusted)
+        .unwrap();
+    let terminals = TerminalService::new();
+    let id = open_shell(&terminals, &workspaces, &workspace, "main").id;
+    terminals.write("main", wid, id, b"echo frame\n").unwrap();
+
+    thread::scope(|scope| {
+        let (entered, receiving) = mpsc::channel();
+        let (release, resume) = mpsc::channel();
+        let service = &terminals;
+        let pull = scope.spawn(move || {
+            service
+                .deliver_output("main", wid, id, |_| {
+                    entered.send(()).unwrap();
+                    resume.recv_timeout(Duration::from_secs(5)).unwrap();
+                })
+                .unwrap()
+                .unwrap();
+        });
+        receiving.recv_timeout(Duration::from_secs(5)).unwrap();
+        let close = scope.spawn(|| terminals.close("main", wid, id));
+        let deadline = Instant::now() + Duration::from_secs(3);
+        while terminals.resize("main", wid, id, 24, 80).is_ok() {
+            assert!(Instant::now() < deadline);
+            thread::yield_now();
+        }
+        assert!(!close.is_finished());
+        release.send(()).unwrap();
+        pull.join().unwrap();
+        close.join().unwrap().unwrap();
+    });
+    assert_eq!(
+        terminals.next_output("main", wid, id).unwrap_err(),
+        TerminalError::Unauthorized
+    );
 }
 
 #[test]
@@ -379,4 +442,79 @@ fn shell_cwd_stays_on_the_pinned_directory_after_root_path_replacement() {
     fs::remove_dir_all(renamed).unwrap();
     assert!(String::from_utf8_lossy(&output).contains("original-cwd"));
     assert!(!String::from_utf8_lossy(&output).contains("replacement-cwd"));
+}
+
+#[test]
+fn invalid_shell_candidates_do_not_start_a_session() {
+    let project = DemoWorkspace::new();
+    let workspaces = WorkspaceRegistry::new().unwrap();
+    let workspace = project.open(&workspaces, "main");
+    workspaces
+        .set_trust("main", workspace.id(), WorkspaceTrust::Trusted)
+        .unwrap();
+    let terminals = TerminalService::new();
+    let plain = project.0.join("shell");
+    fs::write(&plain, b"").unwrap();
+    for path in [
+        PathBuf::from("sh"),
+        project.0.clone(),
+        plain,
+        PathBuf::from("/bin/sh -c"),
+    ] {
+        assert!(matches!(
+            terminals.open(&workspaces, "main", workspace.id(), &path, 24, 80),
+            Err(TerminalError::InvalidInput | TerminalError::ProcessUnavailable)
+        ));
+    }
+}
+
+#[test]
+fn folder_changes_are_private_ordered_and_independent_of_output() {
+    let project = DemoWorkspace::new();
+    fs::create_dir(project.0.join("src")).unwrap();
+    let workspaces = WorkspaceRegistry::new().unwrap();
+    let workspace = project.open(&workspaces, "main");
+    workspaces
+        .set_trust("main", workspace.id(), WorkspaceTrust::Trusted)
+        .unwrap();
+    let terminals = TerminalService::new();
+    let session = open_shell(&terminals, &workspaces, &workspace, "main");
+    let initial = serde_json::to_value(&session).unwrap();
+    assert_eq!(
+        initial["folder"],
+        project.0.file_name().unwrap().to_str().unwrap()
+    );
+    assert!(!initial.to_string().contains('/'));
+
+    let mut sequence = 0;
+    for (command, expected) in [
+        (
+            "cd src; for i in $(seq 25); do printf 'abc'; sleep 0.03; done\n",
+            "src",
+        ),
+        ("cd ..\n", project.0.file_name().unwrap().to_str().unwrap()),
+    ] {
+        terminals
+            .write("main", workspace.id(), session.id, command.as_bytes())
+            .unwrap();
+        let deadline = Instant::now() + Duration::from_secs(4);
+        loop {
+            assert!(Instant::now() < deadline, "missing folder {expected}");
+            let Some(frame) = terminals
+                .next_output("main", workspace.id(), session.id)
+                .unwrap()
+            else {
+                continue;
+            };
+            assert_eq!(frame.id, session.id);
+            assert_eq!(frame.sequence, sequence);
+            sequence += 1;
+            let serialized = serde_json::to_value(&frame).unwrap();
+            if !serialized["folder"].is_null() {
+                assert_eq!(serialized["folder"], expected);
+                break;
+            }
+        }
+    }
+    terminals.close("main", workspace.id(), session.id).unwrap();
 }

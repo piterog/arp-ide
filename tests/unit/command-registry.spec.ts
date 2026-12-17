@@ -77,3 +77,111 @@ it('preserva atalhos de campos, Monaco e xterm e evita duplicar um evento consum
   expect(quickOpen).toHaveBeenCalledTimes(1)
   expect(recent).toHaveBeenCalledTimes(1)
 })
+
+it('publica atalhos e explica indisponibilidade dos comandos de menu', () => {
+  const toggle = vi.fn()
+  let project = false
+  const registry = createCommandRegistry({
+    'git.toggle': {
+      run: toggle,
+      unavailable: () => (project ? undefined : 'Abra um projeto.'),
+    },
+    'project.open': { run: vi.fn() },
+  })
+  const key = () =>
+    new KeyboardEvent('keydown', {
+      key: 'G',
+      ctrlKey: true,
+      shiftKey: true,
+      cancelable: true,
+    })
+  expect(registry.describe('git.toggle')).toMatchObject({
+    shortcut: 'Ctrl+Shift+G',
+    reason: 'Abra um projeto.',
+  })
+  expect(registry.describe('project.open').shortcut).toBeUndefined()
+  expect(registry.handleKeydown(key())).toBe(false)
+  project = true
+  expect(registry.handleKeydown(key())).toBe(true)
+  expect(toggle).toHaveBeenCalledOnce()
+})
+
+it('rejeita teclas duplicadas em contextos sobrepostos', () => {
+  const duplicate = { key: 'g', ctrl: true, contexts: ['editor'] } as const
+  expect(() =>
+    createCommandRegistry(
+      {},
+      {
+        'git.toggle': duplicate,
+        'php.definition': { ...duplicate, key: 'G' },
+      },
+    ),
+  ).toThrow(/git.toggle/)
+  expect(() =>
+    createCommandRegistry(
+      {},
+      {
+        'git.toggle': duplicate,
+        'php.definition': { ...duplicate, contexts: ['workbench'] },
+      },
+    ),
+  ).not.toThrow()
+})
+
+it('mantém atalhos no menu fechado e cede as teclas ao menu aberto', () => {
+  const open = vi.fn()
+  const registry = createCommandRegistry({ 'files.quickOpen': { run: open } })
+  const bar = document.createElement('div')
+  bar.setAttribute('role', 'menubar')
+  const trigger = document.createElement('button')
+  const menu = document.createElement('div')
+  menu.setAttribute('role', 'menu')
+  const item = document.createElement('button')
+  menu.append(item)
+  bar.append(trigger, menu)
+  document.body.append(bar)
+  const press = (target: HTMLElement) => {
+    const event = new KeyboardEvent('keydown', {
+      key: 'p',
+      ctrlKey: true,
+      cancelable: true,
+      bubbles: true,
+    })
+    target.addEventListener('keydown', registry.handleKeydown, { once: true })
+    target.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+  expect(press(item)).toBe(false)
+  expect(open).not.toHaveBeenCalled()
+  expect(press(trigger)).toBe(true)
+  expect(open).toHaveBeenCalledOnce()
+  bar.remove()
+})
+
+it('preserva digitação em diálogo, composição e AltGraph', () => {
+  const git = vi.fn()
+  const registry = createCommandRegistry({ 'git.toggle': { run: git } })
+  const dialog = document.createElement('dialog')
+  const button = document.createElement('button')
+  dialog.append(button)
+  dialog.addEventListener('keydown', registry.handleKeydown)
+  const event = (options?: KeyboardEventInit) =>
+    new KeyboardEvent('keydown', {
+      key: 'G',
+      ctrlKey: true,
+      shiftKey: true,
+      cancelable: true,
+      bubbles: true,
+      ...options,
+    })
+  const inside = event()
+  button.dispatchEvent(inside)
+  expect(inside.defaultPrevented).toBe(false)
+  expect(registry.handleKeydown(event({ isComposing: true }))).toBe(false)
+  const altGraph = event()
+  vi.spyOn(altGraph, 'getModifierState').mockImplementation(
+    (key) => key === 'AltGraph',
+  )
+  expect(registry.handleKeydown(altGraph)).toBe(false)
+  expect(git).not.toHaveBeenCalled()
+})

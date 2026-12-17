@@ -17,7 +17,18 @@ import type { OpenTarget } from '../../shared/contracts/workbench'
 import { validatedSettings, type EditorSettings } from '../settings/editor'
 import { configureMonacoWorkers } from './workers'
 
+export type EditAction = 'copy' | 'cut' | 'paste'
+
+export interface EditorSelection {
+  unavailable(action: EditAction): string | undefined
+  run(action: EditAction): Promise<string | undefined>
+}
+
 export interface EditorSession {
+  captureSelection(
+    origin: HTMLElement,
+    held: () => boolean,
+  ): EditorSelection | undefined
   getModel(): monaco.editor.ITextModel
   getVersionId(): number
   cancelNavigation(): void
@@ -103,6 +114,77 @@ export function createEditorSession(
   function current() {
     return diff?.getModifiedEditor() ?? editor
   }
+  function captureSelection(origin: HTMLElement, held: () => boolean) {
+    const target = current()
+    const selection = target?.getSelections()
+    if (!target || !target.getDomNode()?.contains(origin) || !selection?.length)
+      return
+    const ranges = selection
+    const version = model.getVersionId()
+    const changed = 'A seleção mudou. Volte ao editor e tente novamente.'
+    const hasText = ranges.some((range) => !range.isEmpty())
+
+    function valid() {
+      const currentRanges = target?.getSelections()
+      return (
+        held() &&
+        current() === target &&
+        model.getVersionId() === version &&
+        currentRanges?.length === ranges.length &&
+        ranges.every((range, index) =>
+          range.equalsSelection(currentRanges[index]),
+        )
+      )
+    }
+    function unavailable(action: EditAction) {
+      if (!valid()) return changed
+      if (action !== 'copy' && options.readOnly)
+        return 'Arquivo somente leitura.'
+      if (action !== 'paste' && !hasText) return 'Selecione texto no editor.'
+    }
+    return {
+      unavailable,
+      async run(action: EditAction) {
+        const reason = unavailable(action)
+        if (reason) return reason
+        target.focus()
+        const clipboard = globalThis.navigator.clipboard
+        let lostFocus = false
+        const blur = () => {
+          lostFocus = true
+        }
+        const listener = target.onDidBlurEditorText(blur)
+        globalThis.window.addEventListener('blur', blur, { once: true })
+        let text = ''
+        try {
+          if (action === 'paste') text = await clipboard.readText()
+          else {
+            await clipboard.writeText(
+              ranges
+                .map((range) => model.getValueInRange(range))
+                .join(model.getEOL()),
+            )
+          }
+        } catch {
+          const key = action === 'copy' ? 'C' : action === 'cut' ? 'X' : 'V'
+          return `Área de transferência indisponível. Use Ctrl+${key} no editor.`
+        } finally {
+          listener.dispose()
+          globalThis.window.removeEventListener('blur', blur)
+        }
+        if (action === 'copy' || (action === 'paste' && !text)) return
+        if (lostFocus || !valid() || !target.hasTextFocus() || options.readOnly)
+          return changed
+        target.pushUndoStop()
+        target.executeEdits(
+          'arp-menu',
+          ranges.map((range) => ({ range, text })),
+        )
+        target.pushUndoStop()
+      },
+    }
+  }
+
   let navigation: monaco.CancellationTokenSource | undefined
   let opener: monaco.IDisposable | undefined
   function cancelNavigation() {
@@ -171,6 +253,7 @@ export function createEditorSession(
 
   return {
     getModel: () => model,
+    captureSelection,
     cancelNavigation,
     clearDiagnostics: () =>
       monaco.editor.setModelMarkers(model, 'phpactor', []),

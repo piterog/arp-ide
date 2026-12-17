@@ -10,6 +10,33 @@ interface Shortcut {
 
 const workbenchAndEditor = ['workbench', 'editor'] as const
 
+const catalog = {
+  'project.open': 'Abrir projeto…',
+  'files.quickOpen': 'Abrir arquivo…',
+  'files.openPath': 'Abrir por caminho relativo…',
+  'files.recent': 'Arquivos recentes…',
+  'files.clearRecent': 'Limpar arquivos recentes',
+  'editor.save': 'Salvar',
+  'editor.close': 'Fechar aba',
+  'project.close': 'Fechar projeto',
+  'window.new': 'Nova janela',
+  'edit.copy': 'Copiar',
+  'edit.cut': 'Recortar',
+  'edit.paste': 'Colar',
+  'settings.open': 'Preferências do editor…',
+  'git.toggle': 'Git',
+  'terminal.toggle': 'Terminal',
+  'git.openCommit': 'Revisar commit',
+  'about.open': 'Sobre o ArP',
+  'editor.back': 'Voltar',
+  'search.workspace': 'Buscar no projeto',
+  'php.definition': 'Ir para definição',
+  'php.references': 'Buscar referências',
+  'ai.toggle': 'Assistente',
+} as const
+
+export type CommandId = keyof typeof catalog
+
 const shortcuts = {
   'editor.save': { key: 's', ctrl: true, contexts: workbenchAndEditor },
   'editor.back': { key: 'arrowleft', alt: true, contexts: workbenchAndEditor },
@@ -28,6 +55,12 @@ const shortcuts = {
     alt: true,
     contexts: ['workbench', 'editor', 'terminal'],
   },
+  'git.toggle': {
+    key: 'g',
+    ctrl: true,
+    shift: true,
+    contexts: workbenchAndEditor,
+  },
   'git.openCommit': { key: 'k', ctrl: true, contexts: ['workbench'] },
   'ai.toggle': {
     key: 'i',
@@ -35,19 +68,39 @@ const shortcuts = {
     alt: true,
     contexts: workbenchAndEditor,
   },
-} satisfies Record<string, Shortcut>
-
-export type CommandId = keyof typeof shortcuts
+} satisfies Partial<Record<CommandId, Shortcut>>
 
 export interface CommandRegistration {
   run: () => void | Promise<void>
   enabled?: () => boolean
+  unavailable?: () => string | undefined
 }
 
-const commandIds = Object.keys(shortcuts) as CommandId[]
+function keyCombination(shortcut: Shortcut) {
+  return [
+    shortcut.ctrl ? 'Ctrl' : '',
+    shortcut.alt ? 'Alt' : '',
+    shortcut.shift ? 'Shift' : '',
+    shortcut.key.toUpperCase(),
+  ]
+    .filter(Boolean)
+    .join('+')
+}
+
+export function ignoreShortcut(event: KeyboardEvent) {
+  return (
+    event.defaultPrevented ||
+    event.isComposing ||
+    event.repeat ||
+    event.metaKey ||
+    event.getModifierState('AltGraph')
+  )
+}
 
 function commandContext(target: EventTarget | null): CommandContext {
-  if (!(target instanceof Element)) return 'workbench'
+  if (!(target instanceof globalThis.Element)) return 'workbench'
+  // A closed menubar trigger keeps workbench shortcuts; an open menu owns its keys.
+  if (target.closest('dialog, [role="dialog"], [role="menu"]')) return 'input'
   if (
     target.closest('.xterm, .terminal-host, [data-command-context="terminal"]')
   ) {
@@ -76,7 +129,7 @@ function matchesShortcut(
   context: CommandContext,
 ) {
   return (
-    event.key.toLowerCase() === shortcut.key &&
+    event.key.toLowerCase() === shortcut.key.toLowerCase() &&
     event.ctrlKey === Boolean(shortcut.ctrl) &&
     event.altKey === Boolean(shortcut.alt) &&
     event.shiftKey === Boolean(shortcut.shift) &&
@@ -86,10 +139,39 @@ function matchesShortcut(
 
 export function createCommandRegistry(
   commands: Partial<Record<CommandId, CommandRegistration>>,
+  bindings: Partial<Record<CommandId, Shortcut>> = shortcuts,
 ) {
-  function canExecute(id: CommandId) {
+  const registered = Object.entries(bindings) as [CommandId, Shortcut][]
+  const byContext = new Map<string, CommandId>()
+  for (const [id, shortcut] of registered) {
+    for (const context of shortcut.contexts) {
+      const key = `${context}:${keyCombination(shortcut)}`
+      const previous = byContext.get(key)
+      if (previous)
+        throw new Error(
+          `Atalho duplicado para ${previous} e ${id} em ${context}.`,
+        )
+      byContext.set(key, id)
+    }
+  }
+
+  function describe(id: CommandId) {
     const command = commands[id]
-    return command !== undefined && (command.enabled?.() ?? true)
+    const binding = bindings[id]
+    const reason =
+      command?.unavailable?.() ??
+      (command && (command.enabled?.() ?? true)
+        ? undefined
+        : 'Comando indisponível neste contexto.')
+    return {
+      label: catalog[id],
+      shortcut: binding ? keyCombination(binding) : undefined,
+      reason,
+    }
+  }
+
+  function canExecute(id: CommandId) {
+    return !describe(id).reason
   }
 
   function execute(id: CommandId) {
@@ -99,25 +181,22 @@ export function createCommandRegistry(
   }
 
   function handleKeydown(event: KeyboardEvent) {
-    if (
-      event.defaultPrevented ||
-      event.isComposing ||
-      event.repeat ||
-      event.metaKey ||
-      event.getModifierState('AltGraph')
-    ) {
-      return false
-    }
-
+    if (ignoreShortcut(event)) return false
     const context = commandContext(event.target)
-    const id = commandIds.find((id) =>
-      matchesShortcut(event, shortcuts[id], context),
+    const match = registered.find(([, shortcut]) =>
+      matchesShortcut(event, shortcut, context),
     )
-    if (!id || !canExecute(id)) return false
+    if (!match || !canExecute(match[0])) return false
     event.preventDefault()
-    void commands[id]?.run()
-    return true
+    return execute(match[0])
   }
 
-  return { canExecute, execute, handleKeydown }
+  return { describe, canExecute, execute, handleKeydown }
+}
+
+export type CommandRegistry = ReturnType<typeof createCommandRegistry>
+
+export function canFocusMenu(target: EventTarget | null) {
+  const context = commandContext(target)
+  return context === 'workbench' || context === 'editor'
 }

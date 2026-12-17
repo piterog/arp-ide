@@ -1,4 +1,5 @@
-import { $, browser } from '@wdio/globals'
+import { chooseMenu } from './menu'
+import { browser } from '@wdio/globals'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -33,7 +34,7 @@ nativeTest(
     )
     assert.notEqual(sessions[0]!.repo, sessions[1]!.repo)
     const first = (await browser.getWindowHandles())[0]!
-    await $('[data-testid="new-window"]').click()
+    await chooseMenu('Arquivo', 'window.new')
     await browser.waitUntil(
       async () => (await browser.getWindowHandles()).length === 2,
     )
@@ -56,12 +57,13 @@ nativeTest(
             }
           }
         ).__TAURI_INTERNALS__
-        return (
-          await bridge.invoke('workspace_open', {
-            phpTarget: '7.0',
-            laravelMajor: null,
-          })
-        ).id
+        const ws = await bridge.invoke('workspace_open', {})
+        await bridge.invoke('workspace_set_target', {
+          workspaceId: ws.id,
+          generation: 0,
+          target: { phpTarget: '7.0', laravelMajor: null },
+        })
+        return ws.id
       })
       assert.ok(id)
       ids.push(id)

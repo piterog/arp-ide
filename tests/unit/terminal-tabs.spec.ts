@@ -10,12 +10,12 @@ describe('abas do terminal', () => {
         stubs: {
           TerminalSession: {
             template: '<div class="session" />',
-            methods: { close: () => Promise.resolve(true) },
+            methods: { open: vi.fn(), close: () => Promise.resolve(true) },
           },
         },
       },
     })
-    for (let index = 0; index < 3; index++) {
+    for (let index = 0; index < 4; index++) {
       await panel.get('[data-testid="terminal-add"]').trigger('click')
     }
     expect(panel.findAll('.session')).toHaveLength(4)
@@ -43,13 +43,104 @@ describe('abas do terminal', () => {
     const panel = mount(TerminalPanel, {
       props: { workspaceId: 'workspace', trusted: true },
       global: {
-        stubs: { TerminalSession: { template: '<div />', methods: { close } } },
+        stubs: {
+          TerminalSession: {
+            template: '<div />',
+            methods: { open: vi.fn(), close },
+          },
+        },
       },
     })
     await panel.get('[data-testid="terminal-add"]').trigger('click')
     await panel.get('[data-testid="terminal-remove"]').trigger('click')
     await vi.waitFor(() => expect(close).toHaveBeenCalled())
-    expect(panel.findAll('[role="tab"]')).toHaveLength(2)
+    expect(panel.findAll('[role="tab"]')).toHaveLength(1)
+    panel.unmount()
+  })
+})
+
+describe('controle de abas por ID (D2)', () => {
+  function mountTabs() {
+    const open = vi.fn()
+    const close = vi.fn().mockResolvedValue(true)
+    const panel = mount(TerminalPanel, {
+      props: { workspaceId: 'workspace', trusted: true },
+      global: {
+        stubs: {
+          TerminalSession: {
+            name: 'TerminalSession',
+            template: '<div class="session" />',
+            methods: { open, close },
+          },
+        },
+      },
+    })
+    const tabs = () => panel.findAll('[role="tab"]')
+    const add = () => panel.get('[data-testid="terminal-add"]').trigger('click')
+    const remove = (index: number) =>
+      panel.findAll('[data-testid="terminal-remove"]')[index]!.trigger('click')
+    const alias = () => panel.get('input')
+    return { panel, open, close, tabs, add, remove, alias }
+  }
+
+  it('inicia uma vez por gesto, fecha aba inativa e volta a zero abas', async () => {
+    const { panel, open, close, tabs, add, remove } = mountTabs()
+    expect(tabs()).toHaveLength(0)
+    await add()
+    await add()
+    expect(open).toHaveBeenCalledTimes(2)
+    const activeId = tabs()[1]!.attributes('id')
+    await remove(0)
+    expect(close).toHaveBeenCalledOnce()
+    expect(tabs()).toHaveLength(1)
+    expect(tabs()[0]!.attributes('id')).toBe(activeId)
+    expect(tabs()[0]!.attributes('aria-selected')).toBe('true')
+    await remove(0)
+    expect(tabs()).toHaveLength(0)
+    expect(open).toHaveBeenCalledTimes(2)
+    expect(
+      panel.get('[data-testid="terminal-add"]').attributes('disabled'),
+    ).toBeUndefined()
+    panel.unmount()
+  })
+
+  it('edita por duplo clique e F2, cancela e volta ao último diretório', async () => {
+    const { panel, tabs, add, alias } = mountTabs()
+    await add()
+    const session = panel.getComponent({ name: 'TerminalSession' })
+    session.vm.$emit('folder', 'projeto')
+    await tabs()[0]!.trigger('dblclick')
+    await alias().setValue('  testes  ')
+    await alias().trigger('keydown', { key: 'Enter' })
+    session.vm.$emit('folder', 'src')
+    await tabs()[0]!.trigger('keydown', { key: 'F2' })
+    expect((alias().element as HTMLInputElement).value).toBe('testes')
+    await alias().setValue('outro')
+    await alias().trigger('keydown', { key: 'Escape' })
+    expect(tabs()[0]!.text()).toBe('testes')
+    await tabs()[0]!.trigger('dblclick')
+    await alias().setValue('cancelado')
+    await alias().trigger('blur')
+    expect(tabs()[0]!.text()).toBe('testes')
+    await tabs()[0]!.trigger('keydown', { key: 'F2' })
+    await alias().setValue(' ')
+    await alias().trigger('keydown', { key: 'Enter' })
+    expect(tabs()[0]!.text()).toBe('src')
+    panel.unmount()
+  })
+
+  it('rejeita controles e excesso de caracteres e admite 64 caracteres Unicode', async () => {
+    const { panel, tabs, add, alias } = mountTabs()
+    await add()
+    await tabs()[0]!.trigger('dblclick')
+    for (const invalid of ['a\u202eb', 'a\u0007b', 'a'.repeat(65)]) {
+      await alias().setValue(invalid)
+      await alias().trigger('keydown', { key: 'Enter' })
+      expect(alias().attributes('aria-invalid')).toBe('true')
+    }
+    await alias().setValue('🌿'.repeat(64))
+    await alias().trigger('keydown', { key: 'Enter' })
+    expect(tabs()[0]!.text()).toBe('🌿'.repeat(64))
     panel.unmount()
   })
 })

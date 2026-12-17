@@ -3,7 +3,7 @@ use std::{
     fmt,
     io::{Read, Write},
     os::fd::AsRawFd,
-    path::Path,
+    path::{Path, PathBuf},
     sync::{
         Arc, Condvar, Mutex,
         atomic::{AtomicBool, AtomicU64, Ordering},
@@ -37,6 +37,7 @@ pub struct TerminalId(Uuid);
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase", tag = "type", content = "data")]
 pub enum TerminalOutput {
+    Folder,
     Data(Vec<u8>),
     Exited { code: Option<u32> },
     Closed,
@@ -49,6 +50,8 @@ pub struct TerminalFrame {
     pub id: TerminalId,
     pub sequence: u64,
     pub event: TerminalOutput,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub folder: Option<Option<String>>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -57,6 +60,8 @@ pub enum TerminalError {
     Untrusted,
     InvalidInput,
     LimitExceeded,
+    ConfirmFallback,
+    MissingShell,
     ProcessUnavailable,
     CleanupFailed,
     StateUnavailable,
@@ -69,6 +74,10 @@ impl fmt::Display for TerminalError {
             Self::Untrusted => "Confie no workspace antes de abrir um terminal.",
             Self::InvalidInput => "Os parâmetros do terminal são inválidos.",
             Self::LimitExceeded => "O limite do terminal foi excedido.",
+            Self::ConfirmFallback => "Confirme o uso de /bin/sh como alternativa para esta sessão.",
+            Self::MissingShell => {
+                "Nenhum shell executável disponível. Verifique a configuração da conta."
+            }
             Self::ProcessUnavailable => "Não foi possível iniciar o shell configurado.",
             Self::CleanupFailed => "Não foi possível confirmar o encerramento do terminal.",
             Self::StateUnavailable => "O estado dos terminais está indisponível.",
@@ -90,6 +99,7 @@ struct Session {
     owner_window: String,
     workspace_id: WorkspaceId,
     leader: ProcessIdentity,
+    folder: Mutex<FolderSample>,
     master: Mutex<Box<dyn MasterPty + Send>>,
     writer: Mutex<Box<dyn Write + Send>>,
     output: Mutex<Option<Receiver<TerminalOutput>>>,
@@ -108,10 +118,36 @@ struct ProcessIdentity {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub enum ShellOrigin {
+    Account,
+    Environment,
+    Fallback,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct ShellInfo {
+    pub name: String,
+    pub origin: ShellOrigin,
+}
+
+struct ResolvedShell {
+    path: PathBuf,
+    origin: ShellOrigin,
+}
+
+struct FolderSample {
+    previous: Option<String>,
+    sampled: Instant,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct TerminalInfo {
     pub id: TerminalId,
     pub rows: u16,
     pub columns: u16,
+    pub shell: ShellInfo,
+    pub folder: String,
 }
 
 #[derive(Default)]
@@ -127,6 +163,18 @@ impl TerminalService {
         workspace_id: WorkspaceId,
         id: TerminalId,
     ) -> Result<Option<TerminalFrame>, TerminalError> {
+        self.deliver_output(window, workspace_id, id, |frame| frame)
+    }
+
+    /// Keep the output lock through delivery. Closing waits for this lock before
+    /// dismantling the session, including when a channel send is already in flight.
+    pub fn deliver_output<T>(
+        &self,
+        window: &str,
+        workspace_id: WorkspaceId,
+        id: TerminalId,
+        deliver: impl FnOnce(TerminalFrame) -> T,
+    ) -> Result<Option<T>, TerminalError> {
         let session = self.session_for(window, workspace_id, id)?;
         let output = session
             .output
@@ -135,22 +183,64 @@ impl TerminalService {
         let Some(receiver) = output.as_ref() else {
             return Err(TerminalError::Unauthorized);
         };
-        match receiver.recv_timeout(Duration::from_millis(500)) {
-            Ok(event) => Ok(Some(TerminalFrame {
-                id,
-                sequence: session.next_sequence.fetch_add(1, Ordering::Relaxed),
-                event,
-            })),
-            Err(mpsc::RecvTimeoutError::Timeout) => Ok(None),
-            Err(mpsc::RecvTimeoutError::Disconnected) => Ok(Some(TerminalFrame {
-                id,
-                sequence: session.next_sequence.fetch_add(1, Ordering::Relaxed),
-                event: TerminalOutput::Closed,
-            })),
+        let event = match receiver.recv_timeout(Duration::from_millis(500)) {
+            Ok(event) => Some(event),
+            Err(mpsc::RecvTimeoutError::Timeout) => None,
+            Err(mpsc::RecvTimeoutError::Disconnected) => Some(TerminalOutput::Closed),
+        };
+        if session.closing.load(Ordering::Acquire) {
+            return Err(TerminalError::Unauthorized);
         }
+        let mut sample = session
+            .folder
+            .lock()
+            .map_err(|_| TerminalError::StateUnavailable)?;
+        let mut folder = None;
+        if sample.sampled.elapsed() >= Duration::from_millis(500) {
+            sample.sampled = Instant::now();
+            let current = leader_folder(session.leader);
+            if sample.previous != current {
+                sample.previous.clone_from(&current);
+                folder = Some(current);
+            }
+        }
+        let Some(event) = event.or_else(|| folder.as_ref().map(|_| TerminalOutput::Folder)) else {
+            return Ok(None);
+        };
+        Ok(Some(deliver(TerminalFrame {
+            id,
+            sequence: session.next_sequence.fetch_add(1, Ordering::Relaxed),
+            event,
+            folder,
+        })))
     }
     pub fn new() -> Self {
         Self::default()
+    }
+
+    pub fn open_account(
+        &self,
+        workspaces: &WorkspaceRegistry,
+        window: &str,
+        workspace_id: WorkspaceId,
+        confirmed: bool,
+        rows: u16,
+        columns: u16,
+    ) -> Result<TerminalInfo, TerminalError> {
+        if workspaces
+            .get(window, workspace_id)
+            .map_err(|_| TerminalError::Unauthorized)?
+            .trust()
+            != WorkspaceTrust::Trusted
+        {
+            return Err(TerminalError::Untrusted);
+        }
+        let account = account_shell();
+        let environment = std::env::var_os("SHELL").map(PathBuf::from);
+        let shell = resolve_shell(account.as_deref(), environment.as_deref(), confirmed)?;
+        let mut info = self.open(workspaces, window, workspace_id, &shell.path, rows, columns)?;
+        info.shell.origin = shell.origin;
+        Ok(info)
     }
 
     pub fn open(
@@ -306,6 +396,10 @@ impl TerminalService {
             owner_window: window.to_owned(),
             workspace_id,
             leader,
+            folder: Mutex::new(FolderSample {
+                previous: Some(workspace.label().to_owned()),
+                sampled: Instant::now(),
+            }),
             master: Mutex::new(pair.master),
             writer: Mutex::new(writer),
             output: Mutex::new(Some(output_rx)),
@@ -316,7 +410,16 @@ impl TerminalService {
             shutdown_complete: Mutex::new(false),
         });
         sessions.insert(id, session);
-        Ok(TerminalInfo { id, rows, columns })
+        Ok(TerminalInfo {
+            id,
+            rows,
+            columns,
+            shell: ShellInfo {
+                name: display_name(shell).unwrap_or_else(|| "Shell".into()),
+                origin: ShellOrigin::Environment,
+            },
+            folder: workspace.label().to_owned(),
+        })
     }
 
     pub fn write(
@@ -484,6 +587,97 @@ fn authorize(
     Ok(())
 }
 
+fn account_shell() -> Option<PathBuf> {
+    use std::{
+        ffi::{CStr, OsStr},
+        os::unix::ffi::OsStrExt,
+    };
+    // getpwuid_r writes into entry and buffer. The shell is copied before either is dropped.
+    let mut buffer = vec![0u8; 16384];
+    loop {
+        let mut entry = std::mem::MaybeUninit::<libc::passwd>::uninit();
+        let mut result = std::ptr::null_mut();
+        let status = unsafe {
+            libc::getpwuid_r(
+                libc::getuid(),
+                entry.as_mut_ptr(),
+                buffer.as_mut_ptr().cast(),
+                buffer.len(),
+                &mut result,
+            )
+        };
+        if status == libc::ERANGE && buffer.len() < 1024 * 1024 {
+            buffer.resize(buffer.len() * 2, 0);
+            continue;
+        }
+        if status != 0 || result.is_null() {
+            return None;
+        }
+        let shell = unsafe { (*result).pw_shell };
+        if shell.is_null() {
+            return None;
+        }
+        return Some(OsStr::from_bytes(unsafe { CStr::from_ptr(shell) }.to_bytes()).into());
+    }
+}
+
+fn resolve_shell(
+    account: Option<&Path>,
+    environment: Option<&Path>,
+    confirmed: bool,
+) -> Result<ResolvedShell, TerminalError> {
+    for (candidate, origin) in [
+        (account, ShellOrigin::Account),
+        (environment, ShellOrigin::Environment),
+    ] {
+        if let Some(path) = candidate
+            && validate_shell(path).is_ok()
+        {
+            return Ok(ResolvedShell {
+                path: path.into(),
+                origin,
+            });
+        }
+    }
+    let path = Path::new("/bin/sh");
+    validate_shell(path).map_err(|_| TerminalError::MissingShell)?;
+    if !confirmed {
+        return Err(TerminalError::ConfirmFallback);
+    }
+    Ok(ResolvedShell {
+        path: path.into(),
+        origin: ShellOrigin::Fallback,
+    })
+}
+
+fn display_name(path: &Path) -> Option<String> {
+    let name = path.file_name()?.to_str()?;
+    if name.chars().count() > 128
+        || name.chars().any(|c| {
+            c.is_control()
+                || matches!(c as u32, 0x61c | 0x200e..=0x200f | 0x202a..=0x202e | 0x2066..=0x2069)
+                || c == '\\'
+        })
+    {
+        return None;
+    }
+    Some(name.into())
+}
+
+fn leader_folder(leader: ProcessIdentity) -> Option<String> {
+    if process_identity(leader.pid)? != leader {
+        return None;
+    }
+    let folder = std::fs::read_link(format!("/proc/{}/cwd", leader.pid)).ok()?;
+    if process_identity(leader.pid)? != leader {
+        return None;
+    }
+    display_name(&folder)
+}
+
+#[cfg(test)]
+mod identity_tests;
+
 fn validate_shell(shell: &Path) -> Result<(), TerminalError> {
     if !shell.is_absolute() || shell.to_str().is_none_or(|value| value.contains('\0')) {
         return Err(TerminalError::InvalidInput);
@@ -492,13 +686,9 @@ fn validate_shell(shell: &Path) -> Result<(), TerminalError> {
     if !metadata.is_file() {
         return Err(TerminalError::InvalidInput);
     }
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        if metadata.permissions().mode() & 0o111 == 0 {
-            return Err(TerminalError::InvalidInput);
-        }
-    }
+    use rustix::fs::{Access, AtFlags, CWD, accessat};
+    accessat(CWD, shell, Access::EXEC_OK, AtFlags::EACCESS)
+        .map_err(|_| TerminalError::InvalidInput)?;
     Ok(())
 }
 

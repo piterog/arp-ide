@@ -7,8 +7,65 @@ export interface WorkspaceTarget {
   readonly laravelMajor: number | null
 }
 
-export interface Workspace extends WorkspaceTarget {
+export type Analysis =
+  | {
+      readonly state: 'pending'
+      readonly reason:
+        | 'missing'
+        | 'invalid'
+        | 'ambiguous'
+        | 'incompatible'
+        | 'unavailable'
+        | 'limit'
+      readonly suggestion?: PhpTarget | null
+      readonly generation: number
+    }
+  | {
+      readonly state: 'defined'
+      readonly target: WorkspaceTarget
+      readonly source: 'platform' | 'exact' | 'minimum' | 'manual'
+      readonly generation: number
+    }
+
+export function isAnalysis(
+  value: unknown,
+  supported: readonly WorkspaceTarget[],
+): value is Analysis {
+  if (!value || typeof value !== 'object') return false
+  const candidate = value as Record<string, unknown>
+  if (
+    typeof candidate.generation !== 'number' ||
+    !Number.isSafeInteger(candidate.generation) ||
+    candidate.generation < 0
+  )
+    return false
+  if (candidate.state === 'defined')
+    return (
+      typeof candidate.source === 'string' &&
+      ['platform', 'exact', 'minimum', 'manual'].includes(candidate.source) &&
+      isWorkspaceTarget(candidate.target, supported)
+    )
+  return (
+    candidate.state === 'pending' &&
+    !('target' in candidate) &&
+    typeof candidate.reason === 'string' &&
+    [
+      'missing',
+      'invalid',
+      'ambiguous',
+      'incompatible',
+      'unavailable',
+      'limit',
+    ].includes(candidate.reason) &&
+    (candidate.suggestion == null ||
+      supported.some((t) => t.phpTarget === candidate.suggestion))
+  )
+}
+
+export interface Workspace {
   readonly id: WorkspaceId
+  readonly label: string
+  readonly analysis: Analysis
   readonly trust: WorkspaceTrust
 }
 
@@ -148,6 +205,11 @@ export function isAppError(value: unknown): value is AppError {
 }
 
 export interface TerminalInfo {
+  readonly shell: {
+    readonly name: string
+    readonly origin: 'account' | 'environment' | 'fallback'
+  }
+  readonly folder: string
   readonly id: string
   readonly rows: number
   readonly columns: number
@@ -155,8 +217,9 @@ export interface TerminalInfo {
 export type TerminalOutput =
   | { type: 'data'; data: number[] }
   | { type: 'exited'; data: { code: number | null } }
-  | { type: 'closed' | 'failed' }
+  | { type: 'closed' | 'failed' | 'folder' }
 export interface TerminalFrame {
+  readonly folder?: string | null
   readonly id: string
   readonly sequence: number
   readonly event: TerminalOutput

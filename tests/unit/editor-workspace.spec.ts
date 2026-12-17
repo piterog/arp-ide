@@ -38,9 +38,14 @@ vi.mock('monaco-editor/editor/editor.api.js', async (importOriginal) => {
 
 const workspace = {
   id: 'demo',
+  label: 'demo',
   trust: 'untrusted',
-  phpTarget: '7.4',
-  laravelMajor: null,
+  analysis: {
+    state: 'defined',
+    target: { phpTarget: '7.4', laravelMajor: null },
+    source: 'manual',
+    generation: 0,
+  },
 } as const
 const target = (path: string) => ({
   workspaceId: 'demo',
@@ -285,6 +290,51 @@ it('navega pela definição, lista referências e restaura o ponto de partida em
       expect.objectContaining({ path: 'fora.php' }),
     )
     expect(view.text()).toContain('Análise PHP indisponível')
+  } finally {
+    view.unmount()
+  }
+})
+
+it('inicia análise só após escolha e reanexa o texto editado na nova geração', async () => {
+  const ws = { ...workspace, trust: 'trusted' as const }
+  const view = mount(EditorWorkspace, {
+    props: {
+      workspace: {
+        ...ws,
+        analysis: { state: 'pending', reason: 'missing', generation: 0 },
+      },
+      suspended: false,
+    },
+  })
+  try {
+    await view.vm.open(target('a.php'))
+    await flushPromises()
+    expect(call.mock.calls.map(([name]) => name)).not.toContain(
+      'language_start',
+    )
+    const model = editor.getModels()[0]
+    model.setValue('<?php // buffer em memória')
+    for (const generation of [1, 2]) {
+      resetLanguageSession(ws.id)
+      await view.setProps({
+        workspace: { ...ws, analysis: { ...ws.analysis, generation } },
+      })
+      await flushPromises()
+      expect(
+        call.mock.calls.filter(([name]) => name === 'language_start'),
+      ).toHaveLength(generation)
+      expect(call).toHaveBeenLastCalledWith(
+        'language_change',
+        expect.objectContaining({
+          method: 'textDocument/didOpen',
+          params: expect.objectContaining({
+            textDocument: expect.objectContaining({ text: model.getValue() }),
+          }),
+        }),
+      )
+      expect(editor.getModels()[0]).toBe(model)
+    }
+    expect(view.emitted('dirtyChanged')).toEqual([[true]])
   } finally {
     view.unmount()
   }

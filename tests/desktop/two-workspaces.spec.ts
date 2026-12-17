@@ -1,6 +1,7 @@
+import { chooseMenu, openPath } from './menu'
 import { $, browser } from '@wdio/globals'
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
 
 const paths = [
@@ -35,26 +36,33 @@ nativeTest(
     assert.notEqual(sessions[0]!.repo, sessions[1]!.repo)
 
     const first = (await browser.getWindowHandles())[0]!
-    await $('[data-testid="new-window"]').click()
+    await chooseMenu('Arquivo', 'window.new')
     await browser.waitUntil(
       async () => (await browser.getWindowHandles()).length === 2,
     )
     const second = (await browser.getWindowHandles()).find(
       (handle) => handle !== first,
     )!
+    const labels: string[] = []
 
     for (const [index, handle] of [first, second].entries()) {
       await browser.switchToWindow(handle)
       await $('[data-testid="workspace-open"]').click()
       console.log(`Janela ${index + 1}: selecione ${sessions[index]!.repo}`)
       await browser.waitUntil(
-        async () => await $('[data-testid="workspace-close"]').isExisting(),
+        async () => await $('[data-testid="workspace-trust"]').isExisting(),
         {
           timeout: 180000,
         },
       )
-      await $('#relative-file-path').setValue('src/demo.php')
-      await $('button=Abrir arquivo').click()
+      // WebKitWebDriver omits text clipped by overflow from getText.
+      labels.push(
+        String(
+          await $('[data-testid="workspace-label"]').getProperty('innerText'),
+        ),
+      )
+      assert.match(labels[index]!, /^repo · [\w-]{6}$/)
+      await openPath('src/demo.php')
       try {
         await browser.waitUntil(
           async () =>
@@ -109,11 +117,17 @@ nativeTest(
         )
       }
       await $('[data-tool="terminal"]').click()
-      await $('[data-testid="terminal-open"]').waitForEnabled()
-      await $('[data-testid="terminal-open"]').click()
+      await $('[data-testid="terminal-add"]').waitForEnabled()
+      await $('[data-testid="terminal-add"]').click()
       await $('.xterm').waitForDisplayed()
       await $('[data-testid="terminal-host"]').click()
-      await browser.keys(`printf 'WORKSPACE_${index + 1}_READY\\n'\n`)
+      await writeFile(
+        join(sessions[index]!.repo, 'probe.sh'),
+        `echo WORKSPACE_${index + 1}_READY\n`,
+        { flag: 'wx' },
+      )
+      await browser.keys('sh probe.sh')
+      await browser.keys('Enter')
       await browser.waitUntil(async () =>
         (await $('.xterm-rows').getText()).includes(
           `WORKSPACE_${index + 1}_READY`,
@@ -121,6 +135,8 @@ nativeTest(
       )
     }
 
+    // Homonymous folders stay distinguishable by the workspace id suffix.
+    assert.notEqual(labels[0], labels[1])
     await browser.switchToWindow(first)
     if (process.env.ARP_TEST_LANGUAGE_ISOLATION === '1') {
       const status = await browser.execute(
@@ -132,7 +148,7 @@ nativeTest(
       assert.match(status, /^0 diagnóstico/)
       await browser.switchToWindow(first)
     }
-    await $('[data-testid="workspace-close"]').click()
+    await chooseMenu('Arquivo', 'project.close')
     await $('[data-testid="workspace-open"]').waitForDisplayed()
     await browser.switchToWindow(second)
     assert.ok(
@@ -145,7 +161,8 @@ nativeTest(
       ).includes(sessions[1]!.marker),
     )
     await $('[data-testid="terminal-host"]').click()
-    await browser.keys("printf '%s%s\\n' SECOND_ ACTIVE\n")
+    await browser.keys("printf '%s%s\\n' SECOND_ ACTIVE")
+    await browser.keys('Enter')
     try {
       await browser.waitUntil(async () =>
         (await $('.xterm-rows').getText()).includes('SECOND_ACTIVE'),
@@ -165,7 +182,7 @@ nativeTest(
       )
       throw error
     }
-    await $('[data-testid="workspace-close"]').click()
+    await chooseMenu('Arquivo', 'project.close')
     await $('[data-testid="workspace-open"]').waitForDisplayed()
   },
 )

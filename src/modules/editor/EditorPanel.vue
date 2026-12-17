@@ -30,6 +30,7 @@ const props = defineProps<{
   eol: LineEnding
   text: string
   readOnly: boolean
+  analysisGeneration?: number
   trusted?: boolean
   recovery?: RecoverySnapshot
   line?: number
@@ -154,17 +155,29 @@ function errorMessage(error: unknown): string {
     : 'O arquivo não pôde ser salvo. O buffer continua aberto.'
 }
 
-async function save() {
-  if (
-    !session.value ||
-    props.readOnly ||
-    props.suspended ||
-    awaitingRecovery.value ||
-    recoveryReadOnly.value ||
-    busy.value ||
-    !dirty.value
+function saveUnavailable() {
+  if (props.suspended || busy.value) return 'Aguarde a operação atual.'
+  if (props.readOnly || recoveryReadOnly.value)
+    return 'Arquivo somente leitura.'
+  if (awaitingRecovery.value) return 'Resolva a recuperação antes de salvar.'
+  if (!session.value || !dirty.value) return 'Nenhuma alteração para salvar.'
+}
+
+function captureSelection(origin: HTMLElement, active: () => boolean) {
+  const capturedRevision = revision.value
+  return session.value?.captureSelection(
+    origin,
+    () =>
+      !disposed &&
+      !props.suspended &&
+      !busy.value &&
+      revision.value === capturedRevision &&
+      active(),
   )
-    return
+}
+
+async function save() {
+  if (!session.value || saveUnavailable()) return
   busy.value = true
   if (recoveryTimer) {
     globalThis.clearTimeout(recoveryTimer)
@@ -381,6 +394,8 @@ watch(
 )
 defineExpose({
   save,
+  saveUnavailable,
+  captureSelection,
   locations: (kind: 'definition' | 'references') => {
     if (!languageConnection) {
       feedback.value =
@@ -405,10 +420,10 @@ watch(
   },
 )
 watch(
-  () => props.trusted,
-  (trusted) => {
+  () => [props.trusted, props.analysisGeneration] as const,
+  ([trusted]) => {
+    closeLanguageDocument()
     if (trusted) void connectPhpLanguage()
-    else closeLanguageDocument()
   },
 )
 
@@ -492,7 +507,7 @@ onBeforeUnmount(() => {
         v-if="!readOnly"
         data-testid="editor-save"
         type="button"
-        :disabled="busy || props.suspended || recoveryReadOnly || !dirty"
+        :disabled="Boolean(saveUnavailable())"
         @click="save"
       >
         Salvar

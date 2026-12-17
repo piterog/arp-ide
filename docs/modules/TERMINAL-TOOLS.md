@@ -21,11 +21,6 @@ Reprodução e resultados em [terminal.md](../poc/evidence/terminal.md).
 
 ## Abas de terminal
 
-A interface permite até quatro abas por workspace, cada uma com uma sessão independente. Uma
-aba nova abre seu shell somente após o usuário acionar **Abrir terminal**. Ao alternar abas as
-outras sessões continuam ativas; fechar a aba encerra a sessão associada, e a revogação de
-confiança encerra todas. Recolher o painel conserva o terminal. Ao voltar, o painel
-recalcula o tamanho. Se uma aba e o projeto fecharem ao mesmo tempo, o serviço compartilha
-o resultado do encerramento concluído e mantém visíveis as falhas de limpeza.
-Ver [verificação no Fedora](../evidence/002-ide-diaria.md). Shell configurável e comandos
-personalizados continuam pendentes.
+Em projeto confiável, **+** inicia uma sessão com o shell interativo da conta. A segunda fonte é o ambiente do aplicativo. Se nenhuma fonte indicar um executável válido, a alternativa `/bin/sh` precisa de confirmação. A configuração pessoal do shell pode executar comandos ao abrir.
+
+Cada aba mostra a pasta do shell principal. F2 ou duplo clique permite dar um apelido, Enter confirma e Esc cancela. × encerra a aba indicada. Recolher o terminal mantém os processos e revogar a confiança os encerra. A última aba deixa o painel vazio. O limite é de quatro sessões por projeto. O divisor responde ao arraste e às teclas Home, End e setas. End amplia o terminal a 90% da altura central.

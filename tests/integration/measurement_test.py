@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import tempfile
 import signal
 import subprocess
 import sys
@@ -113,11 +114,24 @@ class ProcessMeasurementTests(unittest.TestCase):
 
 
 class ResultClassificationTests(unittest.TestCase):
+    # The archived PoC inventory was redacted after its original fingerprint was
+    # recorded. Classify the real results against a portable, fixed test inventory.
+    environment = Path(__file__).with_name("environment.fixture.json")
+
+    def test_rejects_changed_inventory_even_with_a_well_formed_fingerprint(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            changed = Path(folder) / "environment.json"
+            changed.write_text(self.environment.read_text().replace("integration-test", "changed"))
+            with self.assertRaisesRegex(validate.ValidationInputError, "Fingerprint"):
+                validate.aggregate(
+                    ROOT / "fixtures/manifest.json", ROOT / "docs/poc/evidence", changed
+                )
+
     def test_partial_markdown_keeps_exploratory_failures_and_owner_gate(self) -> None:
         report, _ = validate.aggregate(
             ROOT / "fixtures/manifest.json",
             ROOT / "docs/poc/evidence",
-            ROOT / "docs/poc/environment.json",
+            self.environment,
         )
         rendered = validate.render_markdown(report, Path("results.json"))
 
@@ -130,7 +144,7 @@ class ResultClassificationTests(unittest.TestCase):
         report, _ = validate.aggregate(
             ROOT / "fixtures/manifest.json",
             ROOT / "docs/poc/evidence",
-            ROOT / "docs/poc/environment.json",
+            self.environment,
             ROOT / "docs/poc/supplemental-evidence.json",
         )
         rendered = validate.render_markdown(report, Path("results.json"))
@@ -141,7 +155,8 @@ class ResultClassificationTests(unittest.TestCase):
         self.assertIn("6 not_run originais permanecem preservados", offline["summary"])
         self.assertIn("Consolidação complementar da PoC", rendered)
         self.assertIn("offline/us2-offline-laravel11-retry.json", rendered)
-        self.assertIn("T050 ainda requer decisão explícita", rendered)
+        self.assertIn("T050 e ADRs 012/013 foram aceitas pelo proprietário", rendered)
+        self.assertIn("G05.5 foi aceita", rendered)
 
     def test_instrumented_operation_latency_is_repeated_in_seconds(self) -> None:
         calls = 0

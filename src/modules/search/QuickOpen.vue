@@ -6,6 +6,7 @@ import type {
   TabState,
 } from '../../shared/contracts/workbench'
 import { searchMessage } from './stream'
+import { validPath } from '../editor/documents'
 
 type FileFinder = (
   query: string,
@@ -16,21 +17,30 @@ type FileResult = TabState & RecentFile & { closed?: boolean }
 
 const props = defineProps<{
   workspaceId: string
+  mode?: 'tabs' | 'recent' | 'path'
   tabs: readonly TabState[]
   find?: FileFinder
   recent?: readonly RecentFile[]
 }>()
 
-const emit = defineEmits<{ open: [target: OpenTarget]; close: [] }>()
+const emit = defineEmits<{ open: [target: OpenTarget]; path: []; close: [] }>()
 
 const id = useId()
 const dialog = ref<InstanceType<typeof globalThis.HTMLDialogElement>>()
 const input = ref<HTMLElement>()
 const query = ref('')
 const term = computed(() => query.value.trim())
+const manualMode = computed(() => props.mode === 'path')
+const path = ref('')
+const manualError = ref('')
+const manualInput = ref<HTMLElement>()
 const recentMode = computed(() => props.recent !== undefined)
 const title = computed(() =>
-  recentMode.value ? 'Arquivos recentes' : 'Abertura rápida',
+  manualMode.value
+    ? 'Abrir por caminho relativo'
+    : recentMode.value
+      ? 'Arquivos recentes'
+      : 'Abertura rápida',
 )
 const filterLabel = computed(() => {
   if (recentMode.value) return 'Filtrar arquivos recentes'
@@ -128,8 +138,28 @@ onMounted(() => {
   if (!modal) return
   if (typeof modal.showModal === 'function') modal.showModal()
   else modal.open = true
-  input.value?.focus()
+  if (manualMode.value) manualInput.value?.focus()
+  else input.value?.focus()
 })
+
+watch(manualMode, async (manual) => {
+  if (!manual) return
+  await nextTick()
+  manualInput.value?.focus()
+})
+
+function openPath() {
+  if (!validPath(path.value)) {
+    manualError.value = 'Informe um caminho relativo dentro do projeto.'
+    manualInput.value?.focus()
+    return
+  }
+  emit('open', {
+    workspaceId: props.workspaceId,
+    path: path.value,
+    origin: 'manual',
+  })
+}
 
 function select(result: FileResult) {
   const target: OpenTarget = {
@@ -197,58 +227,87 @@ function handleKeydown(event: KeyboardEvent) {
         </svg>
       </button>
     </header>
-    <div class="search-field">
-      <svg aria-hidden="true" viewBox="0 0 24 24">
-        <path
-          d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13Zm4.6-1.9L20 20"
+    <form v-if="manualMode" @submit.prevent="openPath">
+      <label for="relative-file-path">Caminho relativo do arquivo</label>
+      <div class="search-field">
+        <input
+          id="relative-file-path"
+          ref="manualInput"
+          v-model="path"
+          type="text"
+          placeholder="src/arquivo.php"
+          autocomplete="off"
+          spellcheck="false"
+          @input="manualError = ''"
         />
-      </svg>
-      <input
-        ref="input"
-        v-model="query"
-        type="text"
-        role="combobox"
-        :aria-label="filterLabel"
-        aria-autocomplete="list"
-        :aria-controls="`${id}-results`"
-        :aria-expanded="visible.length > 0"
-        :aria-activedescendant="
-          activeIndex < 0 ? undefined : `${id}-result-${activeIndex}`
-        "
-        :placeholder="
-          !recentMode && find ? 'Nome ou caminho do arquivo' : filterLabel
-        "
-        autocomplete="off"
-        spellcheck="false"
-      />
-    </div>
-    <ul
-      v-show="visible.length"
-      :id="`${id}-results`"
-      class="results"
-      role="listbox"
-      :aria-label="`Resultados de ${title.toLowerCase()}`"
-    >
-      <li
-        v-for="(result, index) in visible"
-        :id="`${id}-result-${index}`"
-        :key="result.path"
-        role="option"
-        :aria-selected="index === activeIndex"
-        @pointerdown.prevent
-        @click="select(result)"
-      >
+      </div>
+      <p v-if="manualError" class="feedback" role="alert">{{ manualError }}</p>
+      <button type="submit" class="path-action" :disabled="!path.trim()">
+        Abrir arquivo
+      </button>
+    </form>
+    <template v-else>
+      <div class="search-field">
         <svg aria-hidden="true" viewBox="0 0 24 24">
-          <path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6" />
+          <path
+            d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13Zm4.6-1.9L20 20"
+          />
         </svg>
-        <span>{{ result.path }}</span>
-        <span v-if="result.dirty" class="file-status">Alterado</span>
-        <span v-else-if="result.closed" class="file-status">Fechado</span>
-      </li>
-    </ul>
-    <p v-show="feedback" class="feedback" role="status" aria-live="polite">
-      {{ feedback }}
-    </p>
+        <input
+          ref="input"
+          v-model="query"
+          type="text"
+          role="combobox"
+          :aria-label="filterLabel"
+          aria-autocomplete="list"
+          :aria-controls="`${id}-results`"
+          :aria-expanded="visible.length > 0"
+          :aria-activedescendant="
+            activeIndex < 0 ? undefined : `${id}-result-${activeIndex}`
+          "
+          :placeholder="
+            !recentMode && find ? 'Nome ou caminho do arquivo' : filterLabel
+          "
+          autocomplete="off"
+          spellcheck="false"
+        />
+      </div>
+      <ul
+        v-show="visible.length"
+        :id="`${id}-results`"
+        class="results"
+        role="listbox"
+        :aria-label="`Resultados de ${title.toLowerCase()}`"
+      >
+        <li
+          v-for="(result, index) in visible"
+          :id="`${id}-result-${index}`"
+          :key="result.path"
+          role="option"
+          :aria-selected="index === activeIndex"
+          @pointerdown.prevent
+          @click="select(result)"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6" />
+          </svg>
+          <span>{{ result.path }}</span>
+          <span v-if="result.dirty" class="file-status">Alterado</span>
+          <span v-else-if="result.closed" class="file-status">Fechado</span>
+        </li>
+      </ul>
+      <p v-show="feedback" class="feedback" role="status" aria-live="polite">
+        {{ feedback }}
+      </p>
+      <button
+        v-if="!recentMode"
+        class="path-action"
+        type="button"
+        @click="emit('path')"
+      >
+        Digitar caminho relativo
+      </button>
+    </template>
   </dialog>
 </template>
 
@@ -345,6 +404,12 @@ function handleKeydown(event: KeyboardEvent) {
   color: var(--arp-text, #dce5eb);
   background: transparent;
   font: inherit;
+}
+
+.path-action {
+  margin-top: 8px;
+  padding: 4px 10px;
+  cursor: pointer;
 }
 
 .results {

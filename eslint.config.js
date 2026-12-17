@@ -6,6 +6,8 @@ export default [
   {
     ignores: [
       'dist/**',
+      'build/**',
+      '**/*.min.js',
       'src-tauri/target/**',
       'src-tauri/gen/**',
       'coverage/**',
@@ -19,8 +21,12 @@ export default [
     languageOptions: {
       parserOptions: { parser: tseslint.parser },
       globals: {
+        Element: 'readonly',
+        EventTarget: 'readonly',
+        FocusEvent: 'readonly',
         HTMLElement: 'readonly',
         KeyboardEvent: 'readonly',
+        PointerEvent: 'readonly',
         ResizeObserver: 'readonly',
         TextEncoder: 'readonly',
       },

@@ -85,7 +85,9 @@ it('redimensiona o projeto e o painel inferior pelo teclado dentro dos limites',
   expect(bottom.attributes('aria-valuenow')).toBe('292')
   await bottom.trigger('keydown', { key: 'End' })
   await bottom.trigger('keydown', { key: 'ArrowUp' })
-  expect(bottom.attributes('aria-valuenow')).toBe('500')
+  expect(bottom.attributes('aria-valuenow')).toBe(
+    String(Math.min(500, Math.floor(innerHeight * 0.55))),
+  )
   app.unmount()
 })
 
@@ -101,4 +103,74 @@ it('recupera dimensões limitadas e volta aos padrões ao trocar de projeto', as
   await app.setProps({ workspaceOpen: false, panel: null })
   expect(app.vm.getLayout()).toEqual({ project: 248, bottom: 260, right: 320 })
   app.unmount()
+})
+
+it('alinha a altura visível e o teclado à área central sem perder a altura desejada', async () => {
+  let notify = () => {}
+  let height = 901
+  const geometry = vi
+    .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+    .mockImplementation(function (this: HTMLElement) {
+      return {
+        height: this.matches('.workbench-body') ? height : 0,
+      } as DOMRect
+    })
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: () => void) {
+        notify = callback
+      }
+      observe() {}
+      disconnect() {}
+    },
+  )
+  const app = mount(WorkbenchLayout, {
+    props: { workspaceOpen: true, panel: 'terminal' },
+  })
+  try {
+    await nextTick()
+    notify()
+    await nextTick()
+    const splitter = app.get('.splitter-bottom')
+    const max = Math.ceil(height * 0.9)
+    expect(splitter.attributes('aria-valuemax')).toBe(String(max))
+    await splitter.trigger('keydown', { key: 'End' })
+    expect(splitter.attributes('aria-valuenow')).toBe(String(max))
+    expect(app.vm.getLayout().bottom).toBe(max)
+
+    app.vm.restoreLayout({ project: 248, bottom: 950, right: 320 })
+    await nextTick()
+    expect(splitter.attributes('aria-valuenow')).toBe(String(max))
+    expect(app.vm.getLayout().bottom).toBe(950)
+    height = 200
+    notify()
+    await nextTick()
+    expect(splitter.attributes('aria-valuenow')).toBe('180')
+    expect(app.vm.getLayout().bottom).toBe(950)
+    await app.setProps({ panel: 'git' })
+    expect(Number(splitter.attributes('aria-valuemax'))).toBeLessThanOrEqual(
+      500,
+    )
+    await app.setProps({ panel: 'ai' })
+    expect(app.vm.getLayout().bottom).toBe(950)
+    await app.setProps({ panel: 'terminal' })
+    height = 901
+    notify()
+    await nextTick()
+    expect(splitter.attributes('aria-valuenow')).toBe(String(max))
+    await splitter.trigger('keydown', { key: 'Home' })
+    expect(splitter.attributes('aria-valuenow')).toBe('120')
+    await splitter.trigger('keydown', { key: 'ArrowUp' })
+    expect(splitter.attributes('aria-valuenow')).toBe('132')
+    height = 80
+    notify()
+    await nextTick()
+    expect(Number(splitter.attributes('aria-valuemin'))).toBeLessThan(80)
+    expect(Number(splitter.attributes('aria-valuenow'))).toBeLessThan(80)
+  } finally {
+    app.unmount()
+    geometry.mockRestore()
+    vi.unstubAllGlobals()
+  }
 })

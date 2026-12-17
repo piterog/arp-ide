@@ -21,6 +21,7 @@ use crate::services::{
 /// filesystem, process, or plugin command in this allow list.
 pub const ALLOWED_COMMANDS: &[&str] = &[
     "workspace_open",
+    "workspace_set_target",
     "workspace_set_trust",
     "workspace_mark_dirty",
     "workspace_close",
@@ -71,41 +72,70 @@ pub fn owner_window(window: &tauri::WebviewWindow) -> &str {
 pub async fn workspace_open(
     app: AppHandle,
     window: WebviewWindow,
-    workspaces: State<'_, WorkspaceRegistry>,
-    php_target: String,
-    laravel_major: Option<u32>,
     startup: Option<bool>,
 ) -> Result<Option<Workspace>, AppError> {
-    let owner = owner_window(&window);
-    let target = WorkspaceTarget {
-        php_target,
-        laravel_major,
-    };
-    workspaces
-        .validate_target(&target)
-        .map_err(AppError::from)?;
+    let owner = owner_window(&window).to_owned();
+    let workspaces = app.state::<WorkspaceRegistry>();
     if startup == Some(true) {
         if owner != "main" {
             return Err(crate::core::workspace::WorkspaceError::Unauthorized.into());
         }
-        return workspaces.current(owner).map_err(AppError::from);
+        return workspaces.current(&owner).map_err(AppError::from);
     }
-    if workspaces.current(owner).map_err(AppError::from)?.is_some() {
+    if workspaces
+        .current(&owner)
+        .map_err(AppError::from)?
+        .is_some()
+    {
         return Err(AppError::from(
             crate::core::workspace::WorkspaceError::AlreadyOpen,
         ));
     }
-    let selected = app
-        .dialog()
-        .file()
-        .set_parent(&window)
-        .blocking_pick_folder()
-        .ok_or_else(|| AppError::new(ErrorCode::Cancelled, "Seleção cancelada.", false))?;
-    let root: PathBuf = selected.into_path().map_err(|_| AppError::internal())?;
-    workspaces
-        .open(owner, root, target)
-        .map(Some)
-        .map_err(AppError::from)
+    tauri::async_runtime::spawn_blocking(move || {
+        let selected = app
+            .dialog()
+            .file()
+            .set_parent(&window)
+            .blocking_pick_folder()
+            .ok_or_else(|| AppError::new(ErrorCode::Cancelled, "Seleção cancelada.", false))?;
+        let root: PathBuf = selected.into_path().map_err(|_| AppError::internal())?;
+        let registry = app.state::<WorkspaceRegistry>();
+        let opened = registry.open_detected(&owner, root)?;
+        if app.get_webview_window(&owner).is_none() {
+            registry.close(&owner, opened.id())?;
+            return Err(crate::core::workspace::WorkspaceError::Unauthorized.into());
+        }
+        registry
+            .get(&owner, opened.id())
+            .map(Some)
+            .map_err(AppError::from)
+    })
+    .await
+    .map_err(|_| AppError::internal())?
+}
+
+#[tauri::command]
+pub async fn workspace_set_target(
+    app: AppHandle,
+    window: WebviewWindow,
+    workspace_id: WorkspaceId,
+    generation: u64,
+    target: WorkspaceTarget,
+) -> Result<Workspace, AppError> {
+    let owner = window.label().to_owned();
+    tauri::async_runtime::spawn_blocking(move || {
+        app.state::<LanguageService>()
+            .set_target(
+                &app.state::<WorkspaceRegistry>(),
+                &owner,
+                workspace_id,
+                generation,
+                target,
+            )
+            .map_err(AppError::from)
+    })
+    .await
+    .map_err(|_| AppError::internal())?
 }
 
 #[tauri::command]
@@ -607,17 +637,18 @@ pub async fn terminal_open(
     app: AppHandle,
     window: WebviewWindow,
     workspace_id: WorkspaceId,
+    confirm_fallback: Option<bool>,
     rows: u16,
     columns: u16,
 ) -> Result<crate::services::terminal::TerminalInfo, AppError> {
     let owner = window.label().to_owned();
     tauri::async_runtime::spawn_blocking(move || {
         app.state::<crate::services::terminal::TerminalService>()
-            .open(
+            .open_account(
                 &app.state::<WorkspaceRegistry>(),
                 &owner,
                 workspace_id,
-                std::path::Path::new("/bin/sh"),
+                confirm_fallback.unwrap_or(false),
                 rows,
                 columns,
             )
@@ -673,11 +704,13 @@ pub async fn terminal_output(
     tauri::async_runtime::spawn_blocking(move || {
         let service = app.state::<crate::services::terminal::TerminalService>();
         match service
-            .next_output(&owner, workspace_id, terminal_id)
+            .deliver_output(&owner, workspace_id, terminal_id, |frame| {
+                on_event.send(frame)
+            })
             .map_err(AppError::from)?
         {
-            Some(event) => {
-                on_event.send(event).map_err(|_| {
+            Some(sent) => {
+                sent.map_err(|_| {
                     AppError::new(
                         ErrorCode::ToolFailed,
                         "Falha ao entregar saída do terminal.",

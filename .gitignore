@@ -27,3 +27,12 @@ __pycache__/
 *.swo
 .DS_Store
 Thumbs.db
+/build/
+vendor/
+*.tmp
+*.rs.bk
+.venv/
+venv/
+*.egg-info/
+.idea/
+.vscode/

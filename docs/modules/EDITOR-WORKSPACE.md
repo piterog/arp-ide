@@ -10,9 +10,7 @@ libera os modelos. Comparação entre versões Git ainda não integra esse fluxo
 ## Entrega 002 no Fedora
 
 No Fedora, `arpi .` escolhe o diretório atual para a janela principal e
-`arpi caminho` escolhe outra pasta. A abertura segue a [ADR 017](../decisions/017-arpi.md).
-O alvo inicial é o primeiro do seletor. Sem argumento, a tela inicial permite
-escolher a combinação de PHP e Laravel. Fechar o projeto volta a essa tela.
+`arpi caminho` escolhe outra pasta. A [ADR 018](../decisions/018-alvo-composer.md) atualiza a abertura da ADR 017. A janela mostra a pasta e o alvo detectado pelo Composer. É possível adiar a escolha e abrir arquivos com a análise pendente. Fechar o projeto volta à tela inicial.
 
 Cada janela possui uma coleção de até 128 documentos e oito leituras simultâneas.
 Cada aba mantém modelo Monaco e posição. Só a aba ativa mantém a superfície de edição.
@@ -34,6 +32,21 @@ Arquivos indisponíveis são omitidos com aviso. **Esquecer sessão deste projet
 o registro e desativa novas gravações da sessão até a próxima abertura. Essa opção não
 altera os arquivos do projeto nem apaga a recuperação de texto da ADR 004.
 Consultar [evidências e limites](../evidence/002-ide-diaria.md).
+
+## Menus do piloto 003 no Fedora
+
+**Arquivo** abre projetos, arquivos por nome ou caminho relativo e os recentes desta
+abertura. **Fechar aba** oferece salvar quando houver mudanças. O projeto só fecha depois
+de salvar as abas alteradas. **Editar** abre as preferências e opera na seleção do editor
+que tinha o foco antes do menu. Ctrl+C, Ctrl+X e Ctrl+V continuam disponíveis no editor.
+Se o WebKit recusar acesso à área de transferência, o ArP mantém o buffer e orienta o
+atalho correspondente.
+
+Use F10 para entrar no menu a partir do editor, as setas para navegar, Enter para acionar
+e Esc para sair. Os itens indisponíveis mostram o motivo ao receber foco. **Exibir**
+mostra Ctrl+Shift+G para Git e Alt+F12 para terminal. Os dois alternam a visibilidade.
+Atualizar o Git e iniciar uma sessão de terminal exigem confiança e ação explícita.
+**Sobre** mostra a versão da configuração Tauri, inclusive na tela inicial.
 
 ## Serviço de busca e watch da PoC — T038
 

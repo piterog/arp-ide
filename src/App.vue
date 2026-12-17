@@ -15,6 +15,7 @@ import { resetLanguageSession } from './modules/language/session'
 import manifest from '../fixtures/manifest.json'
 import {
   isAppError,
+  isAnalysis,
   type SearchMatch,
   type Workspace,
   type WorkspaceTarget,
@@ -26,7 +27,15 @@ import type {
   ToolPanel,
 } from './shared/contracts/workbench'
 import WorkbenchLayout from './layouts/WorkbenchLayout.vue'
-import { createCommandRegistry } from './shared/commands/registry'
+import WorkbenchMenu from './layouts/WorkbenchMenu.vue'
+import AnalysisTarget from './modules/workspace/AnalysisTarget.vue'
+import AboutDialog from './layouts/AboutDialog.vue'
+import {
+  canFocusMenu,
+  createCommandRegistry,
+  ignoreShortcut,
+} from './shared/commands/registry'
+import type { EditAction, EditorSelection } from './modules/editor/monaco'
 import EditorWorkspace from './modules/editor/EditorWorkspace.vue'
 import ExplorerPanel from './modules/explorer/ExplorerPanel.vue'
 import { listChildren, createEntry } from './modules/explorer/client'
@@ -62,10 +71,12 @@ const targets: readonly WorkspaceTarget[] = manifest.targets.map((target) => ({
   phpTarget: target.phpTarget as WorkspaceTarget['phpTarget'],
   laravelMajor: target.laravelMajor,
 }))
-const selectedTargetIndex = ref(0)
 const workspace = ref<Workspace>()
 const trusted = computed(() => workspace.value?.trust === 'trusted')
-const relativePath = ref('')
+const menu = ref<InstanceType<typeof WorkbenchMenu>>()
+const selection = shallowRef<EditorSelection>()
+const aboutOpen = ref(false)
+let overlayOrigin: HTMLElement | undefined
 const layout = ref<InstanceType<typeof WorkbenchLayout>>()
 const editor = ref<InstanceType<typeof EditorWorkspace>>()
 const git = ref<InstanceType<typeof GitPanel>>()
@@ -82,7 +93,7 @@ const editorDirty = ref(false)
 const busy = ref(false)
 const feedback = ref('')
 const compare = ref<{ left: string; right?: string }>()
-const quickOpen = ref<'tabs' | 'recent' | null>(null)
+const quickOpen = ref<'tabs' | 'recent' | 'path' | null>(null)
 const settingsOpen = ref(false)
 const settings = ref({ ...defaultEditorSettings })
 const session = shallowRef<ReturnType<typeof privateSession>>()
@@ -138,7 +149,6 @@ watch(
   },
   { flush: 'post' },
 )
-const manualInput = ref<globalThis.HTMLInputElement>()
 let isMainWindow = false
 try {
   isMainWindow = getCurrentWindow().label === 'main'
@@ -171,16 +181,16 @@ function recordDirty(dirty: boolean) {
 }
 
 async function openWorkspace(startup = false) {
-  const target = targets[selectedTargetIndex.value]
-  if (!target || workspace.value || busy.value) return
+  if (workspace.value || busy.value) return
   busy.value = true
   feedback.value = ''
   try {
     const opened = await invoke<Workspace | null>('workspace_open', {
-      ...target,
       ...(startup ? { startup: true } : {}),
     })
     if (!opened) return
+    if (!isAnalysis(opened.analysis, targets))
+      throw new Error('Alvo de análise inválido.')
     const state = privateSession(opened.id, snapshot)
     const stored = await state.load()
     settings.value = stored.settings
@@ -196,6 +206,28 @@ async function openWorkspace(startup = false) {
       layout.value?.restoreLayout(restored.dimensions)
       await editor.value?.restoreTabs(restored)
     }
+  } catch (error) {
+    feedback.value = errorMessage(error)
+  } finally {
+    busy.value = false
+  }
+}
+async function setTarget(target: WorkspaceTarget) {
+  const current = workspace.value
+  if (!current || busy.value) return
+  busy.value = true
+  try {
+    const updated = await invoke<Workspace>('workspace_set_target', {
+      workspaceId: current.id,
+      generation: current.analysis.generation,
+      target,
+    })
+    if (workspace.value?.id !== updated.id) return
+    if (!isAnalysis(updated.analysis, targets))
+      throw new Error('Alvo de análise inválido.')
+    resetLanguageSession(current.id)
+    workspace.value = updated
+    feedback.value = 'Versão de análise atualizada.'
   } catch (error) {
     feedback.value = errorMessage(error)
   } finally {
@@ -242,7 +274,6 @@ async function closeWorkspace() {
     session.value = undefined
     resetLanguageSession(id)
     workspace.value = undefined
-    relativePath.value = ''
     panel.value = null
     compare.value = undefined
     activePath.value = null
@@ -274,7 +305,7 @@ async function createWorkspaceWindow() {
 async function openTarget(target: OpenTarget) {
   if (busy.value || target.workspaceId !== workspace.value?.id || !editor.value)
     return
-  quickOpen.value = null
+  closeOpenFile()
   compare.value = undefined
   await nextTick()
   try {
@@ -283,14 +314,6 @@ async function openTarget(target: OpenTarget) {
     if (target.workspaceId === workspace.value?.id)
       feedback.value = errorMessage(error)
   }
-}
-function openManual() {
-  if (workspace.value && relativePath.value.trim())
-    void openTarget({
-      workspaceId: workspace.value.id,
-      path: relativePath.value,
-      origin: 'manual',
-    })
 }
 function openSearchResult(result: SearchMatch) {
   const id = workspace.value?.id
@@ -317,14 +340,20 @@ async function showPanel(name: ToolPanel) {
 function togglePanel(name: ToolPanel) {
   if (panel.value === name) {
     panel.value = null
-    editor.value?.focus()
+    if (activePath.value && !compare.value) editor.value?.focus()
   } else void showPanel(name)
 }
-function showQuickOpen() {
-  quickOpen.value = 'tabs'
+function rememberOverlayOrigin() {
+  const current = globalThis.document.activeElement
+  if (current instanceof globalThis.HTMLElement) overlayOrigin = current
 }
-function showRecent() {
-  quickOpen.value = 'recent'
+function showFiles(mode: NonNullable<typeof quickOpen.value>) {
+  rememberOverlayOrigin()
+  quickOpen.value = mode
+}
+function closeOpenFile() {
+  if (!quickOpen.value) return
+  dismissOverlay()
 }
 function requestCommit() {
   commitRequested.value = true
@@ -342,65 +371,189 @@ watch([panel, git, terminal, search, commitRequested], async () => {
     search.value?.$el.querySelector('[data-testid="search-query"]')?.focus()
 })
 function dismissOverlay() {
-  if (quickOpen.value) quickOpen.value = null
+  if (aboutOpen.value) aboutOpen.value = false
+  else if (quickOpen.value) quickOpen.value = null
   else if (settingsOpen.value) settingsOpen.value = false
   else if (compare.value) compare.value = undefined
   else return
-  void nextTick(() => editor.value?.focus())
+  const origin = overlayOrigin
+  overlayOrigin = undefined
+  void nextTick(() => {
+    if (origin?.isConnected) origin.focus()
+    else editor.value?.focus()
+  })
+}
+function updateEditOrigin(origin: HTMLElement | null) {
+  const id = workspaceId.value
+  selection.value = origin
+    ? editor.value?.captureSelection(
+        origin,
+        () => workspaceId.value === id && !busy.value && !compare.value,
+      )
+    : undefined
+}
+function projectUnavailable() {
+  return busy.value
+    ? 'Aguarde a operação atual.'
+    : !workspace.value
+      ? 'Abra um projeto.'
+      : undefined
+}
+function documentUnavailable() {
+  return (
+    projectUnavailable() ??
+    (compare.value || !activePath.value ? 'Abra uma aba de edição.' : undefined)
+  )
+}
+function trustUnavailable() {
+  return (
+    projectUnavailable() ??
+    (trusted.value
+      ? undefined
+      : 'Conceda confiança ao projeto para usar ferramentas.')
+  )
+}
+function analysisUnavailable() {
+  return (
+    documentUnavailable() ??
+    trustUnavailable() ??
+    (workspace.value?.analysis.state === 'defined'
+      ? undefined
+      : 'Escolha a versão de análise.')
+  )
+}
+function editCommand(action: EditAction) {
+  return {
+    unavailable: () =>
+      documentUnavailable() ??
+      (selection.value
+        ? selection.value.unavailable(action)
+        : 'Volte ao editor e selecione o destino.'),
+    run: async () => {
+      const id = workspaceId.value
+      const result = await selection.value?.run(action)
+      if (result && id === workspaceId.value) feedback.value = result
+    },
+  }
 }
 const commands = createCommandRegistry({
+  'project.open': {
+    run: () => openWorkspace(),
+    unavailable: () =>
+      busy.value
+        ? 'Aguarde a operação atual.'
+        : workspace.value
+          ? 'Feche o projeto atual primeiro.'
+          : undefined,
+  },
+  'project.close': { run: closeWorkspace, unavailable: projectUnavailable },
+  'window.new': {
+    run: createWorkspaceWindow,
+    unavailable: () =>
+      busy.value || !isMainWindow
+        ? 'Nova janela disponível na janela principal quando livre.'
+        : undefined,
+  },
   'editor.save': {
-    run: () => {
-      void editor.value?.saveActive()
-    },
-    enabled: () => !!activePath.value && !compare.value,
+    run: () => editor.value?.saveActive(),
+    unavailable: () => documentUnavailable() ?? editor.value?.saveUnavailable(),
+  },
+  'editor.close': {
+    run: () => editor.value?.closeActive(),
+    unavailable: documentUnavailable,
   },
   'editor.back': {
-    run: () => {
-      void editor.value?.back()
-    },
+    run: () => editor.value?.back(),
+    unavailable: documentUnavailable,
   },
-  'files.quickOpen': { run: showQuickOpen },
-  'files.recent': { run: showRecent },
+  'files.quickOpen': {
+    run: () => showFiles('tabs'),
+    unavailable: projectUnavailable,
+  },
+  'files.openPath': {
+    run: () => showFiles('path'),
+    unavailable: projectUnavailable,
+  },
+  'files.recent': {
+    run: () => showFiles('recent'),
+    unavailable: projectUnavailable,
+  },
+  'files.clearRecent': {
+    run: () => editor.value?.clearRecent(),
+    unavailable: () =>
+      projectUnavailable() ??
+      (editor.value?.recent.length ? undefined : 'Nenhum arquivo recente.'),
+  },
+  'edit.copy': editCommand('copy'),
+  'edit.cut': editCommand('cut'),
+  'edit.paste': editCommand('paste'),
+  'settings.open': {
+    run: () => {
+      rememberOverlayOrigin()
+      settingsOpen.value = true
+    },
+    unavailable: projectUnavailable,
+  },
+  'about.open': {
+    run: () => {
+      rememberOverlayOrigin()
+      aboutOpen.value = true
+    },
+    unavailable: () => (busy.value ? 'Aguarde a operação atual.' : undefined),
+  },
   'search.workspace': {
-    run: () => {
-      void showPanel('search')
-    },
+    run: () => showPanel('search'),
+    unavailable: projectUnavailable,
   },
-  'terminal.toggle': { run: () => togglePanel('terminal') },
-  'ai.toggle': { run: () => togglePanel('ai') },
-  'git.openCommit': { run: requestCommit, enabled: () => trusted.value },
+  'terminal.toggle': {
+    run: () => togglePanel('terminal'),
+    unavailable: projectUnavailable,
+  },
+  'git.toggle': {
+    run: () => togglePanel('git'),
+    unavailable: projectUnavailable,
+  },
+  'ai.toggle': {
+    run: () => togglePanel('ai'),
+    unavailable: projectUnavailable,
+  },
+  'git.openCommit': { run: requestCommit, unavailable: trustUnavailable },
   'php.definition': {
-    run: () => {
-      void editor.value?.definition()
-    },
-    enabled: () => trusted.value,
+    run: () => editor.value?.definition(),
+    unavailable: analysisUnavailable,
   },
   'php.references': {
-    run: () => {
-      void editor.value?.references()
-    },
-    enabled: () => trusted.value,
+    run: () => editor.value?.references(),
+    unavailable: analysisUnavailable,
   },
 })
 function onKey(event: KeyboardEvent) {
-  if (!workspace.value || busy.value || event.isComposing) return
+  if (busy.value || ignoreShortcut(event)) return
   if (
     event.key === 'Escape' &&
     (settingsOpen.value || compare.value) &&
-    !quickOpen.value
+    !quickOpen.value &&
+    !aboutOpen.value
   ) {
     dismissOverlay()
     event.preventDefault()
     return
   }
+  if (settingsOpen.value || quickOpen.value || aboutOpen.value || compare.value)
+    return
   if (
-    !settingsOpen.value &&
-    !quickOpen.value &&
-    !compare.value &&
-    commands.handleKeydown(event)
-  )
+    event.key === 'F10' &&
+    !event.shiftKey &&
+    !event.ctrlKey &&
+    !event.altKey &&
+    canFocusMenu(event.target)
+  ) {
+    menu.value?.focusFromWorkbench()
+    event.preventDefault()
     event.stopPropagation()
+    return
+  }
+  if (commands.handleKeydown(event)) event.stopPropagation()
 }
 onMounted(() => {
   globalThis.window.addEventListener('keydown', onKey, true)
@@ -419,33 +572,10 @@ onBeforeUnmount(() => {
   >
     <template #welcome>
       <section class="start">
-        <svg class="brand-mark" viewBox="0 0 80 72" aria-hidden="true">
-          <path
-            fill="currentColor"
-            d="M4 62 34 8h13L17 62ZM32 56l8-14h15L45 24l7-12 26 46H43l-4 7H27Z"
-          />
-        </svg>
+        <img class="brand-mark" src="./assets/arpia.svg" alt="ArP" />
         <h1>ArP — Artisan PHP</h1>
         <p>Abra a pasta do projeto para começar.</p>
-        <label for="target">Versão de análise</label>
-        <select
-          id="target"
-          v-model.number="selectedTargetIndex"
-          :disabled="busy"
-        >
-          <option
-            v-for="(target, index) in targets"
-            :key="index"
-            :value="index"
-          >
-            PHP {{ target.phpTarget
-            }}{{
-              target.laravelMajor === null
-                ? ''
-                : ' · Laravel ' + target.laravelMajor
-            }}
-          </option>
-        </select>
+
         <button
           class="primary-action"
           data-testid="workspace-open"
@@ -457,98 +587,35 @@ onBeforeUnmount(() => {
           </svg>
           Abrir projeto…
         </button>
-        <button
-          v-if="isMainWindow"
-          data-testid="new-window"
-          :disabled="busy"
-          @click="createWorkspaceWindow"
-        >
-          Nova janela
-        </button>
         <p role="status" aria-live="polite">{{ feedback }}</p>
       </section>
     </template>
     <template #toolbar>
-      <div v-if="workspace" class="project-tools">
-        <form class="path-form" @submit.prevent="openManual">
-          <input
-            id="relative-file-path"
-            ref="manualInput"
-            v-model="relativePath"
-            autocomplete="off"
-            aria-label="Caminho relativo do arquivo"
+      <div class="workbench-actions">
+        <WorkbenchMenu
+          ref="menu"
+          :registry="commands"
+          :main-window="isMainWindow"
+          @origin="updateEditOrigin"
+          @dismissed="selection = undefined"
+        />
+        <div v-if="workspace" class="project-tools">
+          <button
+            data-testid="workspace-trust"
             :disabled="busy"
-            placeholder="src/arquivo.php"
-          />
-          <button type="submit" :disabled="busy || !relativePath.trim()">
-            Abrir arquivo
+            :title="
+              trusted
+                ? 'Encerrar ferramentas e revogar confiança'
+                : 'Permitir Git, terminal e análise PHP neste projeto'
+            "
+            @click="changeTrust"
+          >
+            {{ trusted ? 'Revogar confiança' : 'Confiar no projeto' }}
           </button>
-        </form>
-        <button title="Abertura rápida (Ctrl+P)" @click="showQuickOpen">
-          Arquivos <kbd>Ctrl P</kbd>
-        </button>
-        <button
-          data-testid="workspace-trust"
-          :disabled="busy"
-          :title="
-            trusted
-              ? 'Encerrar ferramentas e revogar confiança'
-              : 'Permitir Git, terminal e análise PHP neste projeto'
-          "
-          @click="changeTrust"
-        >
-          {{ trusted ? 'Revogar confiança' : 'Confiar no projeto' }}
-        </button>
-        <button
-          aria-label="Preferências do editor"
-          title="Preferências do editor"
-          @click="settingsOpen = true"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3 7h4m4 0h10M3 17h10m4 0h4" />
-            <circle cx="9" cy="7" r="2.5" />
-            <circle cx="15" cy="17" r="2.5" />
-          </svg>
-        </button>
-        <button
-          v-if="isMainWindow"
-          data-testid="new-window"
-          :disabled="busy"
-          aria-label="Nova janela"
-          title="Nova janela"
-          @click="createWorkspaceWindow"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 20V4h16v16ZM4 8h16m-8 3v6m-3-3h6" />
-          </svg>
-        </button>
-        <button
-          data-testid="workspace-close"
-          :disabled="busy"
-          title="Fechar projeto"
-          aria-label="Fechar projeto"
-          @click="closeWorkspace"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="m6 6 12 12m0-12L6 18" />
-          </svg>
-        </button>
+        </div>
       </div>
     </template>
     <template #project>
-      <div v-if="workspace" class="recent-actions">
-        <button title="Arquivos recentes (Ctrl+E)" @click="showRecent">
-          Recentes <kbd>Ctrl E</kbd>
-        </button>
-        <button
-          v-if="editor?.recent.length"
-          title="Limpar lista de recentes"
-          aria-label="Limpar lista de recentes"
-          @click="editor?.clearRecent()"
-        >
-          Limpar
-        </button>
-      </div>
       <ExplorerPanel
         v-if="workspace"
         :key="workspace.id"
@@ -580,11 +647,13 @@ onBeforeUnmount(() => {
           <template #empty>
             <div class="empty-editor">
               <h2>Abra um arquivo</h2>
-              <button @click="manualInput?.focus()">Digitar caminho</button>
-              <button @click="showPanel('search')">
+              <button @click="commands.execute('files.openPath')">
+                Digitar caminho
+              </button>
+              <button @click="commands.execute('search.workspace')">
                 Buscar no projeto <kbd>Ctrl Shift F</kbd>
               </button>
-              <button @click="showPanel('terminal')">
+              <button @click="commands.execute('terminal.toggle')">
                 Terminal <kbd>Alt F12</kbd>
               </button>
             </div>
@@ -644,25 +713,35 @@ onBeforeUnmount(() => {
           >{{ dirtyError || sessionWarning || feedback }}</span
         >
         <span v-if="tabs.length > 32">Sessão limitada a 32 abas</span>
-        <span>{{ trusted ? 'Confiável' : 'Modo restrito' }}</span>
         <span
-          >PHP {{ workspace.phpTarget }}
-          <template v-if="workspace.laravelMajor"
-            >· Laravel {{ workspace.laravelMajor }}</template
-          ></span
+          tabindex="0"
+          data-testid="workspace-label"
+          :title="`${workspace.label} · ${workspace.id}`"
+          >{{ workspace.label }} · {{ workspace.id.slice(-6) }}</span
         >
+        <span>{{ trusted ? 'Confiável' : 'Modo restrito' }}</span>
+        <AnalysisTarget
+          :key="workspace.id"
+          :analysis="workspace.analysis"
+          :targets="targets"
+          :busy="busy"
+          @apply="setTarget"
+        />
       </div>
     </template>
   </WorkbenchLayout>
   <QuickOpen
     v-if="workspace && quickOpen"
     :workspace-id="workspace.id"
+    :mode="quickOpen"
     :tabs="tabs"
     :find="quickOpen === 'tabs' ? clients?.find : undefined"
     :recent="quickOpen === 'recent' ? (editor?.recent ?? []) : undefined"
     @open="openTarget"
+    @path="quickOpen = 'path'"
     @close="dismissOverlay"
   />
+  <AboutDialog v-if="aboutOpen" @close="dismissOverlay" />
   <EditorSettings
     v-if="workspace && settingsOpen"
     :model-value="settings"

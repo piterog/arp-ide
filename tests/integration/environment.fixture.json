@@ -1,0 +1,7 @@
+{
+  "versions": {
+    "php": "fixture"
+  },
+  "profile": "integration-test",
+  "fingerprint": "2c4c66ec052722fd81cdfef24398b728698dc4939c5eb651aa8d11a102ad9ba1"
+}

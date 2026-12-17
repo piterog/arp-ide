@@ -36,3 +36,7 @@ de documento obsoletos e converte o cancelamento do Monaco em `$/cancelRequest`.
 112 cenários contra o PHAR oficial; os 80 casos required passaram após aguardar a indexação
 inicial. Eloquent e a definição através de Facades ainda têm limitações exploratórias, registradas
 em [evidence/us2.md](../poc/evidence/us2.md). Não afirmar cobertura dinâmica completa.
+
+## Alvo da pasta
+
+A CLI e o seletor consultam o Composer da raiz, com limite de 256 KiB e dois segundos para a detecção. Uma plataforma compatível tem precedência sobre o requisito declarado. O rodapé mostra origem e versão ou permite escolher manualmente. A análise requer alvo definido e confiança explícita. Uma troca encerra o analisador anterior e reanexa os modelos PHP com o texto atual. Reabrir a pasta reavalia o manifesto. Consulte a [tabela de restrições](../../specs/003-melhorias-piloto/research.md).

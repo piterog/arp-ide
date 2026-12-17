@@ -2,6 +2,7 @@ fn main() {
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(
         tauri_build::AppManifest::new().commands(&[
             "workspace_open",
+            "workspace_set_target",
             "workspace_set_trust",
             "workspace_mark_dirty",
             "workspace_close",

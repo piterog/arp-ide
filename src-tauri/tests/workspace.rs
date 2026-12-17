@@ -156,7 +156,7 @@ fn validates_the_explicit_php_and_laravel_pair_against_the_matrix() {
         let workspace = registry
             .open("main", project.root().into(), valid.clone())
             .unwrap();
-        assert_eq!(workspace.target(), &valid);
+        assert_eq!(workspace.target(), Some(&valid));
         registry.close("main", workspace.id()).unwrap();
     }
 }
@@ -206,8 +206,8 @@ fn the_public_workspace_shape_omits_the_root_and_window_label() {
         json!({
             "id": data["id"],
             "trust": "untrusted",
-            "phpTarget": "7.0",
-            "laravelMajor": null,
+            "label": project.root().file_name().unwrap().to_str().unwrap(),
+            "analysis":{"state":"defined","source":"manual","target":target("7.0",None),"generation":0},
         })
     );
 }
@@ -434,8 +434,160 @@ fn startup_selects_only_main_without_trust_and_rejects_links_and_files() {
     let opened = registry.current("main").unwrap().unwrap();
     assert_eq!(opened.root(), folder);
     assert_eq!(opened.trust(), WorkspaceTrust::Untrusted);
-    assert_eq!(opened.target(), &target("7.0", None));
+    assert_eq!(opened.target(), None);
     assert!(registry.current("workspace-other").unwrap().is_none());
     registry.close("main", opened.id()).unwrap();
     assert!(registry.current("main").unwrap().is_none());
+}
+
+fn initial_snapshot(project: &Path) -> serde_json::Value {
+    let registry = WorkspaceRegistry::new().unwrap();
+    registry.open_initial(project).unwrap();
+    let opened = registry.current("main").unwrap().unwrap();
+    assert_eq!(opened.trust(), WorkspaceTrust::Untrusted);
+    let snapshot = serde_json::to_value(&opened).unwrap();
+    assert!(!snapshot.to_string().contains(project.to_str().unwrap()));
+    snapshot
+}
+
+#[test]
+fn composer_precedence_ranges_and_supported_pairs() {
+    let project = DemoProject::new();
+    for (manifest, php, laravel, source) in [
+        (
+            include_str!("../../fixtures/php/php-8.2/composer.json"),
+            "8.2",
+            None,
+            "platform",
+        ),
+        (
+            include_str!("../../fixtures/laravel/laravel-11/composer.json"),
+            "8.4",
+            Some(11),
+            "platform",
+        ),
+        (
+            r#"{"require":{"php":"^8.1"},"config":{"platform":{"php":"8.3.2"}}}"#,
+            "8.3",
+            None,
+            "platform",
+        ),
+        (r#"{"require":{"php":"8.2.*"}}"#, "8.2", None, "exact"),
+        (r#"{"require":{"php":"8.2.1"}}"#, "8.2", None, "exact"),
+        (r#"{"require":{"php":"^8.1"}}"#, "8.1", None, "minimum"),
+        (r#"{"require":{"php":"~8.1.3"}}"#, "8.1", None, "minimum"),
+        (r#"{"require":{"php":">=8.1"}}"#, "8.1", None, "minimum"),
+        (
+            r#"{"require":{"php":"8.4","laravel/framework":"^11.1"}}"#,
+            "8.4",
+            Some(11),
+            "exact",
+        ),
+        (
+            r#"{"require":{"php":"8.4","laravel/framework":"11.*"}}"#,
+            "8.4",
+            Some(11),
+            "exact",
+        ),
+    ] {
+        fs::write(project.root().join("composer.json"), manifest).unwrap();
+        let snapshot = initial_snapshot(project.root());
+        assert_eq!(
+            snapshot["label"],
+            project.root().file_name().unwrap().to_str().unwrap()
+        );
+        assert!(snapshot.get("phpTarget").is_none());
+        assert_eq!(
+            snapshot["analysis"],
+            json!({"state":"defined","generation":0,"source":source,"target":target(php,laravel)}),
+            "{manifest}"
+        );
+    }
+}
+
+#[test]
+fn composer_pending_for_unsafe_or_inconclusive_input() {
+    let project = DemoProject::new();
+    let path = project.root().join("composer.json");
+    assert_eq!(
+        initial_snapshot(project.root())["analysis"]["reason"],
+        "missing"
+    );
+    for (input, reason) in [
+        ("{", "invalid"),
+        (r#"{"require":{"php":8.2}}"#, "invalid"),
+        (r#"{"require":{"php":"^8.1 || ^7.4"}}"#, "ambiguous"),
+        (
+            r#"{"require":{"php":"^8.2.4"},"config":{"platform":{"php":"8.2.3"}}}"#,
+            "incompatible",
+        ),
+        (
+            r#"{"require":{"php":"~8.2.4"},"config":{"platform":{"php":"8.3.0"}}}"#,
+            "incompatible",
+        ),
+        (r#"{"require":{"php":"5.6"}}"#, "incompatible"),
+    ] {
+        fs::write(&path, input).unwrap();
+        let analysis = &initial_snapshot(project.root())["analysis"];
+        assert_eq!(analysis["state"], "pending");
+        assert_eq!(analysis["reason"], reason, "{input}");
+        assert!(analysis.get("target").is_none());
+    }
+    fs::write(
+        &path,
+        r#"{"require":{"php":"8.4","laravel/framework":"^10 || ^11"}}"#,
+    )
+    .unwrap();
+    assert_eq!(
+        initial_snapshot(project.root())["analysis"]["suggestion"],
+        "8.4"
+    );
+    let manifest = r#"{"require":{"php":"8.4"}}"#;
+    fs::write(
+        &path,
+        format!("{manifest:<256}{}", " ".repeat(256 * 1024 - 256)),
+    )
+    .unwrap();
+    assert_eq!(
+        initial_snapshot(project.root())["analysis"]["state"],
+        "defined"
+    );
+    fs::write(
+        &path,
+        format!("{manifest:<256}{}", " ".repeat(256 * 1024 - 255)),
+    )
+    .unwrap();
+    assert_eq!(
+        initial_snapshot(project.root())["analysis"]["reason"],
+        "limit"
+    );
+    let nested = project.root().join("unsafe\u{202e}folder");
+    fs::create_dir(&nested).unwrap();
+    fs::write(&path, manifest).unwrap();
+    std::os::unix::fs::symlink(&path, nested.join("composer.json")).unwrap();
+    let snapshot = initial_snapshot(&nested);
+    assert_eq!(snapshot["label"], "Projeto");
+    assert_eq!(snapshot["analysis"]["reason"], "unavailable");
+}
+
+#[test]
+fn cancelled_detection_does_not_reopen_or_replace_a_workspace() {
+    let project = DemoProject::new();
+    let registry = WorkspaceRegistry::new().unwrap();
+    let path = project.root().join("composer.json");
+    fs::write(&path, r#"{"require":{"php":"8.2"}}"#).unwrap();
+    registry.open_initial(project.root()).unwrap();
+    let first = registry.current("main").unwrap().unwrap();
+    registry.begin_close("main", first.id()).unwrap();
+    assert!(registry.get("main", first.id()).is_err());
+    registry.close("main", first.id()).unwrap();
+    fs::write(path, r#"{"require":{"php":"7.4"}}"#).unwrap();
+    registry.open_initial(project.root()).unwrap();
+    let second = registry.current("main").unwrap().unwrap();
+    assert_ne!(first.id(), second.id());
+    assert!(registry.get("main", first.id()).is_err());
+    assert_eq!(
+        serde_json::to_value(second).unwrap()["analysis"]["target"]["phpTarget"],
+        "7.4"
+    );
 }

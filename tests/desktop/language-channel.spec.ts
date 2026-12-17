@@ -1,3 +1,5 @@
+import { choosePendingTarget } from './analysis'
+import { chooseMenu, openPath } from './menu'
 import { $, browser } from '@wdio/globals'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
@@ -33,16 +35,16 @@ nativeTest(
         await readFile(join(session.repo, 'examples/first.php'), 'utf8'),
         await readFile('fixtures/php/php-8.2/examples/first.php', 'utf8'),
       )
-      await $('#target').selectByVisibleText('PHP 8.2')
     }
     await $('[data-testid="workspace-open"]').click()
     console.log(`Selecione a demonstração: ${session.repo}`)
     await browser.waitUntil(
-      async () => await $('[data-testid="workspace-close"]').isExisting(),
+      async () => await $('[data-testid="workspace-trust"]').isExisting(),
       { timeout: 180000 },
     )
-    await $('#relative-file-path').setValue('src/demo.php')
-    await $('button=Abrir arquivo').click()
+    if (composer) assert.match(await $('.project-info').getText(), /PHP 8\.2/)
+    else await choosePendingTarget()
+    await openPath('src/demo.php')
     await browser.waitUntil(
       async () =>
         (await $('[data-testid="editor-buffer"]').getText()).includes(
@@ -113,7 +115,7 @@ nativeTest(
     }
     await $('button[aria-label="Fechar src/demo.php"]').click()
     if (composer) {
-      await $('button[title="Abertura rápida (Ctrl+P)"]').click()
+      await chooseMenu('Arquivo', 'files.quickOpen')
       await $('dialog.quick-open input').waitForDisplayed()
       await $('dialog.quick-open input').setValue('Greeting.php')
       await $('dialog.quick-open [role="option"]').waitForDisplayed()
@@ -175,8 +177,7 @@ nativeTest(
       await $('button[aria-label="Fechar src/Greeting.php"]').click()
       await $('button[aria-label="Fechar examples/first.php"]').click()
     }
-    await $('#relative-file-path').setValue('src/broken.php')
-    await $('button=Abrir arquivo').click()
+    await openPath('src/broken.php')
     try {
       await browser.waitUntil(
         async () =>
@@ -235,7 +236,51 @@ nativeTest(
       },
       { timeout: 60000, timeoutMsg: 'Diagnóstico PHP não chegou pelo canal.' },
     )
-    await $('[data-testid="workspace-close"]').click()
+    // A manual target restarts analysis in place and keeps the open buffer.
+    await browser.execute(() => {
+      const flag = window as unknown as { arpDiagnosticsCleared?: boolean }
+      flag.arpDiagnosticsCleared = false
+      new MutationObserver((_, observer) => {
+        if (document.querySelector('[data-testid="php-diagnostics"]')) return
+        flag.arpDiagnosticsCleared = true
+        observer.disconnect()
+      }).observe(document.body, { childList: true, subtree: true })
+    })
+    await $('[data-testid="analysis-choose"]').click()
+    await $('[data-testid="analysis-target"]').selectByVisibleText('PHP 8.3')
+    await $('[data-testid="analysis-apply"]').click()
+    await $('[data-testid="analysis-apply"]').waitForExist({ reverse: true })
+    assert.ok((await $('.project-info').getText()).includes('PHP 8.3 (manual)'))
+    assert.equal(
+      await browser.execute(() =>
+        document
+          .querySelector('[data-testid="editor-path"]')
+          ?.textContent?.trim(),
+      ),
+      'src/broken.php',
+    )
+    await browser.waitUntil(
+      async () =>
+        (await browser.execute(
+          () =>
+            (window as unknown as { arpDiagnosticsCleared?: boolean })
+              .arpDiagnosticsCleared === true,
+        )) &&
+        /^[1-9]\d* diagnóstico/.test(
+          (
+            await browser.execute(
+              () =>
+                document.querySelector('[data-testid="php-diagnostics"]')
+                  ?.textContent ?? '',
+            )
+          ).trim(),
+        ),
+      {
+        timeout: 60000,
+        timeoutMsg: 'A análise não reiniciou após trocar a versão.',
+      },
+    )
+    await chooseMenu('Arquivo', 'project.close')
     await $('[data-testid="workspace-open"]').waitForDisplayed()
   },
 )

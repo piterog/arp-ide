@@ -1,3 +1,5 @@
+import { choosePendingTarget } from './analysis'
+import { openPath } from './menu'
 import { $, browser } from '@wdio/globals'
 import assert from 'node:assert/strict'
 import { readFile, readlink } from 'node:fs/promises'
@@ -30,11 +32,11 @@ crashTest(
     assert.ok(session.base.startsWith('/tmp/arp-poc-validation-'))
     assert.equal(session.repo, join(session.base, 'repo'))
     await $('[data-testid="workspace-open"]').click()
-    await $('[data-testid="workspace-close"]').waitForDisplayed({
+    await $('[data-testid="workspace-trust"]').waitForDisplayed({
       timeout: 30000,
     })
-    await $('#relative-file-path').setValue('src/demo.php')
-    await $('button=Abrir arquivo').click()
+    await choosePendingTarget()
+    await openPath('src/demo.php')
     await $('[data-testid="editor-buffer"]').waitForDisplayed({
       timeout: 15000,
     })

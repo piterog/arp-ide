@@ -43,3 +43,7 @@ passou testes e smoke desktop Fedora (G04, ADR 011). Ver
 | 7     | ArP v0.1.0 — primeira versão pessoal utilizável          | Pendente                                                                                                                                                                                                            |
 
 MVP inclui todos os requisitos R01–R10. V2: Composer avançado, Docker, estrutura avançada de símbolos, histórico Git avançado, resolução de conflitos além do escopo G05.5, revisão/edição IA, backup/sincronização de preferências e multi-root. V3: Xdebug, banco de dados, HTTP client, plugins externos, agentes de programação, autocomplete generativo, Windows/macOS validados. Não prometer datas antes de PoC. Atualizar estados com evidências.
+
+## Piloto 003 · dezembro de 2026
+
+A rodada integra alvo PHP/Laravel por pasta, menus, shell da conta, altura do terminal e a marca aprovada. O aceite de uso diário depende do relato do piloto. [Fila e evidências](../specs/003-melhorias-piloto/tasks.md)

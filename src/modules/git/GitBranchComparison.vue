@@ -105,6 +105,15 @@ async function loadBranches() {
   const epoch = ++generation
   loadingBranches.value = true
   error.value = ''
+  // A failed reload must not leave branches or a token that no longer match the repository.
+  session.value = undefined
+  branches.value = []
+  comparison.value = undefined
+  files.value = []
+  fileComparison.value = undefined
+  pendingMutation.value = undefined
+  view.value?.dispose()
+  view.value = undefined
   try {
     const response = await perform({ type: 'localBranches' })
     if (disposed || epoch !== generation) return
@@ -118,12 +127,6 @@ async function loadBranches() {
       response.branches.find((branch) => branch.isHead)?.id ??
       response.branches[0]?.id ??
       ''
-    comparison.value = undefined
-    files.value = []
-    fileComparison.value = undefined
-    pendingMutation.value = undefined
-    view.value?.dispose()
-    view.value = undefined
   } catch (cause) {
     if (!disposed && epoch === generation) error.value = errorText(cause)
   } finally {
@@ -351,7 +354,7 @@ void loadBranches()
       Atualizar branches
     </button>
     <p v-if="loadingBranches" role="status">Carregando branches locais…</p>
-    <p v-if="branches.length === 0 && !loadingBranches">
+    <p v-if="session && branches.length === 0">
       Nenhuma branch local disponível.
     </p>
     <div v-if="branches.length >= 2" class="branch-pickers">
@@ -399,7 +402,7 @@ void loadBranches()
     <p v-else-if="branches.length === 1">
       Só há uma branch local disponível para comparar.
     </p>
-    <fieldset class="branch-actions" :disabled="loading || loadingBranches">
+    <fieldset class="branch-actions" :disabled="loading || !session">
       <legend>Ações locais de branch</legend>
       <label>
         Nome da nova branch

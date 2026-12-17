@@ -25,6 +25,7 @@ if (
 const tauriCapabilities = {
   'tauri:options': {
     application,
+    ...(startupDemo ? { args: ['.'] } : {}),
   },
   'wdio:enforceWebDriverClassic': true,
 }

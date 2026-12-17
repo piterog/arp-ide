@@ -81,9 +81,39 @@ let drag: {
   size: number
 } | null = null
 
+const centralHeight = ref(0)
+const viewportHeight = ref(globalThis.innerHeight)
+watch(
+  workspace,
+  (element, _, onCleanup) => {
+    if (!element) return
+    const measure = () => {
+      centralHeight.value = element.getBoundingClientRect().height
+      viewportHeight.value = globalThis.innerHeight
+    }
+    measure()
+    if (!globalThis.ResizeObserver) return
+    const observer = new globalThis.ResizeObserver(measure)
+    observer.observe(element)
+    onCleanup(() => observer.disconnect())
+  },
+  { flush: 'post' },
+)
+const bottomMax = computed(() => {
+  const h = centralHeight.value
+  if (props.panel === 'terminal' && h > 0)
+    return Math.max(0, Math.min(16384, Math.floor(h - 5), Math.ceil(h * 0.9)))
+  return Math.min(500, Math.floor(viewportHeight.value * 0.55))
+})
+const bottomMin = computed(() => Math.min(120, bottomMax.value))
+function visible(handle: Handle) {
+  return handle === 'bottom'
+    ? Math.min(bottomMax.value, dimensions.value.bottom)
+    : dimensions.value[handle]
+}
 const layoutStyle = computed(() => ({
   '--arp-explorer-width': `${dimensions.value.project}px`,
-  '--arp-dock-height': `${dimensions.value.bottom}px`,
+  '--arp-dock-height': `${visible('bottom')}px`,
   '--arp-assistant-width': `${dimensions.value.right}px`,
 }))
 
@@ -131,7 +161,9 @@ function getLayout(): WorkbenchDimensions {
 
 function restoreLayout(layout: WorkbenchDimensions) {
   setSize('project', layout.project)
-  setSize('bottom', layout.bottom)
+  dimensions.value.bottom = Number.isFinite(layout.bottom)
+    ? Math.min(16384, Math.max(120, layout.bottom))
+    : handles.bottom.initial
   setSize('right', layout.right)
 }
 
@@ -157,7 +189,7 @@ function startResize(handle: Handle, event: ResizePointerEvent) {
     handle,
     pointerId: event.pointerId,
     origin: handles[handle].axis === 'x' ? event.clientX : event.clientY,
-    size: dimensions.value[handle],
+    size: visible(handle),
   }
   event.preventDefault()
 }
@@ -176,7 +208,9 @@ function finishResize(event: ResizePointerEvent) {
 function setSize(handle: Handle, value: number) {
   const { initial, min, max } = handles[handle]
   dimensions.value[handle] = Number.isFinite(value)
-    ? Math.min(max, Math.max(min, value))
+    ? handle === 'bottom'
+      ? Math.max(120, Math.min(bottomMax.value, value))
+      : Math.min(max, Math.max(min, value))
     : initial
 }
 
@@ -188,11 +222,13 @@ function resizeByKey(handle: Handle, event: KeyboardEvent) {
     const step = event.shiftKey ? 32 : 12
     setSize(
       handle,
-      dimensions.value[handle] +
-        step * direction * (event.key === negative ? -1 : 1),
+      visible(handle) + step * direction * (event.key === negative ? -1 : 1),
     )
   } else if (event.key === 'Home' || event.key === 'End') {
-    setSize(handle, event.key === 'Home' ? min : max)
+    setSize(
+      handle,
+      event.key === 'Home' ? min : handle === 'bottom' ? bottomMax.value : max,
+    )
   } else {
     return
   }
@@ -328,9 +364,9 @@ function resizeByKey(handle: Handle, event: KeyboardEvent) {
         tabindex="0"
         :aria-label="handle.label"
         :aria-orientation="handle.axis === 'x' ? 'vertical' : 'horizontal'"
-        :aria-valuemin="handle.min"
-        :aria-valuemax="handle.max"
-        :aria-valuenow="dimensions[name]"
+        :aria-valuemin="name === 'bottom' ? bottomMin : handle.min"
+        :aria-valuemax="name === 'bottom' ? bottomMax : handle.max"
+        :aria-valuenow="visible(name)"
         @pointerdown="startResize(name, $event)"
         @pointermove="moveResize"
         @lostpointercapture="finishResize"
@@ -437,7 +473,7 @@ function resizeByKey(handle: Handle, event: KeyboardEvent) {
 }
 
 .has-bottom {
-  --bottom-track: min(var(--arp-dock-height), 55vh);
+  --bottom-track: var(--arp-dock-height);
   --bottom-divider: var(--arp-splitter-size);
 }
 
@@ -637,7 +673,7 @@ function resizeByKey(handle: Handle, event: KeyboardEvent) {
   .has-assistant {
     --right-track: 0px;
     --right-divider: 0px;
-    --bottom-track: min(var(--arp-dock-height), 55vh);
+    --bottom-track: var(--arp-dock-height);
     --bottom-divider: var(--arp-splitter-size);
   }
 

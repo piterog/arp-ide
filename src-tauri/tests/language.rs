@@ -93,7 +93,7 @@ fn php_7_0_is_a_supported_analysis_target_independent_of_host_runtime() {
             },
         )
         .expect("PHP 7.0 is a valid target in the manifest");
-    assert_eq!(workspace.target().php_target, "7.0");
+    assert_eq!(workspace.target().unwrap().php_target, "7.0");
 }
 
 #[test]
@@ -250,6 +250,35 @@ fn missing_analyzer_has_a_structured_tool_missing_error_code() {
 
 #[test]
 fn closing_workspace_collects_an_analyzer_still_initializing() {
+    while_initializing(|service, _, id| service.stop_workspace("main", id));
+}
+
+#[test]
+fn revoking_trust_collects_an_analyzer_still_initializing() {
+    while_initializing(|service, registry, id| {
+        registry
+            .set_trust(
+                "main",
+                id,
+                arp_poc::core::workspace::WorkspaceTrust::Untrusted,
+            )
+            .unwrap();
+        service.stop_workspace("main", id)?;
+        assert_eq!(
+            service.start(registry, "main", id),
+            Err(LanguageError::Untrusted)
+        );
+        Ok(())
+    });
+}
+
+fn while_initializing(
+    interrupt: impl FnOnce(
+        &LanguageService,
+        &WorkspaceRegistry,
+        arp_poc::core::workspace::WorkspaceId,
+    ) -> Result<(), LanguageError>,
+) {
     use arp_poc::{
         core::workspace::{WorkspaceRegistry, WorkspaceTarget, WorkspaceTrust},
         services::language::{AnalyzerConfig, LanguageService},
@@ -294,7 +323,7 @@ fn closing_workspace_collects_an_analyzer_still_initializing() {
             .unwrap()
             .parse()
             .unwrap();
-        let stopped = service.stop_workspace("main", workspace.id());
+        let stopped = interrupt(&service, &registry, workspace.id());
         let collected = !PathBuf::from(format!("/proc/{pid}")).exists();
         if !collected {
             // Cleanup the controlled failing baseline before asserting; never touch an unrelated PID.
@@ -323,3 +352,31 @@ fn closing_workspace_collects_an_analyzer_still_initializing() {
         "initializing analyzer was missing from teardown registry"
     );
 }
+
+#[test]
+fn pending_target_blocks_analyzer_even_after_explicit_trust() {
+    let project = DemoProject::new();
+    let registry = WorkspaceRegistry::new().unwrap();
+    registry.open_initial(&project.0).unwrap();
+    let workspace = registry.current("main").unwrap().unwrap();
+    registry
+        .set_trust(
+            "main",
+            workspace.id(),
+            arp_poc::core::workspace::WorkspaceTrust::Trusted,
+        )
+        .unwrap();
+    let service = LanguageService::new(AnalyzerConfig {
+        php_runtime: "/usr/bin/php".into(),
+        phpactor_phar: project.0.join("missing.phar"),
+        #[cfg(debug_assertions)]
+        test_supervisor_executable: Some(PathBuf::from(env!("CARGO_BIN_EXE_arp-poc"))),
+    });
+    assert_eq!(
+        service.start(&registry, "main", workspace.id()),
+        Err(LanguageError::InvalidInput)
+    );
+}
+
+#[path = "language/target.rs"]
+mod target_changes;

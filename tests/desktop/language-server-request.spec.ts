@@ -1,3 +1,5 @@
+import { choosePendingTarget } from './analysis'
+import { chooseMenu, openPath } from './menu'
 import { $, browser } from '@wdio/globals'
 import assert from 'node:assert/strict'
 import { access, readFile } from 'node:fs/promises'
@@ -29,11 +31,11 @@ nativeTest(
     })
     await $('[data-testid="workspace-open"]').click()
     await browser.waitUntil(
-      async () => await $('[data-testid="workspace-close"]').isExisting(),
+      async () => await $('[data-testid="workspace-trust"]').isExisting(),
       { timeout: 180000 },
     )
-    await $('#relative-file-path').setValue('src/demo.php')
-    await $('button=Abrir arquivo').click()
+    await choosePendingTarget()
+    await openPath('src/demo.php')
     await browser.waitUntil(
       async () =>
         (await $('[data-testid="editor-buffer"]').getText()).includes(
@@ -81,7 +83,7 @@ nativeTest(
       await readFile(join(session.repo, '.arp-fake-lsp-response'), 'utf8'),
     ) as { result?: unknown }
     assert.equal(response.result, null)
-    await $('[data-testid="workspace-close"]').click()
+    await chooseMenu('Arquivo', 'project.close')
     await $('[data-testid="workspace-open"]').waitForDisplayed()
   },
 )

@@ -241,6 +241,80 @@ it('permite cancelar a revisão de troca sem emitir a mutação', async () => {
   expect(starts).toHaveLength(2)
 })
 
+it('descarta branches e token antigos quando a recarga após a troca falha', async () => {
+  panel = mount(GitPanel, { props: { workspaceId, trusted: true } })
+  await panel.get('[data-testid="git-branches-open"]').trigger('click')
+  await flushPromises()
+  respond(starts[0], {
+    type: 'localBranches',
+    session: 'a'.repeat(32),
+    branches: [
+      { id: 'b'.repeat(32), name: 'main', isHead: true },
+      { id: 'c'.repeat(32), name: 'feature/example', isHead: false },
+    ],
+  })
+  await flushPromises()
+  await panel.get('[data-testid="git-branch-switch-preview"]').trigger('click')
+  await flushPromises()
+  respond(starts[1], {
+    type: 'branchMutationPreview',
+    session: 'a'.repeat(32),
+    confirmationId: 'd'.repeat(32),
+    kind: 'switch',
+    branchName: 'feature/example',
+    baseBranch: null,
+    currentBranch: 'main',
+    worktreeChangeCount: 0,
+  })
+  await flushPromises()
+  await panel
+    .get('[data-testid="git-branch-mutation-confirm"]')
+    .trigger('click')
+  await flushPromises()
+  respond(starts[2], {
+    type: 'branchMutationResult',
+    kind: 'switch',
+    branchName: 'feature/example',
+    headChanged: true,
+  })
+  await flushPromises()
+  expect(starts[4].request).toEqual({ type: 'localBranches' })
+  starts[4].onResult.onmessage({
+    operationId: starts[4].id,
+    reply: {
+      type: 'error',
+      data: {
+        code: 'TOOL_FAILED',
+        exitCode: null,
+        message:
+          'O repositório Git mudou durante a comparação. Atualize e tente novamente.',
+        retryable: true,
+      },
+    } as GitEvent['reply'],
+  })
+  respond(starts[3], { type: 'status', entries: [] })
+  await flushPromises()
+
+  const comparison = panel.get('[data-testid="git-branch-comparison"]')
+  expect(comparison.text()).toContain('Atualize e tente novamente.')
+  expect(comparison.text()).not.toContain('(atual)')
+  expect(comparison.text()).not.toContain('Nenhuma branch local disponível.')
+  expect(panel.find('[data-testid="git-branch-switch-preview"]').exists()).toBe(
+    false,
+  )
+  expect(
+    comparison.get('fieldset.branch-actions').attributes('disabled'),
+  ).toBeDefined()
+  expect(starts).toHaveLength(5)
+
+  await comparison
+    .findAll('button')
+    .find((button) => button.text() === 'Atualizar branches')!
+    .trigger('click')
+  await flushPromises()
+  expect(starts[5].request).toEqual({ type: 'localBranches' })
+})
+
 it('não abre a consulta de branches para workspace sem confiança e descarta ao fechar', async () => {
   panel = mount(GitPanel, { props: { workspaceId, trusted: false } })
   expect(

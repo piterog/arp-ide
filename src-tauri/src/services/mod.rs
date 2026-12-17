@@ -1,5 +1,6 @@
 #[cfg(target_os = "linux")]
 pub mod ai_mock;
+pub mod composer;
 pub mod credentials;
 #[cfg(target_os = "linux")]
 pub mod explorer;

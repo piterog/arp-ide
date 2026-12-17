@@ -156,6 +156,12 @@ impl From<crate::services::terminal::TerminalError> for AppError {
             crate::services::terminal::TerminalError::LimitExceeded => {
                 (ErrorCode::LimitExceeded, true)
             }
+            crate::services::terminal::TerminalError::ConfirmFallback => {
+                (ErrorCode::ToolMissing, true)
+            }
+            crate::services::terminal::TerminalError::MissingShell => {
+                (ErrorCode::ToolMissing, false)
+            }
             crate::services::terminal::TerminalError::ProcessUnavailable => {
                 (ErrorCode::ToolFailed, true)
             }

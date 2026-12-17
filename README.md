@@ -9,9 +9,10 @@ ou `arpi "Minha loja"`. O comando `arpi` sozinho e o item **ArP — Artisan PHP*
 abrem a tela inicial. Cada chamada cria uma instância. O terminal fica ocupado até
 a saída do aplicativo. Para liberar o terminal, use `arpi . &`.
 
-Ao informar uma pasta, o ArP usa o primeiro alvo de análise do seletor (PHP 7.0).
-Para escolher outra versão ou Laravel, execute `arpi`, selecione o alvo e clique em
-**Abrir projeto…**. A confiança precisa ser concedida a cada abertura. Caminhos
+O ArP lê o `composer.json` da raiz e mostra o alvo PHP/Laravel no rodapé. Se a
+versão for ambígua, use **Depois** para editar ou **Escolher versão** para defini-la.
+O rodapé identifica a pasta pelo nome e pelo sufixo da abertura. A confiança
+precisa ser concedida a cada abertura. Caminhos
 com links simbólicos são recusados. Para nomes iniciados por hífen, use `./-nome`.
 
 ### Instalar os atalhos locais

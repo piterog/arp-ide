@@ -71,3 +71,17 @@ it('uma leitura inválida impede substituir a sessão anterior silenciosamente',
     expect.anything(),
   )
 })
+
+it.each([120, 500, 950, 16384])(
+  'guarda a altura desejada %i no formato v1',
+  (bottom) => {
+    const snapshot = sessionMetadata(
+      [],
+      null,
+      { ...dimensions, bottom },
+      () => undefined,
+    )
+    expect(snapshot.version).toBe(1)
+    expect(snapshot.dimensions.bottom).toBe(bottom)
+  },
+)

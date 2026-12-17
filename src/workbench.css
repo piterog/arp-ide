@@ -84,8 +84,8 @@ body {
   margin: 4px 0 0;
   max-width: 320px;
 }
+.workbench-actions,
 .project-tools,
-.path-form,
 .project-info {
   display: flex;
   align-items: center;
@@ -98,27 +98,8 @@ body {
   white-space: nowrap;
   scrollbar-width: thin;
 }
-.recent-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  padding: 5px 8px;
-  border-bottom: 1px solid var(--arp-line);
-}
-.recent-actions button {
-  background: transparent;
-  border: none;
-  font-size: 12px;
-}
-.path-form {
-  flex: 1;
-  min-width: 182px;
-}
-.path-form input {
-  min-width: 78px;
-  flex: 1;
-  max-width: 480px;
+.workbench-actions {
+  gap: 10px;
 }
 .project-tools button {
   display: flex;
@@ -127,7 +108,6 @@ body {
   min-height: 30px;
   flex-shrink: 0;
 }
-.project-tools svg,
 .start button svg {
   width: 16px;
   height: 16px;
@@ -137,13 +117,19 @@ body {
   stroke-linejoin: round;
   stroke-linecap: round;
 }
-.project-tools button:has(svg) {
-  padding-inline: 6px;
-}
 .project-info {
   flex: 1;
   gap: 16px;
   white-space: nowrap;
+}
+.project-info [data-testid='workspace-label'] {
+  max-width: 28ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.project-info [data-testid='workspace-label']:focus {
+  max-width: none;
+  flex-shrink: 0;
 }
 .project-info [role='status'] {
   flex: 1;

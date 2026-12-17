@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-labelledby="name">
+  <title id="name">ArP · Harpia</title>
+  <defs>
+    <linearGradient id="edge" x1="0" y1="0" x2=".35" y2="1">
+      <stop stop-color="#80ffe9"/>
+      <stop offset=".48" stop-color="#12e9ff"/>
+      <stop offset="1" stop-color="#9070ff"/>
+    </linearGradient>
+    <linearGradient id="face" x1=".9" y1=".2" x2=".2" y2="1">
+      <stop stop-color="#143951"/>
+      <stop offset=".6" stop-color="#101530"/>
+      <stop offset="1" stop-color="#24144b"/>
+    </linearGradient>
+  </defs>
+  <path fill="#090f25" stroke="#090f25" stroke-width="11" stroke-linejoin="round"
+    d="M31 47 10 24l34 9L31 8q27 7 39 27 23 1 30 23 25 6 16 34-8-12-20-11l-19 26-24 13 3-19-30 10 8-21-23 6 13-28-14 1Z"/>
+  <path fill="url(#face)" stroke="url(#edge)" stroke-width="5" stroke-linejoin="round"
+    d="M31 47 10 24l34 9L31 8q27 7 39 27 23 1 30 23 25 6 16 34-8-12-20-11l-19 26-24 13 3-19-30 10 8-21-23 6 13-28-14 1Z"/>
+  <path fill="#1a6283" d="m34 46-14-16 29 10 18 1-18 5-17 14-12 3Z"/>
+  <path fill="#7356ef" d="m20 89 16-23 15-3-14 15 18-5-19 12Z"/>
+  <path fill="#45f5f7" d="m38 101 23-26 13 4-16 8 3 3Z"/>
+  <path fill="#ad89ff" d="m62 109 7-18 19-9-14 18Z"/>
+  <path fill="#080c20" d="m36 49 43 3 18-3-7 24-25-3Z"/>
+  <path fill="#baff47" d="m58 55 26 4q-1 10-11 7Z"/>
+  <path fill="#0c1331" d="m72 56 7 1q2 10-6 5Z"/>
+  <path fill="#92fff5" d="m33 43 41 5 17-3-5 7-6 5Z"/>
+  <path fill="#49efff" d="m85 72 13-15q21 4 18 30-9-12-23-10Z"/>
+  <path fill="#081637" d="M98 68q3-7 9 0Z"/>
+</svg>

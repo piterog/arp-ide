@@ -3,6 +3,7 @@ identifier = "poc-window-management"
 description = "Allows the main window to open workspaces and create workspace windows."
 commands.allow = [
   "workspace_open",
+  "workspace_set_target",
   "workspace_set_trust",
   "workspace_mark_dirty",
   "workspace_close",
@@ -49,6 +50,7 @@ identifier = "poc-workspace-commands"
 description = "Allows a workspace window to manage only its own workspace and operations."
 commands.allow = [
   "workspace_open",
+  "workspace_set_target",
   "workspace_set_trust",
   "workspace_mark_dirty",
   "workspace_close",

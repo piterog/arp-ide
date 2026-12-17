@@ -8,6 +8,14 @@
 
 # Changelog
 
+## Melhorias do piloto · 2026-12-17
+
+- Abertura com detecção local de PHP/Laravel e ajuste pelo rodapé.
+- Menus Arquivo, Editar, Exibir e Sobre, busca por caminho e atalho Ctrl+Shift+G para Git.
+- Terminal com shell da conta, nome da pasta, apelidos e encerramento por aba. O divisor usa a altura central disponível.
+- Harpia neon nas boas-vindas, em Sobre e no lançador Fedora.
+- Correções: atalhos voltam a funcionar com o foco no botão do menu fechado. A lista de branches não mostra mais a branch anterior como atual depois de uma recarga com falha. Ver [evidências](docs/evidence/003-melhorias-piloto.md).
+
 ## IDE diária no Fedora — 2026-12-15
 
 - Abas com estado próprio, salvamento ativo, proteção de fechamento e monitoramento agrupado.
