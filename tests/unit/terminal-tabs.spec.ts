@@ -5,7 +5,7 @@ import TerminalPanel from '../../src/modules/terminal/TerminalPanel.vue'
 describe('abas do terminal', () => {
   it('limita as abas e preserva as sessões ao alternar', async () => {
     const panel = mount(TerminalPanel, {
-      props: { workspaceId: 'workspace', trusted: true },
+      props: { workspaceId: 'workspace', trusted: true, visible: false },
       global: {
         stubs: {
           TerminalSession: {
@@ -41,7 +41,7 @@ describe('abas do terminal', () => {
   it('mantém a aba quando o encerramento da sessão falha', async () => {
     const close = vi.fn().mockResolvedValue(false)
     const panel = mount(TerminalPanel, {
-      props: { workspaceId: 'workspace', trusted: true },
+      props: { workspaceId: 'workspace', trusted: true, visible: false },
       global: {
         stubs: {
           TerminalSession: {
@@ -64,7 +64,7 @@ describe('controle de abas por ID (D2)', () => {
     const open = vi.fn()
     const close = vi.fn().mockResolvedValue(true)
     const panel = mount(TerminalPanel, {
-      props: { workspaceId: 'workspace', trusted: true },
+      props: { workspaceId: 'workspace', trusted: true, visible: false },
       global: {
         stubs: {
           TerminalSession: {
@@ -141,6 +141,39 @@ describe('controle de abas por ID (D2)', () => {
     await alias().setValue('🌿'.repeat(64))
     await alias().trigger('keydown', { key: 'Enter' })
     expect(tabs()[0]!.text()).toBe('🌿'.repeat(64))
+    panel.unmount()
+  })
+})
+
+describe('abertura automática', () => {
+  it('abre um terminal ao mostrar o painel confiável, sem reabrir ao fechar a última aba', async () => {
+    const open = vi.fn()
+    const panel = mount(TerminalPanel, {
+      props: { workspaceId: 'workspace', trusted: false, visible: true },
+      global: {
+        stubs: {
+          TerminalSession: {
+            template: '<div class="session" />',
+            methods: { open, close: () => Promise.resolve(true) },
+          },
+        },
+      },
+    })
+    const tabs = () => panel.findAll('[role="tab"]')
+    expect(tabs()).toHaveLength(0)
+    await panel.setProps({ trusted: true })
+    await vi.waitFor(() => expect(open).toHaveBeenCalledOnce())
+    expect(tabs()).toHaveLength(1)
+    const tab = panel.get('.terminal-tab')
+    expect(tab.find('[role="tab"]').exists()).toBe(true)
+    expect(tab.find('[data-testid="terminal-remove"]').exists()).toBe(true)
+    await panel.get('[data-testid="terminal-remove"]').trigger('click')
+    await vi.waitFor(() => expect(tabs()).toHaveLength(0))
+    expect(open).toHaveBeenCalledOnce()
+    await panel.setProps({ visible: false })
+    await panel.setProps({ visible: true })
+    await vi.waitFor(() => expect(open).toHaveBeenCalledTimes(2))
+    expect(tabs()).toHaveLength(1)
     panel.unmount()
   })
 })

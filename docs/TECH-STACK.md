@@ -9,7 +9,7 @@
 | PHP           | Phpactor via LSP                                                |
 | Terminal      | xterm.js + portable-pty                                         |
 | Git           | Git CLI do sistema                                              |
-| Busca         | Ripgrep                                                         |
+| Busca         | Crates `ignore` e `regex` do ripgrep, embutidas (ADR 024)       |
 | Monitoramento | notify (Rust)                                                   |
 | Configuração  | JSON, prompts Markdown, XDG                                     |
 | Credenciais   | Cofre do SO via `secret-service` no Linux (probe T026 validado) |

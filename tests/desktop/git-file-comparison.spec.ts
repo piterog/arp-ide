@@ -1,4 +1,4 @@
-import { chooseMenu } from './menu'
+import { answerTrust, chooseMenu, expectRememberedTrust, gitTab } from './menu'
 import { $, $$, browser } from '@wdio/globals'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
@@ -50,10 +50,7 @@ desktopTest(
     const indexPath = join(session.repo, '.git/index')
     const headBefore = await git('rev-parse', 'HEAD')
     await $('[data-testid="workspace-open"]').click()
-    await $('[data-testid="workspace-trust"]').waitForDisplayed({
-      timeout: 30000,
-    })
-    await $('[data-testid="workspace-trust"]').click()
+    await answerTrust(true)
     await $('[data-tool="git"]').click()
     await $('[data-testid="git-status"]').waitForEnabled({ timeout: 30000 })
     await $('[data-testid="git-status"]').click()
@@ -80,7 +77,8 @@ desktopTest(
     }
     assert.ok(stagedRow)
     assert.ok(unstagedRow)
-    await stagedRow.$('button=Comparar selecionado').click()
+    await gitTab('Alterações')
+    await stagedRow.$('button[title="Comparar selecionado"]').click()
     await browser.waitUntil(
       async () => {
         const panel = await $('[data-testid="git-file-comparison"]').getText()
@@ -95,7 +93,12 @@ desktopTest(
       false,
       await $('[data-testid="git-file-comparison"]').getText(),
     )
-    await $('[data-testid="git-comparison-editor"]').scrollIntoView()
+    // Native scroll: WebdriverIO's wheel action would scroll Monaco's own lines instead.
+    await browser.execute(() =>
+      document
+        .querySelector('[data-testid="git-comparison-editor"]')
+        ?.scrollIntoView({ block: 'nearest' }),
+    )
     const visualText = async (side = '') =>
       browser.execute(
         (selector) =>
@@ -119,7 +122,8 @@ desktopTest(
         timeoutMsg: 'Comparação staged não exibiu os dois lados esperados.',
       },
     )
-    await unstagedRow.$('button=Comparar não selecionado').click()
+    await gitTab('Alterações')
+    await unstagedRow.$('button[title="Comparar não selecionado"]').click()
     await browser.waitUntil(
       async () => {
         return (
@@ -136,7 +140,10 @@ desktopTest(
     const comparison = $('[data-testid="git-comparison-editor"]')
     const visibleBefore = await visualText()
     for (const side of ['original', 'modified']) {
-      await comparison.$(`.${side}-in-monaco-diff-editor .view-lines`).click()
+      // First line: the centre of .view-lines can sit below the panel and force a scroll.
+      await comparison
+        .$$(`.${side}-in-monaco-diff-editor .view-line`)[0]
+        .click()
       await browser.keys('X')
       assert.equal(await visualText(), visibleBefore)
     }
@@ -180,7 +187,8 @@ desktopTest(
     })()
     assert.ok(refreshedStagedRow)
     assert.ok(refreshedUnstagedRow)
-    await refreshedStagedRow.$('button=Comparar selecionado').click()
+    await gitTab('Alterações')
+    await refreshedStagedRow.$('button[title="Comparar selecionado"]').click()
     await browser.waitUntil(
       async () => (await visualText('original')).includes('baseline'),
       { timeout: 30000 },
@@ -189,7 +197,10 @@ desktopTest(
     await $('[data-testid="git-file-comparison"]').waitForExist({
       reverse: true,
     })
-    await refreshedUnstagedRow.$('button=Comparar não selecionado').click()
+    await gitTab('Alterações')
+    await refreshedUnstagedRow
+      .$('button[title="Comparar não selecionado"]')
+      .click()
     await browser.waitUntil(
       async () =>
         (await visualText('modified')).includes('ARP_UNSTAGED_VISUAL'),
@@ -333,10 +344,7 @@ desktopTest(
     await git('clean', '-fd')
     const mainBeforeMutations = (await git('rev-parse', 'HEAD')).trim()
     await $('[data-testid="workspace-open"]').click()
-    await $('[data-testid="workspace-trust"]').waitForDisplayed({
-      timeout: 30000,
-    })
-    await $('[data-testid="workspace-trust"]').click()
+    await expectRememberedTrust()
     await $('[data-tool="git"]').click()
     await $('[data-testid="git-status"]').waitForEnabled({ timeout: 30000 })
     await $('[data-testid="git-branches-open"]').click()
@@ -478,6 +486,8 @@ desktopTest(
       () => assert.fail('A fixture deve produzir um conflito de conteúdo.'),
       () => undefined,
     )
+    // The panel may still be reloading branches after the previous mutation.
+    await $('[data-testid="git-status"]').waitForEnabled({ timeout: 30000 })
     await $('[data-testid="git-status"]').click()
     await browser.waitUntil(
       async () =>

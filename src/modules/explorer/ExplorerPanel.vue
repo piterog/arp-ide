@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { isAppError } from '../../shared/contracts/poc'
+import { fileIcon } from './fileIcons'
 import type {
   Entry,
   EntryList,
@@ -522,6 +523,7 @@ onBeforeUnmount(() => {
               paddingInlineStart: `calc(0.5rem + min(${row.level - 1}, 16) * 0.75rem)`,
             }"
             class="explorer-entry"
+            :class="{ ignored: row.entry.ignored }"
             @focus="selected = row.entry.path"
             @click="activate(row.entry)"
             @keydown="onKey($event, row.entry)"
@@ -542,24 +544,23 @@ onBeforeUnmount(() => {
                 "
               />
             </svg>
-            <svg
+            <img
               class="explorer-icon"
-              :class="row.entry.kind"
-              aria-hidden="true"
-              viewBox="0 0 16 16"
-              fill="none"
-              stroke="currentColor"
-              stroke-linejoin="round"
+              :src="
+                fileIcon(
+                  row.entry.path,
+                  row.entry.kind,
+                  expanded.has(row.entry.path),
+                )
+              "
+              alt=""
+            />
+            <span class="explorer-name"
+              >{{ list ? name(row.entry.path) : row.entry.path
+              }}<span v-if="row.entry.ignored" class="explorer-hidden-text"
+                >, ignorado</span
+              ></span
             >
-              <path
-                v-if="row.entry.kind === 'directory'"
-                d="M1.5 4a1 1 0 0 1 1-1h3.7l1.5 1.7h5.8a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z"
-              />
-              <path v-else d="M4.5 1.5h4.8l3.2 3.2v9.8h-8zM9 1.5V5h3.5" />
-            </svg>
-            <span class="explorer-name">{{
-              list ? name(row.entry.path) : row.entry.path
-            }}</span>
             <span
               v-if="comparison === row.entry.path"
               class="explorer-mark"
@@ -702,11 +703,17 @@ onBeforeUnmount(() => {
   outline: 1px solid #69c9b7;
   outline-offset: -1px;
 }
-.explorer-icon.directory {
-  color: #75c6b6;
+.explorer-entry.ignored .explorer-icon,
+.explorer-entry.ignored .explorer-name {
+  opacity: 0.5;
 }
-.explorer-icon.file {
-  color: #8fa6b8;
+.explorer-hidden-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .explorer-chevron {
   width: 0.78rem;

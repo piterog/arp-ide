@@ -78,6 +78,21 @@ beforeEach(() => {
   invoke.mockReset()
   invoke.mockImplementation((command, args) => {
     if (command !== 'git_start') return Promise.resolve()
+    // The panel reads status and branches when it opens; `starts` keeps only the history calls.
+    if (
+      args.request.type === 'status' ||
+      args.request.type === 'localBranches'
+    ) {
+      const data =
+        args.request.type === 'status'
+          ? { type: 'status', entries: [] }
+          : { type: 'localBranches', session: 's', branches: [] }
+      args.onResult.onmessage({
+        operationId: 'panel',
+        reply: { type: 'response', data },
+      })
+      return Promise.resolve({ id: 'panel' })
+    }
     return new Promise((resolve) => {
       const id = `operation-${starts.length + 1}`
       const operation: Started = { ...args, id, finish: () => resolve({ id }) }
@@ -119,7 +134,9 @@ it('carrega sob demanda e mostra pais de merge e a fronteira rasa entre páginas
 
   await history
     .findAll('button')
-    .find((button) => button.text() === 'Próxima página')!
+    .find((button) =>
+      [button.text(), button.attributes('title')].includes('Próxima página'),
+    )!
     .trigger('click')
   expect(starts[1].request).toEqual({ type: 'history', cursor: 'cursor-1' })
   sendPage(starts[1], {
@@ -168,7 +185,9 @@ it('preserva a página atual se uma resposta seguinte apontar para outro HEAD', 
   const history = wrapper.get(panelSelector)
   await history
     .findAll('button')
-    .find((button) => button.text() === 'Próxima página')!
+    .find((button) =>
+      [button.text(), button.attributes('title')].includes('Próxima página'),
+    )!
     .trigger('click')
   sendPage(starts[1], {
     headOid: merged,
@@ -218,7 +237,11 @@ it('cancela o início tardio após fechar e descarta o cursor da resposta antiga
   const wrapper = mountGit()
   await wrapper.get(opener).trigger('click')
   const previous = starts[0]
-  await wrapper.get(opener).trigger('click')
+  await wrapper
+    .get(panelSelector)
+    .findAll('button')
+    .find((button) => button.text() === 'Fechar histórico')!
+    .trigger('click')
   expect(wrapper.find(panelSelector).exists()).toBe(false)
   previous.finish()
   await flushPromises()
@@ -268,7 +291,11 @@ it('descarta cursor no fechamento e mostra falha de encerramento no painel Git',
     nextCursor: 'first-cursor',
   })
   await flushPromises()
-  await wrapper.get(opener).trigger('click')
+  await wrapper
+    .get(panelSelector)
+    .findAll('button')
+    .find((button) => button.text() === 'Fechar histórico')!
+    .trigger('click')
   expect(starts[1].request).toEqual({
     type: 'historyDismiss',
     cursor: 'first-cursor',
@@ -293,13 +320,13 @@ it('vincula o cancelamento ao workspace original durante troca e revogação', a
   await wrapper.get(opener).trigger('click')
   await flushPromises()
   await wrapper.setProps({ workspaceId: 'new-workspace' })
-  expect(wrapper.find(panelSelector).exists()).toBe(false)
   expect(invoke).toHaveBeenCalledWith('operation_cancel', {
     workspaceId,
     operationId: starts[0].id,
   })
-  await wrapper.get(opener).trigger('click')
   await flushPromises()
+  // The graph reopens for the new workspace, with its own operation.
+  expect(starts[1].workspaceId).toBe('new-workspace')
   await wrapper.setProps({ trusted: false })
   expect(wrapper.find(panelSelector).exists()).toBe(false)
   expect(invoke).toHaveBeenCalledWith('operation_cancel', {

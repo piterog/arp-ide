@@ -2,6 +2,8 @@
 
 **Aprovada pelo proprietário em 15/12/2026 · D3**
 
+A confiança no projeto passou a ser lembrada pela [ADR 023](023-confianca-lembrada.md).
+
 ## Uso e decisão
 
 Ao reabrir manualmente a mesma pasta, restaurar abas, posição do cursor e dos painéis.

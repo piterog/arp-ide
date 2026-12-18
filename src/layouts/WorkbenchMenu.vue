@@ -29,7 +29,13 @@ const groups = computed((): { label: string; items: CommandId[] }[] => [
   },
   {
     label: 'Editar',
-    items: ['edit.copy', 'edit.cut', 'edit.paste', 'settings.open'],
+    items: [
+      'edit.copy',
+      'edit.cut',
+      'edit.paste',
+      'settings.open',
+      'settings.ai',
+    ],
   },
   {
     label: 'Exibir',

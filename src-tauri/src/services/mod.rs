@@ -1,5 +1,7 @@
 #[cfg(target_os = "linux")]
 pub mod ai_mock;
+#[cfg(target_os = "linux")]
+pub mod ai_tools;
 pub mod composer;
 pub mod credentials;
 #[cfg(target_os = "linux")]
@@ -16,6 +18,8 @@ pub mod session;
 #[cfg(target_os = "linux")]
 pub mod settings;
 pub mod terminal;
+#[cfg(target_os = "linux")]
+pub mod trust;
 
 #[cfg(target_os = "linux")]
 pub(crate) mod git_isolation;

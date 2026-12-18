@@ -34,6 +34,8 @@ use std::{
 use std::sync::Barrier;
 
 const TIMEOUT: Duration = Duration::from_secs(60);
+/// Network pull/push with the branch upstream (ADR 022).
+const UPSTREAM_TIMEOUT: Duration = Duration::from_secs(120);
 const POLL: Duration = Duration::from_millis(10);
 const HISTORY_SESSION_LIMIT: usize = 16;
 const HISTORY_CURSOR_TTL: Duration = Duration::from_secs(10 * 60);
@@ -139,6 +141,9 @@ pub enum GitRequest {
     },
     Pull {},
     Push {},
+    Head {},
+    PullUpstream {},
+    PushUpstream {},
 }
 
 #[derive(Debug, Serialize)]
@@ -227,6 +232,10 @@ pub enum GitResponse {
     Commit {
         oid: String,
         push_error: Option<GitError>,
+    },
+    Head {
+        branch: Option<String>,
+        upstream: Option<String>,
     },
 }
 
@@ -704,7 +713,12 @@ impl GitService {
         cancel: &AtomicBool,
         expected_generation: Option<u64>,
     ) -> Result<GitResponse, GitError> {
-        let deadline = Instant::now() + TIMEOUT;
+        let deadline = Instant::now()
+            + if is_upstream_sync(&request) {
+                UPSTREAM_TIMEOUT
+            } else {
+                TIMEOUT
+            };
         let workspace = workspaces
             .get(window, workspace_id)
             .map_err(|_| GitError::new(GitErrorCode::Unauthorized))?;
@@ -828,6 +842,7 @@ impl GitService {
         let mutation = !matches!(
             request,
             GitRequest::Status {}
+                | GitRequest::Head {}
                 | GitRequest::Diff { .. }
                 | GitRequest::StagedSnapshot {}
                 | GitRequest::FileComparison { .. }
@@ -2485,6 +2500,15 @@ impl GitService {
                 self.sync(context, false)?;
                 Ok(GitResponse::Completed)
             }
+            GitRequest::Head {} => head(context),
+            GitRequest::PullUpstream {} => {
+                sync_upstream(context, true)?;
+                Ok(GitResponse::Completed)
+            }
+            GitRequest::PushUpstream {} => {
+                sync_upstream(context, false)?;
+                Ok(GitResponse::Completed)
+            }
         }
     }
 
@@ -2555,6 +2579,173 @@ impl GitService {
         }
         Ok(())
     }
+}
+
+#[derive(Clone, Copy)]
+struct Network {
+    strict_ssh: bool,
+}
+
+fn is_upstream_sync(request: &GitRequest) -> bool {
+    matches!(
+        request,
+        GitRequest::PullUpstream {} | GitRequest::PushUpstream {}
+    )
+}
+
+fn remote_error(message: String) -> GitError {
+    let mut error = GitError::new(GitErrorCode::InvalidInput);
+    error.message = message;
+    error
+}
+
+/// Reads `format` for exactly `reference`; for-each-ref also matches longer refs below it.
+fn upstream_of(context: &Context<'_>, reference: &str, format: &str) -> Result<String, GitError> {
+    let output = utf8(context.run(&[
+        "for-each-ref",
+        "--count=1",
+        &format!("--format=%(refname)%00{format}"),
+        reference,
+    ])?)?;
+    Ok(output
+        .trim_end_matches('\n')
+        .strip_prefix(reference)
+        .and_then(|rest| rest.strip_prefix('\0'))
+        .unwrap_or_default()
+        .to_owned())
+}
+
+fn head(context: &Context<'_>) -> Result<GitResponse, GitError> {
+    let reference = utf8(context.run_allow_exit_code(&["symbolic-ref", "--quiet", "HEAD"], 1)?)?;
+    let reference = reference.trim();
+    let Some(branch) = reference.strip_prefix("refs/heads/") else {
+        return Ok(GitResponse::Head {
+            branch: None,
+            upstream: None,
+        });
+    };
+    let upstream = upstream_of(context, reference, "%(upstream:short)")?;
+    Ok(GitResponse::Head {
+        branch: Some(branch.to_owned()),
+        upstream: (!upstream.is_empty()).then_some(upstream),
+    })
+}
+
+/// Repository config may not choose commands, credentials or URLs for network sync (ADR 022).
+fn refused_remote_key(key: &str) -> bool {
+    key == "core.sshcommand"
+        || key == "core.askpass"
+        || key.starts_with("credential.")
+        || key.starts_with("http.")
+        || (key.starts_with("url.")
+            && (key.ends_with(".insteadof") || key.ends_with(".pushinsteadof")))
+        || (key.starts_with("remote.")
+            && (key.ends_with(".uploadpack") || key.ends_with(".receivepack")))
+}
+
+fn sync_upstream(context: &Context<'_>, pull: bool) -> Result<(), GitError> {
+    let config = context.run(&["config", "--local", "--includes", "--null", "--list"])?;
+    for item in config.split(|byte| *byte == 0) {
+        let key = item.split(|byte| *byte == b'\n').next().unwrap_or_default();
+        let key = String::from_utf8_lossy(key).to_ascii_lowercase();
+        if refused_remote_key(&key) {
+            return Err(remote_error(format!(
+                "A configuração deste repositório define {key}, que o ArP não aceita ao sincronizar. Remova a chave ou use o terminal."
+            )));
+        }
+    }
+    let reference = utf8(context.run_allow_exit_code(&["symbolic-ref", "--quiet", "HEAD"], 1)?)?;
+    let reference = reference.trim();
+    if !reference.starts_with("refs/heads/") {
+        return Err(remote_error(
+            "HEAD destacado. Troque para uma branch antes de sincronizar.".into(),
+        ));
+    }
+    let upstream = upstream_of(
+        context,
+        reference,
+        "%(upstream:remotename)%00%(upstream:remoteref)",
+    )?;
+    let (remote, remote_ref) = upstream.split_once('\0').unwrap_or_default();
+    if remote.is_empty() || remote_ref.is_empty() {
+        return Err(remote_error(
+            "A branch atual não tem upstream. Configure pelo terminal, por exemplo com git push -u origin <branch>.".into(),
+        ));
+    }
+    if remote.starts_with('-')
+        || remote.chars().any(char::is_control)
+        || !remote_ref.starts_with("refs/heads/")
+        || remote_ref.chars().any(char::is_control)
+    {
+        return Err(GitError::new(GitErrorCode::InvalidInput));
+    }
+    // A custom SSH command in the account config wins; otherwise never trust new host keys.
+    let custom_ssh = context.run_network(
+        &[
+            "config",
+            "--global",
+            "--includes",
+            "--get",
+            "core.sshCommand",
+        ],
+        Network { strict_ssh: false },
+        Some(1),
+    )?;
+    let network = Network {
+        strict_ssh: custom_ssh.iter().all(u8::is_ascii_whitespace),
+    };
+    let result = if pull {
+        context.run_network(
+            &[
+                "pull",
+                "--no-rebase",
+                "--no-edit",
+                "--no-recurse-submodules",
+                remote,
+                remote_ref,
+            ],
+            network,
+            None,
+        )
+    } else {
+        context.run_network(
+            &[
+                "push",
+                "--no-recurse-submodules",
+                remote,
+                &format!("HEAD:{remote_ref}"),
+            ],
+            network,
+            None,
+        )
+    };
+    result.map(|_| ()).map_err(explain_remote_failure)
+}
+
+fn explain_remote_failure(mut error: GitError) -> GitError {
+    if error.code != GitErrorCode::ToolFailed {
+        return error;
+    }
+    let lower = error.message.to_ascii_lowercase();
+    let hint = if lower.contains("host key verification failed") {
+        "Host SSH ainda não confirmado. Conecte uma vez pelo terminal para conferir a chave do servidor."
+    } else if lower.contains("permission denied")
+        || lower.contains("authentication failed")
+        || lower.contains("could not read username")
+        || lower.contains("could not read password")
+    {
+        "O remoto recusou a autenticação. Verifique o agente SSH ou o helper de credenciais do sistema."
+    } else if lower.contains("[rejected]") || lower.contains("non-fast-forward") {
+        "Push rejeitado: o remoto tem commits que você ainda não tem. Faça Pull antes; nada foi forçado."
+    } else if lower.contains("conflict") {
+        "O Pull terminou com conflitos. Resolva-os no painel Git."
+    } else if lower.contains("transport") && lower.contains("not allowed") {
+        "O remoto usa um transporte não permitido. O ArP aceita só SSH, HTTPS e arquivo local."
+    } else {
+        "A sincronização com o remoto falhou."
+    };
+    error.message = format!("{hint}\n{}", error.message);
+    error
 }
 
 struct Context<'a> {
@@ -3085,6 +3276,8 @@ fn git_request_mutates(request: &GitRequest) -> bool {
             | GitRequest::Commit { .. }
             | GitRequest::Pull {}
             | GitRequest::Push {}
+            | GitRequest::PullUpstream {}
+            | GitRequest::PushUpstream {}
             | GitRequest::ConfirmBranchMutation { .. }
             | GitRequest::ConfirmConflictResolution { .. }
             | GitRequest::RecoverConflict { .. }
@@ -4280,7 +4473,7 @@ fn comparison_disk(root: &File, path: &str) -> Result<GitComparisonSide, GitErro
 
 impl Context<'_> {
     fn run(&self, args: &[&str]) -> Result<Vec<u8>, GitError> {
-        self.run_configured(args, false, None, None, None)
+        self.run_configured(args, false, None, None, None, None)
     }
 
     fn run_allow_exit_code(
@@ -4288,15 +4481,15 @@ impl Context<'_> {
         args: &[&str],
         allowed_exit_code: i32,
     ) -> Result<Vec<u8>, GitError> {
-        self.run_configured(args, false, None, None, Some(allowed_exit_code))
+        self.run_configured(args, false, None, None, Some(allowed_exit_code), None)
     }
 
     fn run_with_hooks_disabled(&self, args: &[&str]) -> Result<Vec<u8>, GitError> {
-        self.run_configured(args, true, None, None, None)
+        self.run_configured(args, true, None, None, None, None)
     }
 
     fn run_with_input(&self, args: &[&str], input: &[u8]) -> Result<Vec<u8>, GitError> {
-        self.run_configured(args, false, Some(input), None, None)
+        self.run_configured(args, false, Some(input), None, None, None)
     }
 
     fn run_with_index_and_input(
@@ -4305,7 +4498,17 @@ impl Context<'_> {
         index_file: &Path,
         input: &[u8],
     ) -> Result<Vec<u8>, GitError> {
-        self.run_configured(args, false, Some(input), Some(index_file), None)
+        self.run_configured(args, false, Some(input), Some(index_file), None, None)
+    }
+
+    /// Runs a pull, push or global config read with the account's Git setup (ADR 022).
+    fn run_network(
+        &self,
+        args: &[&str],
+        network: Network,
+        allowed_exit_code: Option<i32>,
+    ) -> Result<Vec<u8>, GitError> {
+        self.run_configured(args, false, None, None, allowed_exit_code, Some(network))
     }
 
     fn run_configured(
@@ -4315,9 +4518,47 @@ impl Context<'_> {
         input: Option<&[u8]>,
         index_file: Option<&Path>,
         allowed_exit_code: Option<i32>,
+        network: Option<Network>,
     ) -> Result<Vec<u8>, GitError> {
         check_cancel(self.cancel, self.deadline)?;
         let mut command = Command::new("/usr/bin/git");
+        if let Some(network) = network {
+            command
+                .args([
+                    "--no-pager",
+                    "--git-dir=.git",
+                    "--work-tree=.",
+                    "-c",
+                    "core.editor=/bin/false",
+                    "-c",
+                    "commit.gpgSign=false",
+                    "-c",
+                    "merge.gpgSign=false",
+                    "-c",
+                    "submodule.recurse=false",
+                ])
+                .args(args)
+                .current_dir(format!("/proc/self/fd/{}", self.root.as_raw_fd()))
+                .env_clear()
+                // The account environment carries the SSH agent, askpass and helper paths.
+                .envs(
+                    std::env::vars_os()
+                        .filter(|(key, _)| !key.as_encoded_bytes().starts_with(b"GIT_")),
+                )
+                .env("LANG", "C.UTF-8")
+                .env("GIT_TERMINAL_PROMPT", "0")
+                .env("GIT_ALLOW_PROTOCOL", "ssh:https:file")
+                .env("GIT_LFS_SKIP_SMUDGE", "1")
+                .env("GIT_NO_REPLACE_OBJECTS", "1")
+                .stdin(Stdio::null())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped())
+                .process_group(0);
+            if network.strict_ssh {
+                command.env("GIT_SSH_COMMAND", "ssh -o StrictHostKeyChecking=yes");
+            }
+            return self.collect(command, None, allowed_exit_code);
+        }
         command.args([
             "--literal-pathspecs",
             "--no-pager",
@@ -4366,6 +4607,15 @@ impl Context<'_> {
         if let Some(index_file) = index_file {
             command.env("GIT_INDEX_FILE", index_file);
         }
+        self.collect(command, input, allowed_exit_code)
+    }
+
+    fn collect(
+        &self,
+        mut command: Command,
+        input: Option<&[u8]>,
+        allowed_exit_code: Option<i32>,
+    ) -> Result<Vec<u8>, GitError> {
         let mut child = command.spawn().map_err(|error| {
             GitError::new(if error.kind() == io::ErrorKind::NotFound {
                 GitErrorCode::ToolMissing

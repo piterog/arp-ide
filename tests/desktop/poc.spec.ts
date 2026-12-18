@@ -1,4 +1,4 @@
-import { chooseMenu, openPath } from './menu'
+import { answerTrust, chooseMenu, gitTab, openPath } from './menu'
 import { $, browser } from '@wdio/globals'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
@@ -12,7 +12,7 @@ const sessionPath = process.env.ARP_DESKTOP_SESSION
 const nativeTest = sessionPath ? it : it.skip
 
 nativeTest(
-  'exercita editor, terminal, Git, busca e IA mock em workspace descartável',
+  'exercita editor, terminal, Git, busca e prévia de IA em workspace descartável',
   async function () {
     this.timeout(300000)
     assert.ok(sessionPath)
@@ -53,6 +53,7 @@ nativeTest(
           'A pasta de demonstração precisa ser selecionada no diálogo nativo.',
       },
     )
+    await answerTrust(false)
     await openPath('src/demo.php')
     try {
       await browser.waitUntil(
@@ -203,8 +204,6 @@ nativeTest(
 
     await $('[data-testid="workspace-trust"]').click()
     await $('[data-tool="terminal"]').click()
-    await $('[data-testid="terminal-add"]').waitForEnabled()
-    await $('[data-testid="terminal-add"]').click()
     await $('.xterm').waitForDisplayed()
     await $('[data-testid="terminal-host"]').click()
     await browser.keys("printf 'terminal:%s\\n' ready")
@@ -244,7 +243,7 @@ nativeTest(
         'src/change.php',
       ),
     )
-    await $('button=Diff selecionado').click()
+    await $('button[aria-label="Diff selecionado"]').click()
     await $('[data-testid="git-diff"]').waitForDisplayed()
 
     await $('[data-tool="ai"]').click()
@@ -257,10 +256,13 @@ nativeTest(
       !context.includes('ARP_FAKE_ENV_VALUE_FOR_VALIDATION'),
       'fake env value must be excluded',
     )
-    await $('[data-testid="ai-generate"]').waitForEnabled()
-    await $('[data-testid="ai-generate"]').click()
-    await browser.waitUntil(async () =>
-      Boolean(await $('[data-testid="ai-title"]').getValue()),
+    // The test profile has no AI tool configured: sending stays off and says why.
+    const generate = $('[data-testid="ai-generate"]')
+    assert.equal(await generate.isEnabled(), false)
+    assert.ok(
+      String(await generate.getAttribute('title')).includes(
+        'Editar › Preferências de IA',
+      ),
     )
     await $('[data-testid="ai-title"]').setValue(
       'Rascunho revisado manualmente',
@@ -277,14 +279,15 @@ nativeTest(
         GIT_CONFIG_GLOBAL: '/dev/null',
       },
     })
-    await browser.waitUntil(
-      async () => !(await $('[data-testid="ai-generate"]').isEnabled()),
-    )
+    await $(
+      'section[aria-label="Sugestão de commit"] p[role="alert"]',
+    ).waitForDisplayed()
     assert.equal(
       await $('[data-testid="ai-title"]').getValue(),
       'Rascunho revisado manualmente',
     )
     await $('[data-tool="git"]').click()
+    await gitTab('Alterações')
     await $('[data-testid="git-review-open"]').click()
     await $('[data-testid="git-review-diff"]').waitForExist()
     await $('[data-testid="git-message"]').setValue('poc: valida fluxo local')

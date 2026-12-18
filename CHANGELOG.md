@@ -8,6 +8,20 @@
 
 # Changelog
 
+## Confiança lembrada, busca interna, Git à direita e árvore com ícones · 2026-12-18
+
+- Uma pasta já confiada reabre confiável, sem o modal. Renomear, mover ou recriar a pasta volta a perguntar, e revogar esquece. ADR 023.
+- Busca no projeto e Abrir arquivo não dependem mais do ripgrep instalado: as crates `ignore` e `regex` rodam dentro do ArP, com as mesmas regras de gitignore, ocultos, binários, links, limites e cancelamento. Regex inválida mostra o erro. ADR 024.
+- Git abre na lateral direita com barra de ícones e três colunas (branches, histórico ou comparação, alterações e commit); em painel estreito, abas. O status e o histórico carregam ao abrir.
+- Árvore de arquivos com ícones do Material Icon Theme (MIT) por tipo e arquivos ignorados esmaecidos. ADR 025. Ver [evidências](docs/evidence/005-confianca-busca-git-arvore.md).
+
+## IA para commit e Git no rodapé · 2026-12-18
+
+- Editar › Preferências de IA escolhe Claude Code, Codex ou nenhuma ferramenta e o modelo, com aviso de que modelos leves bastam. A sugestão de commit passa a usar a ferramenta já logada na conta, depois da prévia e do envio confirmado, sem shell, hooks nem plugins. Com modelo leve e diff de cerca de 800 tokens, as duas responderam em cerca de 5 s. "Usar no commit" leva a mensagem ao painel Git. ADR 021.
+- Ao abrir um projeto, um modal pergunta se você confia nele, explica o que a confiança libera e mantém o modo restrito em "Agora não" ou Escape. A harpia substitui o ícone genérico ao lado de ArP na barra superior.
+- Terminal abre já na pasta do projeto ao mostrar o painel, o × fica dentro da aba, sai o botão Encerrar terminal e o atalho passa a ser Ctrl+Shift+T.
+- Rodapé com a branch atual, Pull e Push pelo upstream da branch, com a autenticação da conta, sem force e com cancelamento. Troca de branch pelo terminal aparece no rodapé. ADR 022. Ver [evidências](docs/evidence/004-ia-e-git-rapido.md).
+
 ## Melhorias do piloto · 2026-12-17
 
 - Abertura com detecção local de PHP/Laravel e ajuste pelo rodapé.

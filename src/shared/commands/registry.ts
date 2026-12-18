@@ -24,6 +24,7 @@ const catalog = {
   'edit.cut': 'Recortar',
   'edit.paste': 'Colar',
   'settings.open': 'Preferências do editor…',
+  'settings.ai': 'Preferências de IA…',
   'git.toggle': 'Git',
   'terminal.toggle': 'Terminal',
   'git.openCommit': 'Revisar commit',
@@ -51,8 +52,9 @@ const shortcuts = {
   'php.definition': { key: 'b', ctrl: true, contexts: ['editor'] },
   'php.references': { key: 'f7', alt: true, contexts: ['editor'] },
   'terminal.toggle': {
-    key: 'f12',
-    alt: true,
+    key: 't',
+    ctrl: true,
+    shift: true,
     contexts: ['workbench', 'editor', 'terminal'],
   },
   'git.toggle': {

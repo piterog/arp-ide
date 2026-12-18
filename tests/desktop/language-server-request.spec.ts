@@ -1,5 +1,5 @@
 import { choosePendingTarget } from './analysis'
-import { chooseMenu, openPath } from './menu'
+import { answerTrust, chooseMenu, openPath } from './menu'
 import { $, browser } from '@wdio/globals'
 import assert from 'node:assert/strict'
 import { access, readFile } from 'node:fs/promises'
@@ -34,6 +34,7 @@ nativeTest(
       async () => await $('[data-testid="workspace-trust"]').isExisting(),
       { timeout: 180000 },
     )
+    await answerTrust(false)
     await choosePendingTarget()
     await openPath('src/demo.php')
     await browser.waitUntil(

@@ -1,5 +1,5 @@
 import { choosePendingTarget } from './analysis'
-import { openPath } from './menu'
+import { answerTrust, openPath } from './menu'
 import { $, browser } from '@wdio/globals'
 import assert from 'node:assert/strict'
 import { readFile, readlink } from 'node:fs/promises'
@@ -35,6 +35,7 @@ crashTest(
     await $('[data-testid="workspace-trust"]').waitForDisplayed({
       timeout: 30000,
     })
+    await answerTrust(false)
     await choosePendingTarget()
     await openPath('src/demo.php')
     await $('[data-testid="editor-buffer"]').waitForDisplayed({

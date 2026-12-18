@@ -1,5 +1,5 @@
 # Arquitetura
-Monólito modular: interface Vue/Monaco/xterm → IPC Tauri tipado e restrito → serviços Rust → arquivos, processos, LSP, Git, ripgrep, APIs. Sem HTTP local.
+Monólito modular: interface Vue/Monaco/xterm → IPC Tauri tipado e restrito → serviços Rust → arquivos, processos, LSP, Git, busca embutida, APIs. Sem HTTP local.
 
 Serviços: Workspace, FileSystem, Language, Git, Terminal, Search, Settings, Credentials, AI, CommandRegistry, KeybindingService, ModuleRegistry, Diagnostics. Cada módulo registra comandos, menus, painéis e configurações; ativação controla ciclo de vida e liberação de recursos. Plugins externos ficam para futuro.
 

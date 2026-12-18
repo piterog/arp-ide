@@ -43,7 +43,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .manage(OperationRegistry::new())
         .manage(LanguageService::default())
         .manage(arp_poc::services::ai_mock::AiMockService::default())
-        .manage(arp_poc::services::search::SearchService::detect())
+        .manage(arp_poc::services::search::SearchService::new())
         .manage(arp_poc::services::terminal::TerminalService::new())
         .setup(|app| {
             let recovery_dir = app.path().app_data_dir()?.join("git-conflict-recovery");
@@ -76,6 +76,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             ipc::ai_start,
             ipc::ai_discard,
             ipc::ai_watch,
+            ipc::ai_tools_status,
+            ipc::ai_settings_write,
             ipc::search_start,
             ipc::search_watch,
             ipc::search_output,

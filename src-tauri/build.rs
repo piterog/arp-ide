@@ -24,6 +24,8 @@ fn main() {
             "ai_start",
             "ai_discard",
             "ai_watch",
+            "ai_tools_status",
+            "ai_settings_write",
             "search_start",
             "search_watch",
             "search_output",

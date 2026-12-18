@@ -33,6 +33,25 @@ UI, comandos IPC, registro de cancelamentos por janela e teardown da aplicação
 na T040. A evidência de serviço está em [git.md](../poc/evidence/git.md); não constitui aceite
 gráfico/offline completo da US3.
 
+## Rodapé e remoto do projeto — 004 / ADR 022
+
+Em projeto confiável, o rodapé mostra a branch atual, Pull e Push. A branch vem de `Head`
+(`symbolic-ref` e `%(upstream:short)`); HEAD destacado e branch sem upstream aparecem com texto
+explicativo e ações desligadas. O rodapé acompanha `.git/HEAD` e `.git/index` pelo mesmo watch
+interno, então troca de branch pelo terminal aparece sem recarregar. Clicar na branch abre o
+painel de branches.
+
+`PullUpstream` e `PushUpstream` usam só o upstream da branch atual: `pull --no-rebase --no-edit`
+e `push <remoto> HEAD:<ref>`, sem force e sem submódulos. Diferente do remoto bare da PoC, usam
+o ambiente da conta sem variáveis `GIT_*`, a configuração global e de sistema e o agente SSH ou
+helper de credenciais do usuário. `GIT_TERMINAL_PROMPT=0`; protocolos `ssh`, `https` e `file`.
+Sem `core.sshCommand` global, o SSH roda com `StrictHostKeyChecking=yes`. A configuração local
+do repositório não pode definir `core.sshCommand`, `core.askPass`, `credential.*`,
+`url.*.insteadOf`, `url.*.pushInsteadOf`, `remote.*.uploadpack`, `remote.*.receivepack` nem
+`http.*`. O prazo é de 120 s, com cancelamento pelo rodapé. Falhas de host desconhecido,
+autenticação, push rejeitado, conflito e transporte recusado ganham orientação; diagnósticos
+são redigidos.
+
 ## Comparação por arquivo — ADRs 009 e 010
 
 O contrato aprovado usa `GitRequest::FileComparison { path, scope }`, sem ref ou comando escolhido
@@ -53,6 +72,18 @@ confiança capturada no IPC e retorna `STALE` se ela mudar, inclusive após revo
 confiança novamente. A cópia tem teto de 32 MiB e 4.096 componentes;
 índices v2/v3 e Linux x86-64 com Landlock ABI >=5 são exigidos. Aceite detalhado:
 [I01–I07](../tasks/001-terminal-diff-git.md).
+
+### Painel à direita — spec 005
+
+Ctrl+Shift+G abre o Git na lateral direita, com largura própria de até 80% da janela, mantendo
+240 px para o editor. Uma barra só de ícones, com nome acessível e dica em cada botão, reúne
+status, Pull, Push, branches, histórico, conflitos e diffs. Com 880 px ou mais o painel mostra três
+colunas, inspiradas no layout de clientes como o GitKraken, sem usar marca nem arte deles: branches à
+esquerda, histórico ou comparação no centro e alterações com o formulário de commit à direita.
+Abaixo disso, abas mostram uma coluna por vez: Alterações, a central com o nome do que exibe (Histórico, Revisão, Comparação…) e Branches. Revisar o commit leva à aba central; a mensagem fica em Alterações. O status é lido
+ao abrir um projeto confiável e o histórico fica aberto por padrão. Pull e Push da barra usam o
+mesmo fluxo do rodapé (ADR 022); o remoto bare local da demonstração fica numa seção recolhida.
+Pedidos vindos do rodapé ou da IA durante uma leitura em andamento são atendidos ao fim dela.
 
 ### Painel de alterações — G03
 

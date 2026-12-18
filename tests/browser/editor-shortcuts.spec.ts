@@ -30,6 +30,7 @@ it('desfaz, refaz e envia save pelo teclado no Monaco/WebKit com arquivos simula
     )
   })
   await $('[data-testid="workspace-open"]').click()
+  await $('[data-testid="trust-later"]').click()
   await $('[data-testid="workspace-trust"]').waitForDisplayed()
   await $('[role="menubar"]').waitForDisplayed()
   assert.equal(await $('#relative-file-path').isExisting(), false)
@@ -141,6 +142,7 @@ it('abre por menu e teclado, edita a seleção e preserva o buffer quando a cóp
   assert.equal(await $('#relative-file-path').isExisting(), false)
   await $('[data-testid="workspace-open"]').waitForEnabled()
   await $('[data-testid="workspace-open"]').click()
+  await $('[data-testid="trust-later"]').click()
   await $('[data-testid="workspace-trust"]').waitForDisplayed()
   const buffer = await openFileWithKeyboard()
   await browser.execute(() => {
@@ -242,6 +244,7 @@ it('protege leitura, mostra Sobre e alterna Git e terminal sem operações', asy
 
   await $('[data-testid="workspace-open"]').waitForEnabled()
   await $('[data-testid="workspace-open"]').click()
+  await $('[data-testid="trust-later"]').click()
   await $('[data-testid="workspace-trust"]').waitForDisplayed()
   const buffer = await openFileWithKeyboard()
   await selectEditorText()
@@ -263,10 +266,10 @@ it('protege leitura, mostra Sobre e alterna Git e terminal sem operações', asy
   await git.waitForDisplayed()
   await browser.keys(['\uE009', '\uE008', 'g', '\uE000'])
   await git.waitForDisplayed({ reverse: true })
-  await browser.keys(['\uE00A', '\uE03C', '\uE000'])
+  await browser.keys(['\uE009', '\uE008', 't', '\uE000'])
   const terminal = $('[data-panel="terminal"]')
   await terminal.waitForDisplayed()
-  await browser.keys(['\uE00A', '\uE03C', '\uE000'])
+  await browser.keys(['\uE009', '\uE008', 't', '\uE000'])
   await terminal.waitForDisplayed({ reverse: true })
   const commands = await browser.execute(
     () =>

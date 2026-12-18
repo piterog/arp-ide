@@ -4,7 +4,7 @@ use std::{
     fs::{self, File, OpenOptions},
     io::Write,
     path::PathBuf,
-    process::{Command, Output, Stdio},
+    process::{Command, Stdio},
     thread,
     time::Duration,
 };
@@ -45,28 +45,6 @@ impl DemoSearch {
         assert!(output.status.success());
         Self(root)
     }
-
-    fn rg<const N: usize>(&self, args: [&str; N]) -> Output {
-        Command::new("rg")
-            .args(args)
-            .arg(self.0.as_os_str())
-            .env("RIPGREP_CONFIG_PATH", "/dev/null")
-            .output()
-            .expect("run ripgrep with explicit argv")
-    }
-
-    fn matches<const N: usize>(&self, args: [&str; N]) -> Vec<String> {
-        let output = self.rg(args);
-        assert!(
-            output.status.success(),
-            "ripgrep failed: {}",
-            String::from_utf8_lossy(&output.stderr)
-        );
-        String::from_utf8_lossy(&output.stdout)
-            .lines()
-            .map(str::to_owned)
-            .collect()
-    }
 }
 
 impl Drop for DemoSearch {
@@ -78,44 +56,7 @@ impl Drop for DemoSearch {
 }
 
 #[test]
-fn regex_search_respects_gitignore_and_explicit_glob_exclusions() {
-    let demo = DemoSearch::new();
-    let results = demo.matches([
-        "--files-with-matches",
-        "--regexp",
-        "publish(ed|ing)",
-        "--glob",
-        "*.php",
-        "--glob",
-        "!**/generated.php",
-    ]);
-
-    assert_eq!(results.len(), 1, "unexpected search matches: {results:?}");
-    assert!(results[0].ends_with("src/post.php"));
-    assert!(results.iter().all(|path| !path.contains("vendor")));
-    assert!(results.iter().all(|path| !path.ends_with("generated.php")));
-}
-
-#[test]
-fn a_second_search_observes_external_file_changes_without_reusing_old_results() {
-    let demo = DemoSearch::new();
-    let before = demo.matches(["--files-with-matches", "published"]);
-    assert_eq!(before.len(), 1);
-    assert!(before[0].ends_with("src/post.php"));
-
-    fs::write(demo.0.join("src/post.php"), "<?php $post->archived();\n").unwrap();
-    let after = demo.rg(["--files-with-matches", "published"]);
-    assert_eq!(
-        after.status.code(),
-        Some(1),
-        "no matches is not a search error"
-    );
-    assert!(after.stdout.is_empty());
-    assert_eq!(demo.matches(["--files-with-matches", "archived"]).len(), 1);
-}
-
-#[test]
-fn cancelling_a_running_search_reaps_its_child_group() {
+fn cancelling_a_running_process_reaps_its_child_group() {
     let demo = DemoSearch::new();
     let workspaces = WorkspaceRegistry::new().unwrap();
     let workspace = workspaces
@@ -133,11 +74,10 @@ fn cancelling_a_running_search_reaps_its_child_group() {
     mkfifoat(&root, "stream.pipe", Mode::RWXU).expect("create controlled FIFO input");
 
     let operations = OperationRegistry::new();
-    let mut command = Command::new("rg");
+    let mut command = Command::new("/usr/bin/cat");
     command
-        .args(["--text", "--json", "needle", "stream.pipe"])
+        .arg("stream.pipe")
         .current_dir(&demo.0)
-        .env("RIPGREP_CONFIG_PATH", "/dev/null")
         .stdout(Stdio::null())
         .stderr(Stdio::null());
     let operation = operations
@@ -179,11 +119,7 @@ use arp_poc::services::search::{EndStatus, SearchQuery, SearchService, StreamPay
 use std::time::Instant;
 
 fn service() -> SearchService {
-    let executable = std::env::split_paths(&std::env::var_os("PATH").unwrap())
-        .map(|path| path.join("rg"))
-        .find(|path| path.is_file())
-        .expect("configured rg");
-    SearchService::new(executable).unwrap()
+    SearchService::new()
 }
 fn open_demo(demo: &DemoSearch) -> (WorkspaceRegistry, arp_poc::core::workspace::Workspace) {
     let workspaces = WorkspaceRegistry::new().unwrap();
@@ -397,7 +333,7 @@ fn invalid_regex_and_match_limit_fail_explicitly() {
         events.last(),
         Some(StreamPayload::Finished {
             status: EndStatus::Failed,
-            error: Some(SearchError::ToolFailed),
+            error: Some(SearchError::InvalidInput),
             diagnostic: Some(_),
             ..
         })
@@ -636,6 +572,14 @@ fn fixed_index_watch_requires_trust_and_detects_staging_changes() {
         thread::sleep(Duration::from_millis(10));
     }
     assert!(changed);
+    git(&["symbolic-ref", "HEAD", "refs/heads/other"]);
+    let deadline = Instant::now() + Duration::from_secs(3);
+    let mut moved = false;
+    while Instant::now() < deadline && !moved {
+        moved = service.read_output("main", workspace.id(), id).unwrap().iter().any(|event| matches!(&event.payload, StreamPayload::ExternalChange { path } if path == ".git/HEAD"));
+        thread::sleep(Duration::from_millis(10));
+    }
+    assert!(moved);
     service.close("main", workspace.id(), id).unwrap();
 }
 
@@ -713,43 +657,86 @@ fn file_name_search_reports_the_result_limit() {
 }
 
 #[test]
-fn file_name_search_can_cancel_a_running_discovery() {
-    use arp_poc::services::search::SearchError;
-    use std::os::unix::fs::PermissionsExt;
+fn service_skips_hidden_binary_non_utf8_and_every_ignore_source() {
     let demo = DemoSearch::new();
-    let executable = demo.0.join("slow-discovery");
-    fs::write(
-        &executable,
-        "#!/bin/sh\n: > discovery-started\nexec /usr/bin/sleep 30\n",
-    )
-    .unwrap();
-    fs::set_permissions(&executable, fs::Permissions::from_mode(0o700)).unwrap();
-    let (workspaces, workspace) = open_demo(&demo);
-    let service = SearchService::new(executable).unwrap();
-    let id = service
-        .find_files(&workspaces, "main", workspace.id(), "post".into())
-        .unwrap();
-    let deadline = Instant::now() + Duration::from_secs(3);
-    let ready = demo.0.join("discovery-started");
-    while !ready.exists() && Instant::now() < deadline {
-        thread::sleep(Duration::from_millis(10));
+    let files: [(&str, &[u8]); 8] = [
+        ("src/found.php", b"needle a.b\n"),
+        ("src/axb.php", b"needle axb\n"),
+        ("src/.hidden.php", b"needle\n"),
+        (".config/hidden.php", b"needle\n"),
+        ("src/binary.php", b"needle\0\n"),
+        ("src/latin.php", b"needle \xe9\n"),
+        ("src/skipped.php", b"needle\n"),
+        ("src/excluded.php", b"needle\n"),
+    ];
+    for (path, bytes) in files {
+        fs::create_dir_all(demo.0.join(path).parent().unwrap()).unwrap();
+        fs::write(demo.0.join(path), bytes).unwrap();
     }
-    assert!(ready.exists(), "discovery did not start");
-    assert_eq!(
-        service.cancel("other", workspace.id(), id),
-        Err(SearchError::Unauthorized)
-    );
-    service.cancel("main", workspace.id(), id).unwrap();
-    assert!(matches!(
-        collect(&service, workspace.id(), id).as_slice(),
-        [StreamPayload::Finished {
-            status: EndStatus::Cancelled,
-            ..
-        }]
-    ));
-    service.close_workspace("main", workspace.id()).unwrap();
-    assert_eq!(
-        service.read_output("main", workspace.id(), id).unwrap_err(),
-        SearchError::Unauthorized
-    );
+    fs::write(demo.0.join(".ignore"), "skipped.php\n").unwrap();
+    fs::create_dir_all(demo.0.join(".git/info")).unwrap();
+    fs::write(demo.0.join(".git/info/exclude"), "excluded.php\n").unwrap();
+    let (workspaces, workspace) = open_demo(&demo);
+    let service = service();
+    let mut literal = query("needle a.b");
+    literal.regex = false;
+    for (search, expected) in [
+        (query("needle"), vec!["src/axb.php", "src/found.php"]),
+        (literal, vec!["src/found.php"]),
+    ] {
+        let id = service
+            .start(&workspaces, "main", workspace.id(), search)
+            .unwrap();
+        let mut paths: Vec<_> = collect(&service, workspace.id(), id)
+            .into_iter()
+            .filter_map(|event| match event {
+                StreamPayload::Match { result } => Some(result.path),
+                _ => None,
+            })
+            .collect();
+        paths.sort();
+        assert_eq!(paths, expected);
+        service.close("main", workspace.id(), id).unwrap();
+    }
+}
+
+/// Timing for the evidence: `ARP_SEARCH_BENCH=/some/project cargo test --test search -- --ignored --nocapture`.
+#[test]
+#[ignore = "measures a real folder named by ARP_SEARCH_BENCH"]
+fn measure_search_on_a_real_project() {
+    let root = PathBuf::from(std::env::var("ARP_SEARCH_BENCH").expect("ARP_SEARCH_BENCH"));
+    let workspaces = WorkspaceRegistry::new().unwrap();
+    let target = WorkspaceTarget {
+        php_target: "8.2".into(),
+        laravel_major: None,
+    };
+    let workspace = workspaces.open("main", root, target).unwrap();
+    let service = service();
+    for (label, pattern) in [("literal", "function"), ("regex", r"fn \w+\(")]
+        .into_iter()
+        .cycle()
+        .take(4)
+    {
+        let search = SearchQuery {
+            pattern: pattern.into(),
+            regex: label == "regex",
+            extensions: Vec::new(),
+            excludes: Vec::new(),
+        };
+        let started = Instant::now();
+        let id = service
+            .start(&workspaces, "main", workspace.id(), search)
+            .unwrap();
+        let events = collect(&service, workspace.id(), id);
+        let matches = events
+            .iter()
+            .filter(|event| matches!(event, StreamPayload::Match { .. }))
+            .count();
+        println!(
+            "{label} {pattern:?}: {matches} resultados em {} ms; fim: {:?}",
+            started.elapsed().as_millis(),
+            events.last()
+        );
+        service.close("main", workspace.id(), id).unwrap();
+    }
 }

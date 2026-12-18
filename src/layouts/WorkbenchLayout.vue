@@ -57,10 +57,21 @@ const handles = {
     axis: 'x',
     direction: -1,
   },
+  git: {
+    label: 'Largura do Git',
+    min: 320,
+    max: 16384,
+    initial: 960,
+    axis: 'x',
+    direction: -1,
+  },
 } as const
 
 type Handle = keyof typeof handles
-type WorkbenchDimensions = Record<Handle, number>
+// shortcut: the Git width is not part of the saved session (ADR 016 record); add it there if asked.
+type WorkbenchDimensions = Record<Exclude<Handle, 'git'>, number>
+// Side tools open on the right; the others share the bottom dock.
+const sideTools: ReadonlySet<ToolPanel> = new Set<ToolPanel>(['ai', 'git'])
 type ResizePointerEvent = InstanceType<typeof globalThis.PointerEvent>
 
 const id = useId()
@@ -68,10 +79,11 @@ const workspace = ref<HTMLElement>()
 const project = ref<HTMLElement>()
 const projectOpen = ref(true)
 const openedTools = ref(new Set<ToolPanel>())
-const defaultDimensions: WorkbenchDimensions = {
+const defaultDimensions: Record<Handle, number> = {
   project: handles.project.initial,
   bottom: handles.bottom.initial,
   right: handles.right.initial,
+  git: handles.git.initial,
 }
 const dimensions = ref({ ...defaultDimensions })
 let drag: {
@@ -83,6 +95,7 @@ let drag: {
 
 const centralHeight = ref(0)
 const viewportHeight = ref(globalThis.innerHeight)
+const viewportWidth = ref(globalThis.innerWidth)
 watch(
   workspace,
   (element, _, onCleanup) => {
@@ -90,6 +103,7 @@ watch(
     const measure = () => {
       centralHeight.value = element.getBoundingClientRect().height
       viewportHeight.value = globalThis.innerHeight
+      viewportWidth.value = globalThis.innerWidth
     }
     measure()
     if (!globalThis.ResizeObserver) return
@@ -106,15 +120,22 @@ const bottomMax = computed(() => {
   return Math.min(500, Math.floor(viewportHeight.value * 0.55))
 })
 const bottomMin = computed(() => Math.min(120, bottomMax.value))
+const gitMax = computed(() =>
+  Math.max(handles.git.min, Math.floor(viewportWidth.value * 0.8)),
+)
+function maxOf(handle: Handle) {
+  if (handle === 'bottom') return bottomMax.value
+  return handle === 'git' ? gitMax.value : handles[handle].max
+}
 function visible(handle: Handle) {
-  return handle === 'bottom'
-    ? Math.min(bottomMax.value, dimensions.value.bottom)
+  return handle === 'bottom' || handle === 'git'
+    ? Math.min(maxOf(handle), dimensions.value[handle])
     : dimensions.value[handle]
 }
 const layoutStyle = computed(() => ({
   '--arp-explorer-width': `${dimensions.value.project}px`,
   '--arp-dock-height': `${visible('bottom')}px`,
-  '--arp-assistant-width': `${dimensions.value.right}px`,
+  '--arp-assistant-width': `${props.panel === 'git' ? visible('git') : dimensions.value.right}px`,
 }))
 
 watch(
@@ -156,7 +177,8 @@ function focusPanel(panel: ToolPanel) {
 }
 
 function getLayout(): WorkbenchDimensions {
-  return { ...dimensions.value }
+  const { project, bottom, right } = dimensions.value
+  return { project, bottom, right }
 }
 
 function restoreLayout(layout: WorkbenchDimensions) {
@@ -210,12 +232,12 @@ function setSize(handle: Handle, value: number) {
   dimensions.value[handle] = Number.isFinite(value)
     ? handle === 'bottom'
       ? Math.max(120, Math.min(bottomMax.value, value))
-      : Math.min(max, Math.max(min, value))
+      : Math.min(handle === 'git' ? gitMax.value : max, Math.max(min, value))
     : initial
 }
 
 function resizeByKey(handle: Handle, event: KeyboardEvent) {
-  const { axis, direction, min, max } = handles[handle]
+  const { axis, direction, min } = handles[handle]
   const negative = axis === 'x' ? 'ArrowLeft' : 'ArrowUp'
   const positive = axis === 'x' ? 'ArrowRight' : 'ArrowDown'
   if (event.key === negative || event.key === positive) {
@@ -225,10 +247,7 @@ function resizeByKey(handle: Handle, event: KeyboardEvent) {
       visible(handle) + step * direction * (event.key === negative ? -1 : 1),
     )
   } else if (event.key === 'Home' || event.key === 'End') {
-    setSize(
-      handle,
-      event.key === 'Home' ? min : handle === 'bottom' ? bottomMax.value : max,
-    )
+    setSize(handle, event.key === 'Home' ? min : maxOf(handle))
   } else {
     return
   }
@@ -240,18 +259,7 @@ function resizeByKey(handle: Handle, event: KeyboardEvent) {
   <div class="workbench">
     <header class="workbench-toolbar">
       <div class="workbench-brand" title="Artisan PHP">
-        <span class="brand-icon" aria-hidden="true">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.7"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="m8 7-5 5 5 5m8-10 5 5-5 5m-2-12-4 14" />
-          </svg>
-        </span>
+        <img class="brand-icon" src="../assets/arpia.svg" alt="" />
         <span>ArP</span>
       </div>
       <div class="toolbar-content"><slot name="toolbar" /></div>
@@ -263,8 +271,9 @@ function resizeByKey(handle: Handle, event: KeyboardEvent) {
       class="workbench-body"
       :class="{
         'has-project': projectOpen,
-        'has-bottom': panel && panel !== 'ai',
-        'has-assistant': panel === 'ai',
+        'has-bottom': panel && !sideTools.has(panel),
+        'has-assistant': panel && sideTools.has(panel),
+        'has-git': panel === 'git',
       }"
       :style="layoutStyle"
     >
@@ -323,7 +332,7 @@ function resizeByKey(handle: Handle, event: KeyboardEvent) {
         :id="`${id}-${tool.id}`"
         :key="tool.id"
         class="tool-pane"
-        :class="{ 'assistant-pane': tool.id === 'ai' }"
+        :class="{ 'assistant-pane': sideTools.has(tool.id) }"
         :data-panel="tool.id"
         :data-command-context="tool.id === 'terminal' ? 'terminal' : undefined"
         :aria-labelledby="`${id}-${tool.id}-title`"
@@ -355,7 +364,9 @@ function resizeByKey(handle: Handle, event: KeyboardEvent) {
             ? projectOpen
             : name === 'right'
               ? panel === 'ai'
-              : panel
+              : name === 'git'
+                ? panel === 'git'
+                : panel && !sideTools.has(panel)
         "
         :key="name"
         class="splitter"
@@ -365,7 +376,7 @@ function resizeByKey(handle: Handle, event: KeyboardEvent) {
         :aria-label="handle.label"
         :aria-orientation="handle.axis === 'x' ? 'vertical' : 'horizontal'"
         :aria-valuemin="name === 'bottom' ? bottomMin : handle.min"
-        :aria-valuemax="name === 'bottom' ? bottomMax : handle.max"
+        :aria-valuemax="maxOf(name)"
         :aria-valuenow="visible(name)"
         @pointerdown="startResize(name, $event)"
         @pointermove="moveResize"
@@ -431,19 +442,8 @@ function resizeByKey(handle: Handle, event: KeyboardEvent) {
 }
 
 .brand-icon {
-  display: grid;
   width: 28px;
   height: 28px;
-  place-items: center;
-  border: 1px solid #385950;
-  border-radius: 7px;
-  color: var(--arp-accent);
-  background: #253b37;
-}
-
-.brand-icon svg {
-  width: 17px;
-  height: 17px;
 }
 
 .toolbar-content {
@@ -480,6 +480,18 @@ function resizeByKey(handle: Handle, event: KeyboardEvent) {
 .has-assistant {
   --right-track: min(var(--arp-assistant-width), 40vw);
   --right-divider: var(--arp-splitter-size);
+}
+
+/* Up to 80% of the window, leaving the editor at least 240px. */
+.has-git {
+  --right-track: max(
+    0px,
+    min(
+      var(--arp-assistant-width),
+      80vw,
+      calc(100vw - var(--arp-rail-width) - var(--explorer-track) - 250px)
+    )
+  );
 }
 
 .activity-bar {
@@ -625,14 +637,16 @@ function resizeByKey(handle: Handle, event: KeyboardEvent) {
 }
 
 .splitter-project,
-.splitter-right {
+.splitter-right,
+.splitter-git {
   grid-row: 1 / -1;
   grid-column: 3;
   background: linear-gradient(90deg, var(--arp-line) 1px, transparent 1px);
   cursor: col-resize;
 }
 
-.splitter-right {
+.splitter-right,
+.splitter-git {
   grid-column: 5;
   background: linear-gradient(270deg, var(--arp-line) 1px, transparent 1px);
 }
@@ -686,7 +700,8 @@ function resizeByKey(handle: Handle, event: KeyboardEvent) {
     display: block;
   }
 
-  .splitter-right {
+  .splitter-right,
+  .splitter-git {
     display: none;
   }
 }

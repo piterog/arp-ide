@@ -25,3 +25,5 @@ rustix = { version = "=1.1.6", features = ["fs", "process", "pty", "termios"] }
 rustix-linux-procfs = "=0.1.1"
 secret-service = { version = "=6.0.0", features = ["crypto-rust"] }
 notify = { version = "=8.2.0", default-features = false }
+ignore = "=0.4.35"
+regex = "=1.13.2"

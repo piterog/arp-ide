@@ -14,7 +14,7 @@ use crate::services::{
     filesystem::{FileReadResult, FileRevision, LineEnding, read_file, save_file},
     language::LanguageService,
     recovery::{self, RecoverySnapshot},
-    session, settings,
+    session, settings, trust,
 };
 
 /// Commands intentionally exposed by the PoC capability. There is no generic shell,
@@ -43,6 +43,8 @@ pub const ALLOWED_COMMANDS: &[&str] = &[
     "ai_start",
     "ai_discard",
     "ai_watch",
+    "ai_tools_status",
+    "ai_settings_write",
     "search_start",
     "search_watch",
     "search_output",
@@ -80,7 +82,14 @@ pub async fn workspace_open(
         if owner != "main" {
             return Err(crate::core::workspace::WorkspaceError::Unauthorized.into());
         }
-        return workspaces.current(&owner).map_err(AppError::from);
+        let Some(current) = workspaces.current(&owner).map_err(AppError::from)? else {
+            return Ok(None);
+        };
+        return tauri::async_runtime::spawn_blocking(move || {
+            restore_trust(&app, &owner, current).map(Some)
+        })
+        .await
+        .map_err(|_| AppError::internal())?;
     }
     if workspaces
         .current(&owner)
@@ -105,13 +114,35 @@ pub async fn workspace_open(
             registry.close(&owner, opened.id())?;
             return Err(crate::core::workspace::WorkspaceError::Unauthorized.into());
         }
-        registry
-            .get(&owner, opened.id())
-            .map(Some)
-            .map_err(AppError::from)
+        let opened = registry.get(&owner, opened.id())?;
+        restore_trust(&app, &owner, opened).map(Some)
     })
     .await
     .map_err(|_| AppError::internal())?
+}
+
+fn workbench_dir(app: &AppHandle) -> Result<PathBuf, AppError> {
+    Ok(app
+        .path()
+        .app_data_dir()
+        .map_err(|_| AppError::internal())?
+        .join("workbench"))
+}
+
+/// ADR 023: a folder trusted before opens trusted. An unreadable record leaves it restricted.
+fn restore_trust(app: &AppHandle, owner: &str, opened: Workspace) -> Result<Workspace, AppError> {
+    if opened.trust() == WorkspaceTrust::Trusted {
+        return Ok(opened);
+    }
+    let registry = app.state::<WorkspaceRegistry>();
+    match trust::remembered(&workbench_dir(app)?, &registry, owner, opened.id()) {
+        Ok(true) => Ok(registry.set_trust(owner, opened.id(), WorkspaceTrust::Trusted)?),
+        Ok(false) => Ok(opened),
+        Err(error) => {
+            eprintln!("remembered trust ignored: {:?}", error.code);
+            Ok(opened)
+        }
+    }
 }
 
 #[tauri::command]
@@ -214,11 +245,7 @@ async fn private_state<T: Send + 'static>(
 ) -> Result<T, AppError> {
     let owner = window.label().to_owned();
     tauri::async_runtime::spawn_blocking(move || {
-        let dir = app
-            .path()
-            .app_data_dir()
-            .map_err(|_| AppError::internal())?
-            .join("workbench");
+        let dir = workbench_dir(&app)?;
         action(
             &dir,
             &app.state::<WorkspaceRegistry>(),
@@ -346,10 +373,16 @@ pub async fn workspace_set_trust(
 ) -> Result<Workspace, AppError> {
     let owner = window.label().to_owned();
     tauri::async_runtime::spawn_blocking(move || {
+        // Persist first, so a failed write or removal leaves the session as it was.
+        let registry = app.state::<WorkspaceRegistry>();
+        let dir = workbench_dir(&app)?;
         if trust == WorkspaceTrust::Untrusted {
+            trust::forget(&dir, &registry, &owner, id)?;
             stop_workspace_services(&app, &owner, id)?;
+        } else {
+            trust::remember(&dir, &registry, &owner, id)?;
         }
-        app.state::<WorkspaceRegistry>()
+        registry
             .set_trust(&owner, id, trust)
             .map_err(AppError::from)
     })
@@ -821,8 +854,19 @@ pub fn git_start(
     let delivery_app = app.clone();
     let delivery_owner = owner.clone();
     let trust_generation = workspace.trust_generation();
+    // Network sync may wait on the remote for up to 120 s (ADR 022).
+    let kind = if matches!(
+        request,
+        crate::services::git::GitRequest::PullUpstream {}
+            | crate::services::git::GitRequest::PushUpstream {}
+    ) {
+        crate::core::operation::OperationKind::Startup
+    } else {
+        crate::core::operation::OperationKind::Point
+    };
     operations
-        .spawn_task(
+        .spawn_task_for(
+            kind,
             &workspaces,
             &owner.clone(),
             workspace_id,
@@ -1078,6 +1122,9 @@ pub enum AiRequest {
     Preview {},
     Generate {
         context_id: crate::services::ai_mock::ContextId,
+        /// The provider and model the user saw before sending; they must match the saved choice.
+        provider: crate::services::ai_tools::AiProvider,
+        model: String,
     },
 }
 #[derive(serde::Serialize)]
@@ -1113,15 +1160,25 @@ pub fn ai_start(
     }
     let operations = app.state::<OperationRegistry>();
     let worker_app = app.clone();
+    // Tool calls may take up to 120 s (ADR 021).
+    let kind = if matches!(request, AiRequest::Generate { .. }) {
+        crate::core::operation::OperationKind::Startup
+    } else {
+        crate::core::operation::OperationKind::Point
+    };
     operations
-        .spawn_task(
+        .spawn_task_for(
+            kind,
             &workspaces,
             &owner.clone(),
             workspace_id,
             move |cancel| {
                 use crate::{
-                    core::operation::OperationState,
-                    services::ai_mock::{AiError, AiMockService},
+                    core::{error::ErrorCode, operation::OperationState},
+                    services::{
+                        ai_mock::AiMockService,
+                        ai_tools::{self, AiTool},
+                    },
                 };
                 let ai = worker_app.state::<AiMockService>();
                 let git = worker_app.state::<crate::services::git::GitService>();
@@ -1129,14 +1186,34 @@ pub fn ai_start(
                 let result = match request {
                     AiRequest::Preview {} => ai
                         .preview(&git, &registry, &owner, workspace_id, cancel)
-                        .map(AiReply::Preview),
-                    AiRequest::Generate { context_id } => ai
-                        .generate(&git, &registry, &owner, workspace_id, context_id, cancel)
-                        .map(AiReply::Suggestion),
+                        .map(AiReply::Preview)
+                        .map_err(AppError::from),
+                    AiRequest::Generate {
+                        context_id,
+                        provider,
+                        model,
+                    } => (|| {
+                        let dir = worker_app
+                            .path()
+                            .app_data_dir()
+                            .map_err(|_| AppError::internal())?
+                            .join("workbench");
+                        let settings = ai_tools::read(&dir, &registry, &owner, workspace_id)?;
+                        if settings.provider != provider || settings.model != model {
+                            return Err(AppError::new(
+                                ErrorCode::Conflict,
+                                "As preferências de IA mudaram. Revise a ferramenta e o modelo antes de enviar.",
+                                false,
+                            ));
+                        }
+                        let tool = AiTool::resolve(&settings)?;
+                        ai.generate(&git, &registry, &owner, workspace_id, context_id, &tool, cancel)
+                            .map(AiReply::Suggestion)
+                    })(),
                 };
                 let state = match &result {
                     Ok(_) => OperationState::Succeeded,
-                    Err(AiError::Cancelled) => OperationState::Cancelled,
+                    Err(error) if error.code == ErrorCode::Cancelled => OperationState::Cancelled,
                     Err(_) => OperationState::Failed,
                 };
                 (state, result)
@@ -1144,7 +1221,7 @@ pub fn ai_start(
             move |operation_id, value| {
                 let reply = match value {
                     Some(Ok(reply)) => reply,
-                    Some(Err(error)) => AiReply::Error(AppError::from(error)),
+                    Some(Err(error)) => AiReply::Error(error),
                     None => AiReply::Error(AppError::from(
                         crate::services::ai_mock::AiError::CleanupFailed,
                     )),
@@ -1162,6 +1239,37 @@ pub fn ai_start(
         )
         .map_err(AppError::from)
 }
+#[tauri::command]
+pub async fn ai_tools_status(
+    app: AppHandle,
+    window: WebviewWindow,
+    workspace_id: WorkspaceId,
+) -> Result<crate::services::ai_tools::AiToolsStatus, AppError> {
+    use crate::services::ai_tools;
+    private_state(app, window, workspace_id, |dir, registry, owner, id| {
+        Ok(ai_tools::status(ai_tools::read(dir, registry, owner, id)?))
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn ai_settings_write(
+    app: AppHandle,
+    window: WebviewWindow,
+    workspace_id: WorkspaceId,
+    settings: crate::services::ai_tools::AiSettings,
+) -> Result<(), AppError> {
+    private_state(
+        app,
+        window,
+        workspace_id,
+        move |dir, registry, owner, id| {
+            crate::services::ai_tools::write(dir, registry, owner, id, &settings)
+        },
+    )
+    .await
+}
+
 #[tauri::command]
 pub fn ai_discard(
     window: WebviewWindow,

@@ -1,15 +1,19 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Channel, invoke } from '@tauri-apps/api/core'
 import {
+  aiProviders,
   isAppError,
   type AiEvent,
   type AiReply,
+  type AiToolsStatus,
   type ContextPreview,
   type Operation,
 } from '../../shared/contracts/poc'
 import { watchGitIndex } from '../search/watch'
 const props = defineProps<{ workspaceId: string; trusted: boolean }>()
+const emit = defineEmits<{ use: [message: string] }>()
+const tools = ref<AiToolsStatus>()
 const context = ref<ContextPreview>()
 const title = ref('')
 const body = ref('')
@@ -20,12 +24,37 @@ const operationId = ref<string>()
 let generation = 0
 let disposed = false
 let stopWatching: (() => void) | undefined
+// The choice shown before sending; the backend refuses a request if it changed since.
+const chosen = computed(() => {
+  const settings = tools.value?.settings
+  if (!settings || settings.provider === 'none') return undefined
+  const tool = tools.value?.tools.find((t) => t.provider === settings.provider)
+  return { ...settings, ...aiProviders[settings.provider], tool }
+})
+const unavailable = computed(() => {
+  if (!tools.value) return 'Lendo as preferências de IA…'
+  if (!chosen.value)
+    return 'Nenhuma ferramenta de IA configurada. Escolha uma em Editar › Preferências de IA.'
+  if (!chosen.value.tool?.available)
+    return `${chosen.value.label} não foi encontrado nesta conta. Instale e faça login pelo terminal.`
+  return undefined
+})
+async function loadTools() {
+  try {
+    tools.value = await invoke<AiToolsStatus>('ai_tools_status', {
+      workspaceId: props.workspaceId,
+    })
+  } catch (error) {
+    if (!disposed) report(error)
+  }
+}
+onMounted(loadTools)
 function report(error: unknown) {
   feedback.value = isAppError(error)
     ? error.message
     : error instanceof Error
       ? error.message
-      : 'A simulação falhou. Prepare um novo contexto.'
+      : 'A sugestão falhou. Prepare um novo contexto.'
 }
 async function discard(id: string) {
   try {
@@ -59,7 +88,9 @@ function invalidate() {
   void cancel()
 }
 async function request(
-  request: { type: 'preview' } | { type: 'generate'; contextId: string },
+  request:
+    | { type: 'preview' }
+    | { type: 'generate'; contextId: string; provider: string; model: string },
 ): Promise<AiReply> {
   const channel = new Channel<AiEvent>()
   let deliver: ((event: AiEvent) => void) | undefined
@@ -84,7 +115,8 @@ async function request(
             reject(
               new Error('Resultado indisponível. Prepare um novo contexto.'),
             ),
-          70000,
+          // The tool itself is limited to 120 s in Rust.
+          request.type === 'generate' ? 130000 : 70000,
         )
       }),
     ])
@@ -109,6 +141,7 @@ async function preview() {
   try {
     if (context.value) await discard(context.value.id)
     context.value = undefined
+    await loadTools()
     const reply = await request({ type: 'preview' })
     if (disposed || epoch !== generation) return
     if (reply.type !== 'preview')
@@ -129,13 +162,27 @@ async function preview() {
 }
 async function generate() {
   const selected = context.value
-  if (!selected || !props.trusted || stale.value || busy.value || disposed)
+  const target = chosen.value
+  if (
+    !selected ||
+    !target ||
+    unavailable.value ||
+    !props.trusted ||
+    stale.value ||
+    busy.value ||
+    disposed
+  )
     return
   busy.value = true
   const epoch = generation
-  feedback.value = ''
+  feedback.value = `Aguardando ${target.label}…`
   try {
-    const reply = await request({ type: 'generate', contextId: selected.id })
+    const reply = await request({
+      type: 'generate',
+      contextId: selected.id,
+      provider: target.provider,
+      model: target.model,
+    })
     if (disposed || epoch !== generation) return
     if (
       reply.type !== 'suggestion' ||
@@ -145,7 +192,9 @@ async function generate() {
       throw new Error('Sugestão de outro contexto foi descartada.')
     title.value = reply.data.title
     body.value = reply.data.body
-    feedback.value = 'Sugestão simulada pronta. Revise e edite a mensagem.'
+    feedback.value = `Sugestão de ${target.label} pronta. Revise e edite a mensagem.${
+      reply.data.usage ? ` Consumo: ${reply.data.usage}.` : ''
+    }`
   } catch (error) {
     if (!disposed && epoch === generation) {
       stale.value = true
@@ -181,11 +230,19 @@ onBeforeUnmount(() => {
 })
 </script>
 <template>
-  <section aria-label="Sugestão de commit simulada">
+  <section aria-label="Sugestão de commit">
     <h2>Sugestão de commit</h2>
     <p>
-      Simulação local, sem envio externo. Revise o contexto: a filtragem não
-      garante ausência de todos os segredos.
+      Revise o contexto antes de enviar: a filtragem não garante ausência de
+      todos os segredos. A IA só sugere o texto; o commit continua com você.
+    </p>
+    <p data-testid="ai-destination">
+      <template v-if="chosen">
+        Destino: {{ chosen.label }}, modelo
+        {{ chosen.model || 'padrão da ferramenta' }}, contexto enviado à
+        {{ chosen.destination }}.
+      </template>
+      <template v-else-if="unavailable">{{ unavailable }}</template>
     </p>
     <button
       data-testid="ai-preview"
@@ -196,10 +253,11 @@ onBeforeUnmount(() => {
     </button>
     <button
       data-testid="ai-generate"
-      :disabled="!trusted || busy || !context || stale"
+      :disabled="!trusted || busy || !context || stale || !!unavailable"
+      :title="unavailable"
       @click="generate"
     >
-      Gerar sugestão simulada
+      Enviar e gerar sugestão
     </button>
     <button v-if="busy" :disabled="!operationId" @click="cancel">
       Cancelar sugestão
@@ -232,10 +290,24 @@ onBeforeUnmount(() => {
       >Corpo revisável
       <textarea v-model="body" data-testid="ai-body" :disabled="busy" />
     </label>
-    <p v-if="title">
-      A mensagem é um rascunho. A geração de uma nova sugestão substituirá os
-      campos acima.
-    </p>
+    <template v-if="title">
+      <p>
+        A mensagem é um rascunho. A geração de uma nova sugestão substituirá os
+        campos acima.
+      </p>
+      <button
+        data-testid="ai-use"
+        :disabled="busy || !title.trim()"
+        @click="
+          emit(
+            'use',
+            body.trim() ? `${title.trim()}\n\n${body.trim()}` : title.trim(),
+          )
+        "
+      >
+        Usar no commit
+      </button>
+    </template>
   </section>
 </template>
 <style scoped>

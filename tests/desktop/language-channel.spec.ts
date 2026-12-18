@@ -1,5 +1,5 @@
 import { choosePendingTarget } from './analysis'
-import { chooseMenu, openPath } from './menu'
+import { answerTrust, chooseMenu, openPath } from './menu'
 import { $, browser } from '@wdio/globals'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
@@ -42,6 +42,7 @@ nativeTest(
       async () => await $('[data-testid="workspace-trust"]').isExisting(),
       { timeout: 180000 },
     )
+    await answerTrust(false)
     if (composer) assert.match(await $('.project-info').getText(), /PHP 8\.2/)
     else await choosePendingTarget()
     await openPath('src/demo.php')

@@ -239,7 +239,10 @@ export interface GitStatusEntry {
   readonly originalPath: string | null
 }
 export type GitRequest =
-  | { type: 'status' | 'pull' | 'push' }
+  | {
+      type:
+        'status' | 'pull' | 'push' | 'head' | 'pullUpstream' | 'pushUpstream'
+    }
   | { type: 'diff'; staged: boolean }
   | { type: 'fileComparison'; path: string; scope: 'staged' | 'unstaged' }
   | { type: 'history'; cursor?: string }
@@ -426,6 +429,7 @@ export type GitResponse =
     }
   | { type: 'completed' }
   | { type: 'commit'; oid: string; pushError: GitFailure | null }
+  | { type: 'head'; branch: string | null; upstream: string | null }
 export interface GitEvent {
   readonly operationId: string
   readonly reply:
@@ -472,17 +476,38 @@ export interface ContextPreview {
   readonly state:
     'preview' | 'generating' | 'ready' | 'stale' | 'cancelled' | 'failed'
 }
-export interface MockSuggestion {
+export interface Suggestion {
   readonly contextId: string
   readonly diffDigest: string
   readonly title: string
   readonly body: string
   readonly summary: string
+  readonly usage: string | null
 }
 export type AiReply =
   | { type: 'preview'; data: ContextPreview }
-  | { type: 'suggestion'; data: MockSuggestion }
+  | { type: 'suggestion'; data: Suggestion }
   | { type: 'error'; data: AppError }
+export type AiProvider = 'none' | 'claude' | 'codex'
+export interface AiSettings {
+  readonly provider: AiProvider
+  readonly model: string
+}
+export interface AiToolsStatus {
+  readonly settings: AiSettings
+  readonly tools: readonly {
+    readonly provider: Exclude<AiProvider, 'none'>
+    readonly available: boolean
+    readonly version: string | null
+  }[]
+}
+export const aiProviders: Record<
+  Exclude<AiProvider, 'none'>,
+  { readonly label: string; readonly destination: string }
+> = {
+  claude: { label: 'Claude Code', destination: 'Anthropic' },
+  codex: { label: 'Codex', destination: 'OpenAI' },
+}
 export interface AiEvent {
   readonly operationId: string
   readonly reply: AiReply

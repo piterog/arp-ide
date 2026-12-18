@@ -15,8 +15,14 @@ import type {
 const props = defineProps<{
   workspaceId: string
   onCleanupError: (message: string) => void
+  /** Branch picked in the side list: preselected as the destination. */
+  initialBranch?: string
 }>()
-const emit = defineEmits<{ close: []; mutated: [] }>()
+const emit = defineEmits<{
+  close: []
+  mutated: []
+  loaded: [branches: readonly GitBranch[]]
+}>()
 const branches = ref<readonly GitBranch[]>([])
 const session = ref<string>()
 const leftBranchId = ref('')
@@ -121,8 +127,14 @@ async function loadBranches() {
       throw new Error('Resposta incompatível ao listar branches.')
     session.value = response.session
     branches.value = response.branches
-    leftBranchId.value = response.branches[0]?.id ?? ''
-    rightBranchId.value = response.branches[1]?.id ?? ''
+    const picked = response.branches.find(
+      (branch) => branch.name === props.initialBranch,
+    )
+    const head = response.branches.find((branch) => branch.isHead)
+    leftBranchId.value =
+      (picked ? head?.id : undefined) ?? response.branches[0]?.id ?? ''
+    rightBranchId.value = picked?.id ?? response.branches[1]?.id ?? ''
+    emit('loaded', response.branches)
     createBaseBranchId.value =
       response.branches.find((branch) => branch.isHead)?.id ??
       response.branches[0]?.id ??

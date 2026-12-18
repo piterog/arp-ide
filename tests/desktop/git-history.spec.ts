@@ -1,4 +1,4 @@
-import { chooseMenu } from './menu'
+import { answerTrust, chooseMenu } from './menu'
 import { $, browser } from '@wdio/globals'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
@@ -92,10 +92,7 @@ desktopTest(
     assert.equal(expected.size, 54)
 
     await $('[data-testid="workspace-open"]').click()
-    await $('[data-testid="workspace-trust"]').waitForDisplayed({
-      timeout: 30000,
-    })
-    await $('[data-testid="workspace-trust"]').click()
+    await answerTrust(true)
     await $('[data-tool="git"]').click()
     const opener = $('[data-testid="git-history-open"]')
     await opener.waitForEnabled({ timeout: 30000 })

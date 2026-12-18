@@ -1,4 +1,4 @@
-import { chooseMenu, openPath } from './menu'
+import { answerTrust, chooseMenu, openPath } from './menu'
 import { $, $$, browser } from '@wdio/globals'
 import assert from 'node:assert/strict'
 import { readFile, writeFile } from 'node:fs/promises'
@@ -22,6 +22,7 @@ desktopTest(
     await $('[data-testid="workspace-trust"]').waitForDisplayed({
       timeout: 30000,
     })
+    await answerTrust(false)
     await openPath('src/demo.php')
     await $('[data-testid="editor-buffer"]').waitForDisplayed({
       timeout: 15000,
@@ -39,8 +40,6 @@ desktopTest(
     )
     await $('[data-testid="workspace-trust"]').click()
     await $('[data-tool="terminal"]').click()
-    await $('[data-testid="terminal-add"]').waitForEnabled()
-    await $('[data-testid="terminal-add"]').click()
     await $('[data-testid="terminal-host"]').waitForDisplayed({
       timeout: 15000,
     })

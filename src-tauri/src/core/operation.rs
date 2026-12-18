@@ -322,8 +322,27 @@ impl OperationRegistry {
         task: impl FnOnce(&AtomicBool) -> (OperationState, T) + Send + 'static,
         complete: impl FnOnce(OperationId, Option<T>) + Send + 'static,
     ) -> Result<Operation, OperationError> {
-        let operation =
-            self.start_inner(workspaces, window, workspace_id, OperationKind::Point, true)?;
+        self.spawn_task_for(
+            OperationKind::Point,
+            workspaces,
+            window,
+            workspace_id,
+            task,
+            complete,
+        )
+    }
+
+    /// Like `spawn_task`, with the deadline of `kind` (remote Git and AI tools need 120 s).
+    pub fn spawn_task_for<T: Send + 'static>(
+        &self,
+        kind: OperationKind,
+        workspaces: &WorkspaceRegistry,
+        window: &str,
+        workspace_id: WorkspaceId,
+        task: impl FnOnce(&AtomicBool) -> (OperationState, T) + Send + 'static,
+        complete: impl FnOnce(OperationId, Option<T>) + Send + 'static,
+    ) -> Result<Operation, OperationError> {
+        let operation = self.start_inner(workspaces, window, workspace_id, kind, true)?;
         let entry = self.entry_for(window, workspace_id, operation.id)?;
         entry.process_running.store(true, Ordering::Release);
         let worker_entry = Arc::clone(&entry);

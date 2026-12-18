@@ -16,6 +16,8 @@ pub enum EntryKind {
 pub struct Entry {
     pub path: String,
     pub kind: EntryKind,
+    /// Matched by the project's ignore files (ADR 024); shown dimmed.
+    pub ignored: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -27,6 +29,7 @@ pub struct EntryList {
 #[cfg(target_os = "linux")]
 mod linux {
     use std::{
+        collections::HashSet,
         fs::File,
         time::{Duration, Instant},
     };
@@ -41,6 +44,7 @@ mod linux {
         error::ErrorCode,
         workspace::{Workspace, WorkspaceTrust},
     };
+    use crate::services::search::{pinned_base, project_walker};
 
     const MAX_ENTRIES: usize = 1_000;
     const MAX_RESPONSE_BYTES: usize = 1024 * 1024;
@@ -195,7 +199,11 @@ mod linux {
                 list.truncated = true;
                 continue;
             }
-            let entry = Entry { path, kind };
+            let entry = Entry {
+                path,
+                kind,
+                ignored: false,
+            };
             response_bytes += serde_json::to_vec(&entry)
                 .map_err(|_| AppError::internal())?
                 .len()
@@ -205,6 +213,11 @@ mod linux {
                 break;
             }
             list.entries.push(entry);
+        }
+        if let Some(kept) = kept_children(&workspace, path, deadline) {
+            for entry in &mut list.entries {
+                entry.ignored = !kept.contains(&entry.path);
+            }
         }
         list.entries.sort_unstable_by(|left, right| {
             let priority = |kind| match kind {
@@ -272,7 +285,57 @@ mod linux {
                 },
             )?
             .map_err(fs_error)?;
-        Ok(Entry { path, kind })
+        // shortcut: a new entry starts undimmed, the next listing marks it if it is ignored.
+        Ok(Entry {
+            path,
+            kind,
+            ignored: false,
+        })
+    }
+
+    /// Children of `path` that the project's ignore files keep, walking only its ancestors.
+    /// A failed or slow walk dims nothing, so a read error never hides the tree.
+    fn kept_children(
+        workspace: &Workspace,
+        path: Option<&str>,
+        deadline: Instant,
+    ) -> Option<HashSet<String>> {
+        let target: Vec<String> = path.map_or_else(Vec::new, |path| {
+            path.split('/').map(str::to_owned).collect()
+        });
+        let depth = target.len();
+        // Keep the pinned handle open while the walker uses its /proc path.
+        let root = workspace.directory_handle().ok()?;
+        let base = pinned_base(&root);
+        let walk_base = base.clone();
+        let mut walker = project_walker(&base);
+        walker
+            .hidden(false)
+            .max_depth(Some(depth + 1))
+            .filter_entry(move |entry| {
+                let Ok(relative) = entry.path().strip_prefix(&walk_base) else {
+                    return false;
+                };
+                let parts: Vec<_> = relative.iter().collect();
+                parts.len() <= depth + 1
+                    && parts
+                        .iter()
+                        .zip(&target)
+                        .all(|(part, wanted)| part.to_str() == Some(wanted))
+                    && entry.file_name() != ".git"
+            });
+        let mut kept = HashSet::new();
+        for entry in walker.build() {
+            if Instant::now() >= deadline {
+                return None;
+            }
+            let entry = entry.ok()?;
+            if entry.depth() == depth + 1 {
+                let relative = entry.path().strip_prefix(&base).ok()?.to_str()?;
+                kept.insert(relative.to_owned());
+            }
+        }
+        Some(kept)
     }
 }
 
@@ -365,6 +428,45 @@ mod tests {
     }
 
     #[test]
+    fn marks_entries_from_project_ignore_files_without_trust() {
+        let fixture = Fixture::new();
+        for dir in [".git/info", "vendor/lib", "src/cache", "docs"] {
+            fs::create_dir_all(fixture.root.join(dir)).unwrap();
+        }
+        fs::write(fixture.root.join(".gitignore"), "vendor/\n.env\n").unwrap();
+        fs::write(fixture.root.join(".git/info/exclude"), "local.php\n").unwrap();
+        fs::write(fixture.root.join("src/.gitignore"), "cache/\n").unwrap();
+        for file in [
+            ".env",
+            ".env.example",
+            "local.php",
+            "src/app.php",
+            "vendor/lib/a.php",
+        ] {
+            fs::write(fixture.root.join(file), "x").unwrap();
+        }
+        // Rules above the project root are not applied.
+        fs::write(fixture.base.join(".gitignore"), "docs/\n").unwrap();
+        let ignored = |path: Option<&str>| {
+            let mut found: Vec<_> = list_children(&fixture.workspaces, OWNER, fixture.id, path)
+                .unwrap()
+                .entries
+                .into_iter()
+                .filter(|entry| entry.ignored)
+                .map(|entry| entry.path)
+                .collect();
+            found.sort();
+            found
+        };
+        assert_eq!(ignored(None), [".env", "local.php", "vendor"]);
+        assert_eq!(ignored(Some("src")), ["src/cache"]);
+        assert_eq!(ignored(Some("vendor")), ["vendor/lib"]);
+        assert_eq!(ignored(Some("vendor/lib")), ["vendor/lib/a.php"]);
+        fs::write(fixture.root.join(".gitignore"), "").unwrap();
+        assert_eq!(ignored(None), ["local.php"]);
+    }
+
+    #[test]
     fn lists_one_level_without_trust_and_rejects_another_window_and_external_link() {
         let fixture = Fixture::new();
         let external = fixture.base.join("external");
@@ -386,11 +488,13 @@ mod tests {
             [
                 Entry {
                     path: "src".into(),
-                    kind: EntryKind::Directory
+                    kind: EntryKind::Directory,
+                    ignored: false,
                 },
                 Entry {
                     path: "composer.json".into(),
-                    kind: EntryKind::File
+                    kind: EntryKind::File,
+                    ignored: false,
                 },
             ]
         );
@@ -487,7 +591,8 @@ mod tests {
             create(OWNER, None, "src", EntryKind::Directory).unwrap(),
             Entry {
                 path: "src".into(),
-                kind: EntryKind::Directory
+                kind: EntryKind::Directory,
+                ignored: false,
             }
         );
         let created = create(OWNER, Some("src"), "demo.php", EntryKind::File).unwrap();

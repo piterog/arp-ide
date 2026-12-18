@@ -1,4 +1,9 @@
-import { chooseMenu, openPath } from './menu'
+import {
+  answerTrust,
+  chooseMenu,
+  expectRememberedTrust,
+  openPath,
+} from './menu'
 import { $, browser } from '@wdio/globals'
 import assert from 'node:assert/strict'
 import { readFile, stat } from 'node:fs/promises'
@@ -25,10 +30,13 @@ desktopTest(
     const tab = 'button[aria-label="work/Test.php"]'
     const newFile = 'button[aria-label="Novo arquivo"]'
     const path = join(repo, 'work/Test.php')
-    async function openProject() {
+    // The first folder is trusted below, so its later openings skip the modal (ADR 023).
+    async function openProject(remembered = false) {
       await $(launcher).waitForDisplayed({ timeout: 10000 })
       await $(launcher).click()
       await $('[data-path="src"]').waitForDisplayed({ timeout: 15000 })
+      if (remembered) return expectRememberedTrust()
+      await answerTrust(false)
       assert.equal(await $(newFile).isExisting(), false)
       assert.equal(await $(trust).getText(), 'Confiar no projeto')
     }
@@ -102,7 +110,7 @@ desktopTest(
     await $('button=Concluir').click()
     await closeProject()
 
-    await openProject()
+    await openProject(true)
     await $(tab + '[aria-current]').waitForDisplayed({ timeout: 15000 })
     assert.equal(await $(divider).getAttribute('aria-valuenow'), width)
     assert.ok(await $('button[aria-label="src/demo.php"]').isExisting())
@@ -124,7 +132,7 @@ desktopTest(
     await $('[data-testid="forget-session"]').waitForExist({ reverse: true })
     await $('button=Concluir').click()
     await closeProject()
-    await openProject()
+    await openProject(true)
     assert.equal(await $(tab).isExisting(), false)
     assert.equal(
       await $('button[aria-label="src/demo.php"]').isExisting(),
@@ -163,6 +171,7 @@ const dockDemo = process.env.ARP_DOCK_DEMO
       )
     }
     await open.click()
+    await answerTrust(false)
     await terminal.click()
     await separator.waitForDisplayed()
     await separator.click()
@@ -187,12 +196,11 @@ const dockDemo = process.env.ARP_DOCK_DEMO
     const old = await browser.getWindowSize()
     await browser.setWindowSize(old.width, Math.max(320, old.height - 180))
     await open.click()
+    await answerTrust(false)
     await terminal.click()
     await separator.waitForDisplayed()
     await verify()
     await $('[data-testid="workspace-trust"]').click()
-    await $('[data-testid="terminal-add"]').waitForEnabled()
-    await $('[data-testid="terminal-add"]').click()
     const host = $('[data-testid="terminal-host"]')
     await host.waitForDisplayed({ timeout: 15000 })
     await host.click()

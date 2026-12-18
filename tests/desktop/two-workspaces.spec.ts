@@ -1,4 +1,4 @@
-import { chooseMenu, openPath } from './menu'
+import { answerTrust, chooseMenu, openPath } from './menu'
 import { $, browser } from '@wdio/globals'
 import assert from 'node:assert/strict'
 import { readFile, writeFile } from 'node:fs/promises'
@@ -55,6 +55,7 @@ nativeTest(
           timeout: 180000,
         },
       )
+      await answerTrust(false)
       // WebKitWebDriver omits text clipped by overflow from getText.
       labels.push(
         String(
@@ -117,8 +118,6 @@ nativeTest(
         )
       }
       await $('[data-tool="terminal"]').click()
-      await $('[data-testid="terminal-add"]').waitForEnabled()
-      await $('[data-testid="terminal-add"]').click()
       await $('.xterm').waitForDisplayed()
       await $('[data-testid="terminal-host"]').click()
       await writeFile(

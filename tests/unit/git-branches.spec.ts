@@ -23,6 +23,12 @@ interface Started {
 const workspaceId = 'workspace-branches'
 const starts: Started[] = []
 let panel: ReturnType<typeof mount> | undefined
+// The panel reads status, the side list and the graph when it opens; `starts` skips them.
+let booting = true
+async function settle() {
+  await flushPromises()
+  booting = false
+}
 
 function respond(operation: Started, data: unknown) {
   operation.onResult.onmessage({
@@ -33,12 +39,37 @@ function respond(operation: Started, data: unknown) {
 
 beforeEach(() => {
   starts.length = 0
+  booting = true
   mocks.invoke.mockReset()
   mocks.create.mockReset().mockReturnValue({ dispose: vi.fn() })
   mocks.invoke.mockImplementation(
     (command: string, args: Record<string, unknown>) => {
       if (command === 'operation_cancel') return Promise.resolve()
       if (command !== 'git_start') return Promise.resolve()
+      const request = args.request as GitRequest
+      if (
+        request.type === 'history' ||
+        (booting &&
+          (request.type === 'status' || request.type === 'localBranches'))
+      ) {
+        const data =
+          request.type === 'status'
+            ? { type: 'status', entries: [] }
+            : request.type === 'localBranches'
+              ? { type: 'localBranches', session: 'boot', branches: [] }
+              : {
+                  type: 'history',
+                  headOid: null,
+                  commits: [],
+                  nextCursor: null,
+                  limitReached: false,
+                }
+        ;(args.onResult as Started['onResult']).onmessage({
+          operationId: 'panel',
+          reply: { type: 'response', data } as GitEvent['reply'],
+        })
+        return Promise.resolve({ id: 'panel' })
+      }
       const operation = {
         id: `operation-${starts.length + 1}`,
         request: args.request as GitRequest,
@@ -57,6 +88,7 @@ afterEach(() => {
 
 it('lista branches locais e compara commits por IDs opacos, sem enviar refs ou OIDs', async () => {
   panel = mount(GitPanel, { props: { workspaceId, trusted: true } })
+  await settle()
   await panel.get('[data-testid="git-branches-open"]').trigger('click')
   await flushPromises()
   expect(starts[0].request).toEqual({ type: 'localBranches' })
@@ -127,6 +159,7 @@ it('lista branches locais e compara commits por IDs opacos, sem enviar refs ou O
 
 it('mostra resumo e exige confirmação antes de criar branch por base opaca', async () => {
   panel = mount(GitPanel, { props: { workspaceId, trusted: true } })
+  await settle()
   await panel.get('[data-testid="git-branches-open"]').trigger('click')
   await flushPromises()
   respond(starts[0], {
@@ -204,6 +237,7 @@ it('mostra resumo e exige confirmação antes de criar branch por base opaca', a
 
 it('permite cancelar a revisão de troca sem emitir a mutação', async () => {
   panel = mount(GitPanel, { props: { workspaceId, trusted: true } })
+  await settle()
   await panel.get('[data-testid="git-branches-open"]').trigger('click')
   await flushPromises()
   respond(starts[0], {
@@ -243,6 +277,7 @@ it('permite cancelar a revisão de troca sem emitir a mutação', async () => {
 
 it('descarta branches e token antigos quando a recarga após a troca falha', async () => {
   panel = mount(GitPanel, { props: { workspaceId, trusted: true } })
+  await settle()
   await panel.get('[data-testid="git-branches-open"]').trigger('click')
   await flushPromises()
   respond(starts[0], {
@@ -309,7 +344,11 @@ it('descarta branches e token antigos quando a recarga após a troca falha', asy
 
   await comparison
     .findAll('button')
-    .find((button) => button.text() === 'Atualizar branches')!
+    .find((button) =>
+      [button.text(), button.attributes('title')].includes(
+        'Atualizar branches',
+      ),
+    )!
     .trigger('click')
   await flushPromises()
   expect(starts[5].request).toEqual({ type: 'localBranches' })
@@ -321,6 +360,7 @@ it('não abre a consulta de branches para workspace sem confiança e descarta ao
     panel.get('[data-testid="git-branches-open"]').attributes('disabled'),
   ).toBeDefined()
   await panel.setProps({ trusted: true })
+  await settle()
   await panel.get('[data-testid="git-branches-open"]').trigger('click')
   await flushPromises()
   respond(starts[0], {
@@ -332,7 +372,9 @@ it('não abre a consulta de branches para workspace sem confiança e descarta ao
   expect(panel.text()).toContain('Nenhuma branch local disponível.')
   await panel
     .findAll('[data-testid="git-branch-comparison"] button')
-    .find((button) => button.text() === 'Fechar branches')!
+    .find((button) =>
+      [button.text(), button.attributes('title')].includes('Fechar branches'),
+    )!
     .trigger('click')
   expect(panel.find('[data-testid="git-branch-comparison"]').exists()).toBe(
     false,
@@ -341,6 +383,7 @@ it('não abre a consulta de branches para workspace sem confiança e descarta ao
 
 it('mostra os três estágios opacos e pede confirmação antes de resolver', async () => {
   panel = mount(GitPanel, { props: { workspaceId, trusted: true } })
+  await settle()
   await panel.get('[data-testid="git-conflicts-open"]').trigger('click')
   await flushPromises()
   respond(starts[0], {
@@ -434,6 +477,7 @@ it('mostra os três estágios opacos e pede confirmação antes de resolver', as
 
 it('expõe recuperação pendente e envia somente seu identificador opaco', async () => {
   panel = mount(GitPanel, { props: { workspaceId, trusted: true } })
+  await settle()
   await panel.get('[data-testid="git-conflicts-open"]').trigger('click')
   await flushPromises()
   respond(starts[0], {
@@ -471,4 +515,44 @@ it('expõe recuperação pendente e envia somente seu identificador opaco', asyn
   respond(starts[3], { type: 'completed' })
   await flushPromises()
   expect(starts[4].request).toEqual({ type: 'localBranches' })
+})
+
+it('lista branches na coluna lateral, preseleciona a escolhida e delega a sincronização', async () => {
+  panel = mount(GitPanel, { props: { workspaceId, trusted: true } })
+  await settle()
+  await panel.get('[data-testid="git-status"]').trigger('click')
+  await flushPromises()
+  respond(starts[0], { type: 'status', entries: [] })
+  await flushPromises()
+  expect(starts[1].request).toEqual({ type: 'localBranches' })
+  const branches = [
+    { id: 'b'.repeat(32), name: 'main', isHead: true },
+    { id: 'c'.repeat(32), name: 'feature/example', isHead: false },
+  ]
+  respond(starts[1], {
+    type: 'localBranches',
+    session: 'a'.repeat(32),
+    branches,
+  })
+  await flushPromises()
+  const list = panel.get('[data-testid="git-branch-list"]')
+  expect(list.get('[aria-current="true"]').text()).toContain('main')
+  await list
+    .findAll('button')
+    .find((button) => button.text().includes('feature/example'))!
+    .trigger('click')
+  await flushPromises()
+  respond(starts[2], {
+    type: 'localBranches',
+    session: 'd'.repeat(32),
+    branches,
+  })
+  await flushPromises()
+  const right = panel.get<HTMLSelectElement>('[data-testid="git-branch-right"]')
+  expect(right.element.value).toBe('c'.repeat(32))
+  const left = panel.get<HTMLSelectElement>('[data-testid="git-branch-left"]')
+  expect(left.element.value).toBe('b'.repeat(32))
+  await panel.get('[data-testid="git-pull"]').trigger('click')
+  await panel.get('[data-testid="git-push"]').trigger('click')
+  expect(panel.emitted('sync')).toEqual([['pull'], ['push']])
 })

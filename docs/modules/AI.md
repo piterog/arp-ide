@@ -1,21 +1,45 @@
 # IA e commits personalizados
 
+## Sugestão de commit pela ferramenta da conta — 004 / ADR 021
+
+Em Editar › Preferências de IA o usuário escolhe Claude Code, Codex ou nenhuma ferramenta, e um
+modelo opcional (até 64 caracteres `[A-Za-z0-9._:-]`, sem começar por sinal). A escolha fica em
+`workbench/ai.json` na pasta privada do ArP, nunca no projeto. O diálogo mostra se a ferramenta
+foi encontrada e a versão, e avisa que modelos leves já dão conta de mensagens de commit.
+`ai_tools.rs` procura só os nomes fixos `claude` e `codex` no `PATH` e em `~/.local/bin`:
+arquivo comum, executável, do usuário ou do root e sem escrita para grupo ou outros.
+
+O painel Assistente prepara a prévia como antes e mostra a ferramenta, o modelo e o destino
+(Anthropic ou OpenAI). "Enviar e gerar sugestão" é a autorização do envio. O pedido leva a
+ferramenta e o modelo exibidos; o Rust recusa se as preferências mudaram desde então. O prompt
+fixa a tarefa e o formato JSON `{summary, body}`; regras do projeto e diff vão delimitados, como
+dados. A resposta passa pelo formato, prefixo, emoji, limite de título e redação do projeto, e o
+índice é conferido de novo antes de entregar. "Usar no commit" leva título e corpo ao formulário
+de commit do painel Git; o commit continua sendo ação do usuário. O consumo aparece quando a
+ferramenta informa: tokens de entrada (incluindo cache) e de saída no Claude Code, total no Codex.
+
+A ferramenta roda com argumentos fixos, em diretório temporário privado e vazio, em grupo de
+processos próprio, com prompt pela entrada padrão, prazo de 120 s, saída limitada a 256 KiB e
+cancelamento que encerra o grupo. Comandos exatos em [SECURITY](../SECURITY.md). Falta de login,
+modelo inválido, saída fora do formato e prazo esgotado viram erros com orientação, e a geração
+pode ser repetida após falha.
+
 ## PoC local — T043–T046
 
-`ai_mock.rs` e `CommitPanel.vue` implementam uma simulação determinística. Preview explícito
+`ai_mock.rs` e `CommitPanel.vue` começaram como simulação determinística. Preview explícito
 precede geração e mostra contexto staged filtrado e regras confiáveis. O resultado é título,
 corpo e resumo, com campos editáveis; mudança de índice invalida a validação sem apagar a edição
-manual. O painel não executa commit/push, e o serviço não envia contexto a provedor real.
+manual. O painel não executa commit/push.
 
 Configuração: `schemaVersion: 1` e `git.aiCommit` em `.arp/settings.json`. Opções suportadas:
 `enabled`, `language` (`pt-BR`/`en`), `subjectPrefix`, `format` com `{summary}`/`{ticket}`
 (ticket ausente é removido), `maxSubjectLength` (16–120), `includeDescription`, `includeEmoji`,
 `promptFile` (somente `.arp/prompts/commit.md`), `diffScope` (somente `staged`) e `excludePaths`
-(caminhos exatos/prefixos de diretório, sem glob). `provider`/`model` são aceitos como
-configuração futura e não ativam rede. Campos desconhecidos no bloco de commit falham.
+(caminhos exatos/prefixos de diretório, sem glob). `provider`/`model` do projeto continuam sem
+efeito: a ferramenta vem das preferências da conta. Campos desconhecidos no bloco de commit falham.
 
-O prompt é exibido separado, redigido e tratado como dado; instruções livres não são interpretadas
-por um LLM. Exclusões padrão de segredos não podem ser removidas pelo projeto. Filtragem não
+O prompt é exibido separado, redigido e enviado delimitado como dado, depois das instruções fixas
+do ArP. Exclusões padrão de segredos não podem ser removidas pelo projeto. Filtragem não
 garante detectar todo segredo: o usuário precisa revisar o contexto antes de gerar.
 
 Previews ficam em memória, até quatro por workspace. Patch filtrado: 256 KiB; settings: 16 KiB;

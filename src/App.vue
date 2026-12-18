@@ -29,6 +29,7 @@ import type {
 import WorkbenchLayout from './layouts/WorkbenchLayout.vue'
 import WorkbenchMenu from './layouts/WorkbenchMenu.vue'
 import AnalysisTarget from './modules/workspace/AnalysisTarget.vue'
+import GitStatusBar from './modules/git/GitStatusBar.vue'
 import AboutDialog from './layouts/AboutDialog.vue'
 import {
   canFocusMenu,
@@ -42,6 +43,8 @@ import { listChildren, createEntry } from './modules/explorer/client'
 import { findWorkspaceFiles } from './modules/search/findFiles'
 import { privateSession, sessionMetadata } from './modules/workspace/session'
 import EditorSettings from './modules/settings/EditorSettings.vue'
+import AiSettings from './modules/settings/AiSettings.vue'
+import TrustDialog from './modules/workspace/TrustDialog.vue'
 import {
   defaultEditorSettings,
   validatedSettings,
@@ -76,13 +79,16 @@ const trusted = computed(() => workspace.value?.trust === 'trusted')
 const menu = ref<InstanceType<typeof WorkbenchMenu>>()
 const selection = shallowRef<EditorSelection>()
 const aboutOpen = ref(false)
+const trustPrompt = ref(false)
 let overlayOrigin: HTMLElement | undefined
 const layout = ref<InstanceType<typeof WorkbenchLayout>>()
 const editor = ref<InstanceType<typeof EditorWorkspace>>()
 const git = ref<InstanceType<typeof GitPanel>>()
+const gitStatus = ref<InstanceType<typeof GitStatusBar>>()
 const terminal = ref<InstanceType<typeof TerminalPanel>>()
 const search = ref<InstanceType<typeof SearchPanel>>()
-const commitRequested = ref(false)
+const gitRequest = ref<'commit' | 'branches'>()
+const commitDraft = ref<string>()
 const panel = ref<ToolPanel | null>(null)
 const activePath = ref<string | null>(null)
 const tabs = ref<TabState[]>([])
@@ -94,7 +100,7 @@ const busy = ref(false)
 const feedback = ref('')
 const compare = ref<{ left: string; right?: string }>()
 const quickOpen = ref<'tabs' | 'recent' | 'path' | null>(null)
-const settingsOpen = ref(false)
+const settingsOpen = ref<false | 'editor' | 'ai'>(false)
 const settings = ref({ ...defaultEditorSettings })
 const session = shallowRef<ReturnType<typeof privateSession>>()
 const sessionWarning = computed(
@@ -206,6 +212,8 @@ async function openWorkspace(startup = false) {
       layout.value?.restoreLayout(restored.dimensions)
       await editor.value?.restoreTabs(restored)
     }
+    // Trust is never restored (ADR 016): each opening asks.
+    trustPrompt.value = opened.trust !== 'trusted'
   } catch (error) {
     feedback.value = errorMessage(error)
   } finally {
@@ -279,6 +287,7 @@ async function closeWorkspace() {
     activePath.value = null
     quickOpen.value = null
     settingsOpen.value = false
+    trustPrompt.value = false
     tabs.value = []
     feedback.value = warning
       ? 'Workspace fechado. ' + warning
@@ -356,22 +365,36 @@ function closeOpenFile() {
   dismissOverlay()
 }
 function requestCommit() {
-  commitRequested.value = true
+  gitRequest.value = 'commit'
   void showPanel('git')
 }
-watch([panel, git, terminal, search, commitRequested], async () => {
+function useCommitMessage(text: string) {
+  commitDraft.value = text
+  requestCommit()
+}
+function requestBranches() {
+  gitRequest.value = 'branches'
+  void showPanel('git')
+}
+watch([panel, git, terminal, search, gitRequest], async () => {
   await nextTick()
-  if (panel.value !== 'git') commitRequested.value = false
-  if (panel.value === 'git' && commitRequested.value && git.value) {
-    commitRequested.value = false
-    if (trusted.value) git.value.openCommit()
+  if (panel.value !== 'git') gitRequest.value = commitDraft.value = undefined
+  if (panel.value === 'git' && gitRequest.value && git.value) {
+    const request = gitRequest.value
+    const draft = commitDraft.value
+    gitRequest.value = commitDraft.value = undefined
+    if (trusted.value) {
+      if (request === 'commit') void git.value.openCommit(draft)
+      else git.value.openBranches()
+    }
   }
   if (panel.value === 'terminal') await terminal.value?.focus()
   if (panel.value === 'search')
     search.value?.$el.querySelector('[data-testid="search-query"]')?.focus()
 })
 function dismissOverlay() {
-  if (aboutOpen.value) aboutOpen.value = false
+  if (trustPrompt.value) trustPrompt.value = false
+  else if (aboutOpen.value) aboutOpen.value = false
   else if (quickOpen.value) quickOpen.value = null
   else if (settingsOpen.value) settingsOpen.value = false
   else if (compare.value) compare.value = undefined
@@ -490,7 +513,14 @@ const commands = createCommandRegistry({
   'settings.open': {
     run: () => {
       rememberOverlayOrigin()
-      settingsOpen.value = true
+      settingsOpen.value = 'editor'
+    },
+    unavailable: projectUnavailable,
+  },
+  'settings.ai': {
+    run: () => {
+      rememberOverlayOrigin()
+      settingsOpen.value = 'ai'
     },
     unavailable: projectUnavailable,
   },
@@ -539,7 +569,13 @@ function onKey(event: KeyboardEvent) {
     event.preventDefault()
     return
   }
-  if (settingsOpen.value || quickOpen.value || aboutOpen.value || compare.value)
+  if (
+    trustPrompt.value ||
+    settingsOpen.value ||
+    quickOpen.value ||
+    aboutOpen.value ||
+    compare.value
+  )
     return
   if (
     event.key === 'F10' &&
@@ -654,7 +690,7 @@ onBeforeUnmount(() => {
                 Buscar no projeto <kbd>Ctrl Shift F</kbd>
               </button>
               <button @click="commands.execute('terminal.toggle')">
-                Terminal <kbd>Alt F12</kbd>
+                Terminal <kbd>Ctrl Shift T</kbd>
               </button>
             </div>
           </template>
@@ -686,6 +722,7 @@ onBeforeUnmount(() => {
         :trusted="trusted"
         :dirty-paths="dirtyPaths"
         @open="openTarget"
+        @sync="gitStatus?.sync($event)"
     /></template>
     <template #terminal
       ><TerminalPanel
@@ -700,6 +737,7 @@ onBeforeUnmount(() => {
         v-if="workspace"
         :workspace-id="workspace.id"
         :trusted="trusted"
+        @use="useCommitMessage"
     /></template>
     <template #status>
       <div v-if="workspace" class="project-info">
@@ -719,6 +757,14 @@ onBeforeUnmount(() => {
           :title="`${workspace.label} · ${workspace.id}`"
           >{{ workspace.label }} · {{ workspace.id.slice(-6) }}</span
         >
+        <GitStatusBar
+          v-if="trusted"
+          ref="gitStatus"
+          :key="workspace.id"
+          :workspace-id="workspace.id"
+          @branches="requestBranches"
+          @synced="git?.refresh()"
+        />
         <span>{{ trusted ? 'Confiável' : 'Modo restrito' }}</span>
         <AnalysisTarget
           :key="workspace.id"
@@ -743,12 +789,23 @@ onBeforeUnmount(() => {
   />
   <AboutDialog v-if="aboutOpen" @close="dismissOverlay" />
   <EditorSettings
-    v-if="workspace && settingsOpen"
+    v-if="workspace && settingsOpen === 'editor'"
     :model-value="settings"
     :forgotten="session?.forgotten.value"
     :warning="sessionWarning"
     @update:model-value="updatePreferences"
     @forget="forgetSession"
+    @close="dismissOverlay"
+  />
+  <TrustDialog
+    v-if="workspace && trustPrompt"
+    :project="workspace.label"
+    @trust="trusted || changeTrust()"
+    @close="dismissOverlay"
+  />
+  <AiSettings
+    v-if="workspace && settingsOpen === 'ai'"
+    :workspace-id="workspace.id"
     @close="dismissOverlay"
   />
 </template>

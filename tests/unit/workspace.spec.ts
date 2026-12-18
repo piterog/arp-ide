@@ -83,6 +83,11 @@ describe('shell de workspace', () => {
     expect(invokeMock).toHaveBeenCalledWith('workspace_session_read', {
       workspaceId: 'cli',
     })
+    expect(app.get('[data-testid="trust-dialog"] h2').text()).toBe(
+      'Confiar em demo?',
+    )
+    await app.get('[data-testid="trust-later"]').trigger('click')
+    expect(app.find('[data-testid="trust-dialog"]').exists()).toBe(false)
     expect(app.get('[data-testid="workspace-trust"]').text()).toBe(
       'Confiar no projeto',
     )
@@ -92,6 +97,9 @@ describe('shell de workspace', () => {
     expect(
       invokeMock.mock.calls.filter(([name]) => name === 'workspace_open'),
     ).toHaveLength(1)
+    expect(
+      invokeMock.mock.calls.some(([name]) => name === 'workspace_set_trust'),
+    ).toBe(false)
   })
 
   it('abre o seletor Rust sem alvo prévio e não mostra a raiz', async () => {
@@ -256,12 +264,16 @@ describe('shell de workspace', () => {
 
     await app.get('[data-testid="workspace-open"]').trigger('click')
     await flushPromises()
-    await app.get('[data-testid="workspace-trust"]').trigger('click')
+    await app.get('[data-testid="trust-accept"]').trigger('click')
     await flushPromises()
     expect(invokeMock).toHaveBeenCalledWith('workspace_set_trust', {
       id: '123e4567-e89b-42d3-a456-426614174000',
       trust: 'trusted',
     })
+    expect(app.find('[data-testid="trust-dialog"]').exists()).toBe(false)
+    expect(app.get('[data-testid="workspace-trust"]').text()).toBe(
+      'Revogar confiança',
+    )
     await fileCommand(app, 'project.close')
     await flushPromises()
     expect(invokeMock).toHaveBeenCalledWith('workspace_close', {

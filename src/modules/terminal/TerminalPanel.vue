@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref, useId } from 'vue'
+import { nextTick, ref, useId, watch } from 'vue'
 import TerminalSession from './TerminalSession.vue'
 
 const props = withDefaults(
@@ -85,6 +85,15 @@ async function focus() {
   else panel.value?.focus()
 }
 defineExpose({ focus })
+// Showing the panel (or trusting the project while it is shown) opens a shell in the project
+// folder. Closing the last tab does not reopen one until the panel is shown again.
+watch(
+  () => props.visible && props.trusted,
+  (ready) => {
+    if (ready && tabs.value.length === 0) void addTab()
+  },
+  { immediate: true },
+)
 
 async function onTabKey(event: KeyboardEvent, id: number) {
   const index = tabs.value.indexOf(id)
@@ -122,7 +131,12 @@ async function onTabKey(event: KeyboardEvent, id: number) {
   <section ref="panel" aria-label="Terminais" class="terminals" tabindex="-1">
     <div class="terminal-tabs">
       <div role="tablist" aria-label="Sessões de terminal">
-        <span v-for="id in tabs" :key="id">
+        <span
+          v-for="id in tabs"
+          :key="id"
+          class="terminal-tab"
+          :class="{ selected: selected === id }"
+        >
           <button
             :id="`${idPrefix}-terminal-tab-${id}`"
             type="button"
@@ -148,6 +162,7 @@ async function onTabKey(event: KeyboardEvent, id: number) {
           />
           <button
             type="button"
+            class="terminal-tab-close"
             data-testid="terminal-remove"
             :disabled="closingTab"
             :aria-label="`Fechar ${label(id)}`"
@@ -216,8 +231,26 @@ async function onTabKey(event: KeyboardEvent, id: number) {
 .terminal-tabs {
   margin-block-end: 0.25rem;
 }
-.terminal-tabs [aria-selected='true'] {
+.terminal-tab {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #38444f;
+  border-radius: 5px;
+  background: #252c34;
+}
+.terminal-tab.selected {
   border-color: #559486;
   color: #b8eae0;
+}
+.terminal-tab button {
+  border: 0;
+  background: transparent;
+}
+.terminal-tab-close {
+  padding-inline: 4px 8px;
+  opacity: 0.75;
+}
+.terminal-tab-close:hover:enabled {
+  opacity: 1;
 }
 </style>

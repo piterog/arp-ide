@@ -1,5 +1,5 @@
 # Editor e workspace
-Monaco gerencia modelos por URI; abas, grupos, sessões, arquivos e recuperação são responsabilidade do ArP. Sincronizar mudanças com LSP, preservar encoding/EOL, detectar arquivos externos e conflitos de salvamento. Não perder buffers ao trocar projeto. Explorer virtualizado, operações explícitas e Git decorations. Uma janela por projeto; favoritos e recentes. Busca textual via rg com regex, filtros, gitignore, streaming/cancelamento; busca de nomes e símbolos separada. Critérios: abrir/salvar/copiar/mover arquivo de fixture, restaurar sessão, pesquisar e navegar para linha; recuperar buffer após falha simulada sem sobrescrever mudança externa.
+Monaco gerencia modelos por URI; abas, grupos, sessões, arquivos e recuperação são responsabilidade do ArP. Sincronizar mudanças com LSP, preservar encoding/EOL, detectar arquivos externos e conflitos de salvamento. Não perder buffers ao trocar projeto. Explorer virtualizado, operações explícitas e Git decorations. Na árvore, cada arquivo e pasta tem um ícone do Material Icon Theme por nome ou extensão (ADR 025), e o que `.gitignore`, `.ignore` ou `.git/info/exclude` ignora aparece esmaecido e é anunciado como "ignorado", mesmo sem confiança, porque a leitura não executa Git. Uma janela por projeto; favoritos e recentes. Busca textual embutida (ADR 024) com regex, filtros, gitignore, streaming/cancelamento; busca de nomes e símbolos separada. Critérios: abrir/salvar/copiar/mover arquivo de fixture, restaurar sessão, pesquisar e navegar para linha; recuperar buffer após falha simulada sem sobrescrever mudança externa.
 
 O editor também permite comparar dois caminhos relativos do workspace em uma visualização Monaco
 lado a lado e somente leitura. Os dois conteúdos são lidos do disco pelo `file_read` autorizado;
@@ -23,7 +23,7 @@ confiável, os botões de criação permitem escolher a raiz ou a pasta selecion
 A criação é exclusiva e não substitui entradas existentes.
 
 Com confiança e Phpactor, Ctrl+B consulta a definição e Alt+F7 busca referências.
-Alt+Seta esquerda volta ao ponto de origem. Alt+F12 alterna o terminal. Ctrl+K fora
+Alt+Seta esquerda volta ao ponto de origem. Ctrl+Shift+T alterna o terminal. Ctrl+K fora
 dos campos, do terminal e do Monaco abre a revisão Git em projeto confiável.
 Fonte, tamanho, indentação e espaços ficam nos dados privados do usuário. A sessão por
 projeto guarda dimensões dos painéis e até 32 abas, incluindo a ativa. Ao escolher de
@@ -44,7 +44,7 @@ atalho correspondente.
 
 Use F10 para entrar no menu a partir do editor, as setas para navegar, Enter para acionar
 e Esc para sair. Os itens indisponíveis mostram o motivo ao receber foco. **Exibir**
-mostra Ctrl+Shift+G para Git e Alt+F12 para terminal. Os dois alternam a visibilidade.
+mostra Ctrl+Shift+G para Git e Ctrl+Shift+T para terminal. Os dois alternam a visibilidade.
 Atualizar o Git e iniciar uma sessão de terminal exigem confiança e ação explícita.
 **Sobre** mostra a versão da configuração Tauri, inclusive na tela inicial.
 
@@ -57,13 +57,14 @@ revisões ou arquivos. A integração T041 deverá tratar a notificação como i
 serviço seguro e preservar buffers alterados. A verificação de revisão no salvamento continua
 obrigatória, pois notificações não equivalem a um snapshot consistente do disco.
 
-Busca aceita texto literal ou regex do motor padrão do ripgrep, extensões alfanuméricas sem
-ponto e globs de exclusão. Configuração externa do rg e ignores globais/de diretórios pais são
-desabilitados; ignores locais são preservados. Arquivos ocultos e binários seguem a política
-padrão do rg. A descoberta por `--files --null` é limitada a 4 MiB; a leitura de conteúdo usa
-arquivos regulares abertos por handles e protegidos contra escape/symlink, em lotes de até 32.
-O executável recebe aliases `/proc/<pid>/fd/<fd>`, sem abrir os caminhos relativos do usuário.
-Essa separação acrescenta subprocessos por lote; seu custo real fica para as medições da PoC.
+Busca aceita texto literal ou regex com a sintaxe da crate `regex`, a mesma do ripgrep,
+extensões alfanuméricas sem ponto e globs de exclusão. Desde a [ADR 024](../decisions/024-busca-interna.md)
+a busca roda dentro do ArP, com as crates `ignore` e `regex`, sem programa externo. O percurso
+parte do descritor fixado da raiz, respeita `.gitignore`, `.ignore` e `.git/info/exclude` do
+projeto, ignora regras globais e de pastas acima da raiz, pula ocultos, não segue links e não
+atravessa outro sistema de arquivos. A lista de nomes é limitada a 4 MiB. Cada arquivo é lido
+pelo handle do workspace, protegido contra escape e symlink, até 16 MiB. Arquivos com byte nulo
+ou fora de UTF-8 são pulados. A regex compilada é limitada a 10 MiB.
 
 Cada stream tem até 64 eventos enfileirados, cada um limitado a 64 KiB serializados; são no
 máximo quatro streams (busca/watch) por workspace. Eventos carregam ID e sequência crescente;

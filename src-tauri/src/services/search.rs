@@ -1,26 +1,20 @@
 //! Linux project discovery, text search streams and explicit watches for open documents.
-use crate::{
-    core::{
-        operation::{
-            FILE_LIMIT, OPERATION_QUEUE_LIMIT, SEARCH_RESULT_LIMIT, STREAM_CHUNK_LIMIT,
-            terminate_process_group,
-        },
-        workspace::{Workspace, WorkspaceId, WorkspaceRegistry},
-    },
-    security::redaction::redact_text,
+use crate::core::{
+    operation::{FILE_LIMIT, OPERATION_QUEUE_LIMIT, SEARCH_RESULT_LIMIT, STREAM_CHUNK_LIMIT},
+    workspace::{Workspace, WorkspaceId, WorkspaceRegistry},
 };
+use ignore::{WalkBuilder, overrides::OverrideBuilder};
 use notify::{Config, Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
-use rustix::fs::{Mode, OFlags, ResolveFlags, fcntl_getfl, fcntl_setfl, openat2};
+use regex::{Regex, RegexBuilder};
+use rustix::fs::{Mode, OFlags, ResolveFlags, openat2};
 use rustix::io::Errno;
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{HashMap, HashSet},
     fs::File,
-    io::{self, Read},
+    io::Read,
     os::fd::AsRawFd,
-    os::unix::process::CommandExt,
     path::{Component, Path, PathBuf},
-    process::{Command, Stdio},
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
@@ -35,6 +29,7 @@ const POLL: Duration = Duration::from_millis(10);
 const DEADLINE: Duration = Duration::from_secs(60);
 const FILE_NAME_DEADLINE: Duration = Duration::from_secs(10);
 const FILE_NAME_QUERY_LIMIT: usize = 256;
+const REGEX_LIMIT: usize = 10 * 1024 * 1024;
 const FILE_NAME_RESULT_LIMIT: usize = 200;
 const FILE_NAME_RESPONSE_LIMIT: usize = 1024 * 1024;
 // Safe upper bound for the serialized event fields outside the array of paths.
@@ -77,7 +72,6 @@ pub enum SearchError {
     Unauthorized,
     InvalidInput,
     LimitExceeded,
-    ToolMissing,
     ToolFailed,
     Cancelled,
     Timeout,
@@ -108,11 +102,10 @@ impl From<SearchError> for crate::core::error::AppError {
                 ErrorCode::LimitExceeded,
                 "O limite de busca ou monitoramento foi excedido.",
             ),
-            SearchError::ToolMissing => (
-                ErrorCode::ToolMissing,
-                "ripgrep não está disponível no caminho configurado.",
+            SearchError::ToolFailed => (
+                ErrorCode::ToolFailed,
+                "A busca não conseguiu ler um arquivo do projeto.",
             ),
-            SearchError::ToolFailed => (ErrorCode::ToolFailed, "ripgrep não concluiu a busca."),
             SearchError::Cancelled => (ErrorCode::Cancelled, "Busca cancelada."),
             SearchError::Timeout => (
                 ErrorCode::ToolFailed,
@@ -175,8 +168,8 @@ struct Session {
     end: Arc<Mutex<Option<StreamEvent>>>,
     worker: Mutex<Option<JoinHandle<()>>>,
 }
+#[derive(Default)]
 pub struct SearchService {
-    rg: PathBuf,
     sessions: Mutex<HashMap<SearchId, Arc<Session>>>,
 }
 struct Stream {
@@ -255,24 +248,8 @@ impl Stream {
     }
 }
 impl SearchService {
-    pub fn detect() -> Self {
-        let configured = std::env::var_os("ARP_RIPGREP")
-            .map(PathBuf::from)
-            .filter(|p| p.is_absolute());
-        let path = configured
-            .or_else(|| {
-                std::env::var_os("PATH").and_then(|paths| {
-                    std::env::split_paths(&paths)
-                        .filter(|p| p.is_absolute())
-                        .map(|p| p.join("rg"))
-                        .find(|p| p.is_file())
-                })
-            })
-            .unwrap_or_else(|| PathBuf::from("/usr/bin/rg"));
-        Self {
-            rg: path,
-            sessions: Mutex::new(HashMap::new()),
-        }
+    pub fn new() -> Self {
+        Self::default()
     }
 
     pub fn next_output(
@@ -293,19 +270,6 @@ impl SearchService {
                 .take()),
         }
     }
-    /// Absolute executable path selected in Rust; no executable/argv accepted over IPC.
-    pub fn new(rg: PathBuf) -> Result<Self, SearchError> {
-        if !rg.is_absolute() || rg.as_os_str().as_encoded_bytes().contains(&0) {
-            return Err(SearchError::InvalidInput);
-        }
-        if !rg.is_file() {
-            return Err(SearchError::ToolMissing);
-        }
-        Ok(Self {
-            rg,
-            sessions: Mutex::new(HashMap::new()),
-        })
-    }
     pub fn start(
         &self,
         workspaces: &WorkspaceRegistry,
@@ -317,13 +281,12 @@ impl SearchService {
         let workspace = workspaces
             .get(window, workspace_id)
             .map_err(|_| SearchError::Unauthorized)?;
-        let rg = self.rg.clone();
         self.spawn(
             workspaces,
             window,
             workspace_id,
             Some(Instant::now() + DEADLINE),
-            move |stream| search(&rg, &workspace, &query, stream),
+            move |stream| search(&workspace, &query, stream),
         )
     }
     pub fn find_files(
@@ -339,14 +302,13 @@ impl SearchService {
         let workspace = workspaces
             .get(window, workspace_id)
             .map_err(|_| SearchError::Unauthorized)?;
-        let rg = self.rg.clone();
         let query = query.trim().to_lowercase();
         self.spawn(
             workspaces,
             window,
             workspace_id,
             Some(Instant::now() + FILE_NAME_DEADLINE),
-            move |stream| find_file_names(&rg, &workspace, &query, stream),
+            move |stream| find_file_names(&workspace, &query, stream),
         )
     }
     pub fn watch(
@@ -377,7 +339,12 @@ impl SearchService {
         if workspace.trust() != crate::core::workspace::WorkspaceTrust::Trusted {
             return Err(SearchError::Unauthorized);
         }
-        let watch = WatchState::new_inner(&workspace, vec![".git/index".into()], true)?;
+        // HEAD moves on branch switches that leave the index untouched.
+        let watch = WatchState::new_inner(
+            &workspace,
+            vec![".git/index".into(), ".git/HEAD".into()],
+            true,
+        )?;
         self.spawn(workspaces, window, workspace_id, None, move |stream| {
             watch.run(stream)
         })
@@ -594,61 +561,67 @@ fn relative_inner(path: &str, allow_git: bool) -> Result<&Path, SearchError> {
     }
     Ok(path)
 }
-fn command(rg: &Path, root: &File) -> Command {
-    let mut command = Command::new(rg);
-    command
-        .current_dir(format!("/proc/self/fd/{}", root.as_raw_fd()))
-        .env_clear()
-        .env("PATH", "/usr/bin:/bin")
-        .env("LANG", "C.UTF-8")
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .process_group(0);
-    command.arg("--no-config");
-    command
+/// The `rg --files` rules (ADR 024): ignore files inside the project only, no hidden entries,
+/// no links followed and no other file system. It yields names; reads use the workspace handles.
+pub(crate) fn project_walker(base: &Path) -> WalkBuilder {
+    let mut walker = WalkBuilder::new(base);
+    walker
+        .parents(false)
+        .git_global(false)
+        .follow_links(false)
+        .same_file_system(true)
+        .filter_entry(|entry| entry.file_name() != ".git");
+    walker
+}
+
+/// The pinned root as a path the walker can open without resolving the selected path again.
+pub(crate) fn pinned_base(root: &File) -> PathBuf {
+    PathBuf::from(format!("/proc/self/fd/{}", root.as_raw_fd()))
 }
 
 fn discover(
-    rg: &Path,
     root: &File,
     excludes: &[String],
     stream: &mut Stream,
-) -> Result<(Vec<u8>, bool), SearchError> {
-    let mut list = command(rg, root);
-    list.args([
-        "--files",
-        "--null",
-        "--no-ignore-parent",
-        "--no-ignore-global",
-        "--no-follow",
-        "--one-file-system",
-    ]);
+) -> Result<(Vec<String>, bool), SearchError> {
+    let base = pinned_base(root);
+    let mut overrides = OverrideBuilder::new(&base);
     for exclude in excludes {
-        list.arg("--glob").arg(format!("!{exclude}"));
+        overrides
+            .add(&format!("!{exclude}"))
+            .map_err(|_| SearchError::InvalidInput)?;
     }
-    list.args(["--glob", "!**/.git", "."]);
+    let overrides = overrides.build().map_err(|_| SearchError::InvalidInput)?;
     let mut names = Vec::new();
-    let mut truncated = false;
-    let result = run_rg(&mut list, stream, |bytes, _| {
-        let remaining = OPERATION_QUEUE_LIMIT - names.len();
-        if bytes.len() > remaining {
-            names.extend_from_slice(&bytes[..remaining]);
-            truncated = true;
-            return Err(SearchError::LimitExceeded);
+    let mut size = 0;
+    for entry in project_walker(&base).overrides(overrides).build() {
+        stream.check()?;
+        // Like `rg`, an unreadable entry is skipped and the walk goes on.
+        let Ok(entry) = entry else {
+            continue;
+        };
+        if !entry.file_type().is_some_and(|kind| kind.is_file()) {
+            continue;
         }
-        names.extend_from_slice(bytes);
-        Ok(())
-    });
-    match result {
-        Ok(()) => Ok((names, false)),
-        Err(SearchError::LimitExceeded) if truncated => Ok((names, true)),
-        Err(error) => Err(error),
+        let Some(path) = entry
+            .path()
+            .strip_prefix(&base)
+            .ok()
+            .and_then(Path::to_str)
+            .filter(|path| relative(path).is_ok())
+        else {
+            continue;
+        };
+        size += path.len() + 1;
+        if size > OPERATION_QUEUE_LIMIT {
+            return Ok((names, true));
+        }
+        names.push(path.to_owned());
     }
+    Ok((names, false))
 }
 
 fn find_file_names(
-    rg: &Path,
     workspace: &Workspace,
     query: &str,
     stream: &mut Stream,
@@ -656,30 +629,19 @@ fn find_file_names(
     let root = workspace
         .directory_handle()
         .map_err(|_| SearchError::Unauthorized)?;
-    let (names, mut truncated) = discover(rg, &root, &[], stream)?;
+    let (names, mut truncated) = discover(&root, &[], stream)?;
 
     let mut chunk = Vec::new();
     let mut chunk_size = FILE_NAME_EVENT_OVERHEAD;
     // Allow for the final status event as well as the path chunks.
     let mut response_size = STREAM_CHUNK_LIMIT + chunk_size;
-    for record in names.split_inclusive(|byte| *byte == 0) {
+    for path in names {
         stream.check()?;
-        // Discovery can be cut in the middle of a name.
-        let Some(bytes) = record.strip_suffix(&[0]) else {
-            break;
-        };
-        let Ok(path) = std::str::from_utf8(bytes) else {
-            continue;
-        };
-        let path = path.strip_prefix("./").unwrap_or(path);
-        let Ok(relative) = relative(path) else {
-            continue;
-        };
-        if !path.to_lowercase().contains(query) || !is_project_file(&root, relative)? {
+        if !path.to_lowercase().contains(query) || !is_project_file(&root, Path::new(&path))? {
             continue;
         }
 
-        let path_size = serde_json::to_vec(path)
+        let path_size = serde_json::to_vec(&path)
             .map_err(|_| SearchError::Internal)?
             .len()
             + 1;
@@ -702,7 +664,7 @@ fn find_file_names(
             })?;
             chunk_size = FILE_NAME_EVENT_OVERHEAD;
         }
-        chunk.push(path.to_owned());
+        chunk.push(path);
         stream.count += 1;
         chunk_size += path_size;
         response_size += chunk_overhead + path_size;
@@ -740,247 +702,101 @@ fn is_project_file(root: &File, relative: &Path) -> Result<bool, SearchError> {
 }
 
 fn search(
-    rg: &Path,
     workspace: &Workspace,
     query: &SearchQuery,
     stream: &mut Stream,
 ) -> Result<(), SearchError> {
+    // Compile before discovery, so an invalid pattern fails even without eligible files.
+    let pattern = if query.regex {
+        query.pattern.clone()
+    } else {
+        regex::escape(&query.pattern)
+    };
+    let matcher = match RegexBuilder::new(&pattern).size_limit(REGEX_LIMIT).build() {
+        Ok(matcher) => matcher,
+        Err(error) => {
+            let text: String = error.to_string().chars().take(8192).collect();
+            stream.diagnostic = Some(text);
+            return Err(SearchError::InvalidInput);
+        }
+    };
     let root = workspace
         .directory_handle()
         .map_err(|_| SearchError::Unauthorized)?;
-    // Compile even when discovery finds no eligible file. Stdin is a closed /dev/null.
-    let mut validate = command(rg, &root);
-    validate
-        .args(["--regex-size-limit=10M", "--regexp"])
-        .arg(&query.pattern);
-    if !query.regex {
-        validate.arg("--fixed-strings");
-    }
-    validate.args(["--", "-"]);
-    run_rg(&mut validate, stream, |_, _| Ok(()))?;
-    let (names, truncated) = discover(rg, &root, &query.excludes, stream)?;
+    let (paths, truncated) = discover(&root, &query.excludes, stream)?;
     if truncated {
         return Err(SearchError::LimitExceeded);
     }
-    let paths = names
-        .split(|byte| *byte == 0)
-        .filter(|path| !path.is_empty())
-        .map(|bytes| {
-            let text = std::str::from_utf8(bytes).map_err(|_| SearchError::InvalidInput)?;
-            let text = text.strip_prefix("./").unwrap_or(text);
-            relative(text)?;
-            Ok(text.to_owned())
-        })
-        .collect::<Result<Vec<_>, SearchError>>()?;
-    for batch in paths.chunks(32) {
+    for path in paths {
         stream.check()?;
-        let mut handles = Vec::new();
-        let mut aliases = HashMap::new();
-        for path in batch {
-            if !query.extensions.is_empty()
-                && !Path::new(path)
-                    .extension()
-                    .and_then(|e| e.to_str())
-                    .is_some_and(|e| query.extensions.iter().any(|x| x == e))
-            {
-                continue;
-            }
-            let handle = workspace
-                .open_file(Path::new(path))
-                .map_err(|_| SearchError::Unauthorized)?;
-            if handle
-                .metadata()
-                .map_err(|_| SearchError::ToolFailed)?
-                .len()
-                > FILE_LIMIT as u64
-            {
-                return Err(SearchError::LimitExceeded);
-            }
-            let alias = format!("/proc/{}/fd/{}", std::process::id(), handle.as_raw_fd());
-            aliases.insert(alias, path.clone());
-            handles.push(handle);
-        }
-        if handles.is_empty() {
+        if !query.extensions.is_empty()
+            && !Path::new(&path)
+                .extension()
+                .and_then(|e| e.to_str())
+                .is_some_and(|e| query.extensions.iter().any(|x| x == e))
+        {
             continue;
         }
-        let mut search = command(rg, &root);
-        search.args([
-            "--json",
-            "--line-buffered",
-            "--no-mmap",
-            "--no-heading",
-            "--color=never",
-            "--regex-size-limit=10M",
-        ]);
-        if !query.regex {
-            search.arg("--fixed-strings");
+        let handle = workspace
+            .open_file(Path::new(&path))
+            .map_err(|_| SearchError::Unauthorized)?;
+        let mut bytes = Vec::new();
+        handle
+            .take(FILE_LIMIT as u64 + 1)
+            .read_to_end(&mut bytes)
+            .map_err(|_| SearchError::ToolFailed)?;
+        if bytes.len() > FILE_LIMIT {
+            return Err(SearchError::LimitExceeded);
         }
-        search.arg("--regexp").arg(&query.pattern).arg("--");
-        for alias in aliases.keys() {
-            search.arg(alias);
+        // Like `rg`, files with a NUL byte are binary. Byte ranges need UTF-8 text.
+        if bytes.contains(&0) {
+            continue;
         }
-        let mut pending = Vec::new();
-        run_rg(&mut search, stream, |bytes, stream| {
-            for byte in bytes {
-                if *byte == b'\n' {
-                    parse_match(&pending, &aliases, stream)?;
-                    pending.clear();
-                } else {
-                    if pending.len() >= STREAM_CHUNK_LIMIT {
-                        return Err(SearchError::LimitExceeded);
-                    }
-                    pending.push(*byte);
-                }
-            }
-            Ok(())
-        })?;
-        if !pending.is_empty() {
-            return Err(SearchError::ToolFailed);
-        }
+        let Ok(text) = std::str::from_utf8(&bytes) else {
+            continue;
+        };
+        search_text(&matcher, &path, text, stream)?;
     }
     Ok(())
 }
-fn parse_match(
-    line: &[u8],
-    aliases: &HashMap<String, String>,
+
+fn search_text(
+    matcher: &Regex,
+    path: &str,
+    text: &str,
     stream: &mut Stream,
 ) -> Result<(), SearchError> {
-    let value: serde_json::Value =
-        serde_json::from_slice(line).map_err(|_| SearchError::ToolFailed)?;
-    if value["type"] != "match" {
-        return Ok(());
-    }
-    let data = &value["data"];
-    let alias = data["path"]["text"]
-        .as_str()
-        .ok_or(SearchError::InvalidInput)?;
-    let path = aliases.get(alias).ok_or(SearchError::Unauthorized)?.clone();
-    let text = data["lines"]["text"]
-        .as_str()
-        .ok_or(SearchError::InvalidInput)?
-        .to_owned();
-    let line = data["line_number"]
-        .as_u64()
-        .ok_or(SearchError::ToolFailed)?;
-    let ranges = data["submatches"]
-        .as_array()
-        .ok_or(SearchError::ToolFailed)?
-        .iter()
-        .map(|range| {
-            let start = usize::try_from(range["start"].as_u64().ok_or(SearchError::ToolFailed)?)
-                .map_err(|_| SearchError::ToolFailed)?;
-            let end = usize::try_from(range["end"].as_u64().ok_or(SearchError::ToolFailed)?)
-                .map_err(|_| SearchError::ToolFailed)?;
-            if start > end || end > text.len() {
-                return Err(SearchError::ToolFailed);
-            }
-            Ok(ByteRange { start, end })
-        })
-        .collect::<Result<Vec<_>, SearchError>>()?;
-    if stream.count + ranges.len() > SEARCH_RESULT_LIMIT {
-        return Err(SearchError::LimitExceeded);
-    }
-    let count = ranges.len();
-    stream.emit(StreamPayload::Match {
-        result: SearchMatch {
-            path,
-            line,
-            text,
-            ranges,
-        },
-    })?;
-    stream.count += count;
-    Ok(())
-}
-fn run_rg(
-    command: &mut Command,
-    stream: &mut Stream,
-    mut consume: impl FnMut(&[u8], &mut Stream) -> Result<(), SearchError>,
-) -> Result<(), SearchError> {
-    stream.check()?;
-    let mut child = command.spawn().map_err(|e| {
-        if e.kind() == io::ErrorKind::NotFound {
-            SearchError::ToolMissing
-        } else {
-            SearchError::ToolFailed
-        }
-    })?;
-    let result = (|| {
-        let mut out = child.stdout.take().ok_or(SearchError::Internal)?;
-        let mut err = child.stderr.take().ok_or(SearchError::Internal)?;
-        fcntl_setfl(
-            &out,
-            fcntl_getfl(&out).map_err(|_| SearchError::Internal)? | OFlags::NONBLOCK,
-        )
-        .map_err(|_| SearchError::Internal)?;
-        fcntl_setfl(
-            &err,
-            fcntl_getfl(&err).map_err(|_| SearchError::Internal)? | OFlags::NONBLOCK,
-        )
-        .map_err(|_| SearchError::Internal)?;
-        let mut errors = Vec::new();
-        let (mut out_end, mut err_end) = (false, false);
-        let mut status = None;
-        loop {
+    for (index, line) in text.split_inclusive('\n').enumerate() {
+        if index % 1024 == 0 {
             stream.check()?;
-            for _ in 0..8 {
-                let mut bytes = [0; 8192];
-                match out.read(&mut bytes) {
-                    Ok(0) => {
-                        out_end = true;
-                        break;
-                    }
-                    Ok(n) => consume(&bytes[..n], stream)?,
-                    Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
-                    Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
-                    Err(_) => return Err(SearchError::ToolFailed),
-                }
-            }
-            for _ in 0..8 {
-                let mut bytes = [0; 8192];
-                match err.read(&mut bytes) {
-                    Ok(0) => {
-                        err_end = true;
-                        break;
-                    }
-                    Ok(n) => {
-                        if errors.len() + n > STREAM_CHUNK_LIMIT {
-                            return Err(SearchError::LimitExceeded);
-                        }
-                        errors.extend_from_slice(&bytes[..n]);
-                    }
-                    Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
-                    Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
-                    Err(_) => return Err(SearchError::ToolFailed),
-                }
-            }
-            if status.is_none() {
-                status = child.try_wait().map_err(|_| SearchError::ToolFailed)?;
-            }
-            if let Some(status) = status
-                && out_end
-                && err_end
-            {
-                if !errors.is_empty() {
-                    let text = redact_text(&String::from_utf8_lossy(&errors));
-                    let mut chars = text.chars();
-                    let mut excerpt: String = chars.by_ref().take(8192).collect();
-                    if chars.next().is_some() {
-                        excerpt.push_str("\n[diagnóstico limitado a 8192 caracteres]");
-                    }
-                    stream.diagnostic = Some(excerpt);
-                }
-                return if matches!(status.code(), Some(0 | 1)) {
-                    Ok(())
-                } else {
-                    Err(SearchError::ToolFailed)
-                };
-            }
-            thread::sleep(POLL);
         }
-    })();
-    terminate_process_group(&mut child).map_err(|_| SearchError::CleanupFailed)?;
-    result
+        // Match without the terminator, as `rg` does; the event keeps the whole line.
+        let ranges: Vec<_> = matcher
+            .find_iter(line.strip_suffix('\n').unwrap_or(line))
+            .filter(|found| !found.is_empty())
+            .map(|found| ByteRange {
+                start: found.start(),
+                end: found.end(),
+            })
+            .collect();
+        if ranges.is_empty() {
+            continue;
+        }
+        if stream.count + ranges.len() > SEARCH_RESULT_LIMIT {
+            return Err(SearchError::LimitExceeded);
+        }
+        let count = ranges.len();
+        stream.emit(StreamPayload::Match {
+            result: SearchMatch {
+                path: path.to_owned(),
+                line: index as u64 + 1,
+                text: line.to_owned(),
+                ranges,
+            },
+        })?;
+        stream.count += count;
+    }
+    Ok(())
 }
 
 struct HandlerDrop(Arc<AtomicBool>);
@@ -1197,6 +1013,59 @@ mod tests {
                 ..
             }
         ));
+        std::fs::remove_dir_all(path).unwrap();
+    }
+
+    #[test]
+    fn discovery_and_text_search_stop_on_cancel_and_deadline() {
+        let path = std::env::temp_dir().join(format!("arp-search-cancel-{}", Uuid::new_v4()));
+        std::fs::create_dir(&path).unwrap();
+        std::fs::write(path.join("a.php"), "needle\n".repeat(4096)).unwrap();
+        let workspaces = WorkspaceRegistry::new().unwrap();
+        let target = WorkspaceTarget {
+            php_target: "7.0".into(),
+            laravel_major: None,
+        };
+        let workspace = workspaces.open("main", path.clone(), target).unwrap();
+        let (sender, _receiver) = mpsc::sync_channel(QUEUE);
+        let mut stream = Stream {
+            id: SearchId(Uuid::new_v4()),
+            next: 0,
+            count: 0,
+            sender,
+            cancel: Arc::new(AtomicBool::new(true)),
+            cleanup_failed: Arc::new(AtomicBool::new(false)),
+            end: Arc::new(Mutex::new(None)),
+            deadline: None,
+            diagnostic: None,
+        };
+        let query = SearchQuery {
+            pattern: "needle".into(),
+            regex: false,
+            extensions: vec![],
+            excludes: vec![],
+        };
+        assert_eq!(
+            search(&workspace, &query, &mut stream),
+            Err(SearchError::Cancelled)
+        );
+        assert_eq!(
+            find_file_names(&workspace, "a", &mut stream),
+            Err(SearchError::Cancelled)
+        );
+        let matcher = Regex::new("needle").unwrap();
+        let text = "needle\n".repeat(4096);
+        assert_eq!(
+            search_text(&matcher, "a.php", &text, &mut stream),
+            Err(SearchError::Cancelled)
+        );
+        stream.cancel.store(false, Ordering::Release);
+        stream.deadline = Some(Instant::now());
+        assert_eq!(
+            search(&workspace, &query, &mut stream),
+            Err(SearchError::Timeout)
+        );
+        assert_eq!(stream.next, 0, "nothing is emitted after a stop");
         std::fs::remove_dir_all(path).unwrap();
     }
 }

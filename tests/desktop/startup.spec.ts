@@ -2,7 +2,12 @@ import { $, browser } from '@wdio/globals'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import assert from 'node:assert/strict'
-import { chooseMenu, openPath } from './menu'
+import {
+  answerTrust,
+  chooseMenu,
+  expectRememberedTrust,
+  openPath,
+} from './menu'
 import { selectPhp82 } from './analysis'
 
 const demo = process.env.ARP_STARTUP_DEMO
@@ -20,6 +25,7 @@ const expectedTarget = process.env.ARP_STARTUP_TARGET ?? 'PHP 8.2 (plataforma)'
     // WebKitWebDriver omits text clipped by overflow from getText.
     const labelText = async () => String(await label.getProperty('innerText'))
     await label.waitForDisplayed()
+    await answerTrust(false)
     const initial = await labelText()
     assert.match(initial, /^repo · /)
     assert.ok((await $('.project-info').getText()).includes(expectedTarget))
@@ -42,11 +48,9 @@ const expectedTarget = process.env.ARP_STARTUP_TARGET ?? 'PHP 8.2 (plataforma)'
     await chooseMenu('Arquivo', 'project.close')
     await $('[data-testid="workspace-open"]').click()
     await label.waitForDisplayed()
+    // ADR 023: the same folder, trusted above, reopens trusted without asking.
+    await expectRememberedTrust()
     assert.notEqual(await labelText(), initial)
     assert.ok((await $('.project-info').getText()).includes(expectedTarget))
-    assert.equal(
-      await $('[data-testid="workspace-trust"]').getText(),
-      'Confiar no projeto',
-    )
   },
 )

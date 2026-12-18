@@ -8,6 +8,7 @@ for (const policy of ['restricted', 'candidate'] as const) {
     this.timeout(30000)
     await browser.url(`/tests/browser/editor.html?styles=${policy}`)
     await $('[data-testid="workspace-open"]').click()
+    await $('[data-testid="trust-later"]').click()
     await $('[data-testid="workspace-trust"]').waitForDisplayed()
     await $('[role="menubar"]').waitForDisplayed()
     assert.equal(await $('#relative-file-path').isExisting(), false)

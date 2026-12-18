@@ -52,11 +52,16 @@ it('compara por escopo, distingue ausência de vazio e descarta modelos ao fecha
     return { id }
   })
   panel = mount(GitPanel, { props: { workspaceId: id, trusted: true } })
+  await flushPromises()
   await panel.get('[data-testid="git-status"]').trigger('click')
   await flushPromises()
   await panel
     .findAll('button')
-    .find((button) => button.text() === 'Comparar selecionado')!
+    .find((button) =>
+      [button.text(), button.attributes('title')].includes(
+        'Comparar selecionado',
+      ),
+    )!
     .trigger('click')
   await flushPromises()
   expect(mock.invoke).toHaveBeenCalledWith(
@@ -70,7 +75,11 @@ it('compara por escopo, distingue ausência de vazio e descarta modelos ao fecha
   expect(mock.create).toHaveBeenCalledWith(expect.anything(), '', '')
   await panel
     .findAll('button')
-    .find((button) => button.text() === 'Fechar comparação Git')!
+    .find((button) =>
+      [button.text(), button.attributes('title')].includes(
+        'Fechar comparação Git',
+      ),
+    )!
     .trigger('click')
   expect(mock.dispose).toHaveBeenCalledOnce()
 })
@@ -106,15 +115,28 @@ it('cancela a operação ao trocar de arquivo e ignora resposta anterior', async
       })
       return { id }
     }
+    if (args.request.type !== 'fileComparison') {
+      // The side list and the graph load with the panel; this test is about comparisons.
+      args.onResult.onmessage({
+        operationId: id,
+        reply: { type: 'response', data: { type: 'completed' } },
+      })
+      return { id }
+    }
     channels.push(args.onResult)
     return { id: `comparison-${++comparisonCount}` }
   })
   panel = mount(GitPanel, { props: { workspaceId: id, trusted: true } })
+  await flushPromises()
   await panel.get('[data-testid="git-status"]').trigger('click')
   await flushPromises()
   const buttons = panel
     .findAll('button')
-    .filter((button) => button.text() === 'Comparar não selecionado')
+    .filter((button) =>
+      [button.text(), button.attributes('title')].includes(
+        'Comparar não selecionado',
+      ),
+    )
   await buttons[0]!.trigger('click')
   await flushPromises()
   await buttons[1]!.trigger('click')
@@ -195,11 +217,16 @@ it('cancela início tardio após revogação de confiança e não apresenta cont
     })
   })
   panel = mount(GitPanel, { props: { workspaceId: id, trusted: true } })
+  await flushPromises()
   await panel.get('[data-testid="git-status"]').trigger('click')
   await flushPromises()
   await panel
     .findAll('button')
-    .find((button) => button.text() === 'Comparar não selecionado')!
+    .find((button) =>
+      [button.text(), button.attributes('title')].includes(
+        'Comparar não selecionado',
+      ),
+    )!
     .trigger('click')
   await panel.setProps({ trusted: false })
   finishStart!({ id: 'late-operation' })
@@ -259,11 +286,16 @@ it('apresenta erro estruturado quando comparação Git é recusada', async () =>
     return { id }
   })
   panel = mount(GitPanel, { props: { workspaceId: id, trusted: true } })
+  await flushPromises()
   await panel.get('[data-testid="git-status"]').trigger('click')
   await flushPromises()
   await panel
     .findAll('button')
-    .find((button) => button.text() === 'Comparar não selecionado')!
+    .find((button) =>
+      [button.text(), button.attributes('title')].includes(
+        'Comparar não selecionado',
+      ),
+    )!
     .trigger('click')
   await flushPromises()
   expect(
@@ -311,17 +343,26 @@ it('envia caminhos literais para staging e mostra diff como texto', async () => 
     }
   })
   panel = mount(GitPanel, { props: { workspaceId: id, trusted: true } })
+  await flushPromises()
   await panel.get('[data-testid="git-status"]').trigger('click')
   await flushPromises()
   const stage = panel
     .findAll('button')
-    .find((button) => button.text() === 'Selecionar para commit')!
+    .find((button) =>
+      [button.text(), button.attributes('title')].includes(
+        'Selecionar para commit',
+      ),
+    )!
   await stage.trigger('click')
   await flushPromises()
   expect(requests).toContainEqual({ type: 'stage', paths: ['src/a.php'] })
   await panel
     .findAll('button')
-    .find((button) => button.text() === 'Diff não selecionado')!
+    .find((button) =>
+      [button.text(), button.attributes('title')].includes(
+        'Diff não selecionado',
+      ),
+    )!
     .trigger('click')
   await flushPromises()
   expect(panel.get('[data-testid="git-diff"]').text()).toBe(
@@ -363,7 +404,6 @@ it('separa staged, unstaged, não rastreados e conflitos, atualizando após oper
     return { id }
   })
   panel = mount(GitPanel, { props: { workspaceId: id, trusted: true } })
-  await panel.get('[data-testid="git-status"]').trigger('click')
   await flushPromises()
   expect(panel.get('[data-testid="git-staged-files"]').text()).toContain(
     'both.php',
@@ -431,6 +471,7 @@ it('marca como desatualizado o status preservado após falha de atualização', 
     return { id }
   })
   panel = mount(GitPanel, { props: { workspaceId: id, trusted: true } })
+  await flushPromises()
   await panel.get('[data-testid="git-status"]').trigger('click')
   await flushPromises()
   await panel.get('[data-testid="git-status"]').trigger('click')
@@ -479,6 +520,7 @@ it('marca como desatualizado se a atualização após stage falhar', async () =>
     return { id }
   })
   panel = mount(GitPanel, { props: { workspaceId: id, trusted: true } })
+  await flushPromises()
   await panel.get('[data-testid="git-status"]').trigger('click')
   await flushPromises()
   await panel.get('[data-testid="git-unstaged-files"] button').trigger('click')
@@ -530,16 +572,27 @@ it('preserva o OID e a falha de sincronização no commit e push', async () => {
     }
   })
   panel = mount(GitPanel, { props: { workspaceId: id, trusted: true } })
+  await flushPromises()
   await panel
     .findAll('button')
-    .find((button) => button.text() === 'Selecionar remoto bare local…')!
+    .find((button) =>
+      [button.text(), button.attributes('title')].includes(
+        'Selecionar remoto bare local…',
+      ),
+    )!
     .trigger('click')
   await panel.get('[data-testid="git-review-open"]').trigger('click')
   await flushPromises()
+  // In a narrow panel the review sits in the centre column, so that tab is shown.
+  expect(panel.get('.git-columns').attributes('data-tab')).toBe('center')
   await panel.get('textarea').setValue('revisado pelo usuário')
   await panel
     .findAll('button')
-    .find((button) => button.text() === 'Criar commit e enviar')!
+    .find((button) =>
+      [button.text(), button.attributes('title')].includes(
+        'Criar commit e enviar',
+      ),
+    )!
     .trigger('click')
   await flushPromises()
   expect(requests).toContainEqual({
@@ -630,6 +683,8 @@ it('atualiza revisão alterada no disco e exige nova confirmação antes do comm
   panel = mount(GitPanel, {
     props: { workspaceId: id, trusted: true, dirtyPaths: ['src/demo.php'] },
   })
+  await flushPromises()
+  requests.length = 0
   await panel.get('[data-testid="git-review-open"]').trigger('click')
   await flushPromises()
   expect(requests).toEqual([{ type: 'status' }, { type: 'diff', staged: true }])
@@ -652,4 +707,31 @@ it('atualiza revisão alterada no disco e exige nova confirmação antes do comm
     { type: 'commit', message: 'revisado', push: false },
   ])
   expect(panel.text()).toContain('Commit bbbbbbbbbbbb criado localmente')
+})
+it('atende o pedido de branches do rodapé depois da leitura de status em andamento', async () => {
+  let release: (() => void) | undefined
+  mock.invoke.mockImplementation(async (command, args) => {
+    if (command !== 'git_start') return
+    const reply = (data: unknown) =>
+      args.onResult.onmessage({
+        operationId: id,
+        reply: { type: 'response', data },
+      })
+    if (args.request.type === 'status')
+      release = () => reply({ type: 'status', entries: [] })
+    else reply({ type: 'completed' })
+    return { id }
+  })
+  panel = mount(GitPanel, { props: { workspaceId: id, trusted: true } })
+  await flushPromises()
+  ;(panel.vm as unknown as { openBranches: () => void }).openBranches()
+  await flushPromises()
+  expect(panel.find('[data-testid="git-branch-comparison"]').exists()).toBe(
+    false,
+  )
+  release!()
+  await flushPromises()
+  expect(panel.find('[data-testid="git-branch-comparison"]').exists()).toBe(
+    true,
+  )
 })

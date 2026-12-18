@@ -3652,3 +3652,156 @@ fn symlink_parent_conflicts_are_rejected_without_reading_external_sentinels() {
         sentinel_before
     );
 }
+
+#[test]
+fn upstream_head_pull_and_push_follow_the_branch_upstream_without_force() {
+    let demo = DemoGit::new();
+    let peer = demo.clone("upstream-peer");
+    let (registry, workspace) = trusted(&demo);
+    let service = GitService::new(None).unwrap();
+    let cancel = AtomicBool::new(false);
+    let run = |request| service.execute(&registry, "main", workspace.id(), request, &cancel);
+    let GitResponse::Head { branch, upstream } = run(GitRequest::Head {}).unwrap() else {
+        panic!("head response")
+    };
+    assert_eq!(branch.as_deref(), Some("main"));
+    assert_eq!(upstream.as_deref(), Some("origin/main"));
+
+    fs::write(peer.join("peer.txt"), "peer\n").unwrap();
+    assert!(demo.git_at(&peer, ["add", "peer.txt"]).status.success());
+    assert!(
+        demo.git_at(&peer, ["commit", "-m", "peer"])
+            .status
+            .success()
+    );
+    assert!(
+        demo.git_at(&peer, ["push", "origin", "main"])
+            .status
+            .success()
+    );
+    run(GitRequest::PullUpstream {}).unwrap();
+    assert_eq!(
+        fs::read_to_string(demo.repo.join("peer.txt")).unwrap(),
+        "peer\n"
+    );
+
+    fs::write(demo.repo.join("local.txt"), "local\n").unwrap();
+    demo.ok(["add", "local.txt"]);
+    demo.ok(["commit", "-m", "local"]);
+    run(GitRequest::PushUpstream {}).unwrap();
+    let remote_main = |demo: &DemoGit| {
+        String::from_utf8_lossy(
+            &demo
+                .git_at(&demo.remote, ["rev-parse", "refs/heads/main"])
+                .stdout,
+        )
+        .trim()
+        .to_owned()
+    };
+    assert_eq!(remote_main(&demo), demo.ok(["rev-parse", "HEAD"]).trim());
+
+    assert!(
+        demo.git_at(&peer, ["pull", "--ff-only", "origin", "main"])
+            .status
+            .success()
+    );
+    fs::write(peer.join("peer.txt"), "peer advance\n").unwrap();
+    assert!(
+        demo.git_at(&peer, ["commit", "-am", "advance"])
+            .status
+            .success()
+    );
+    assert!(
+        demo.git_at(&peer, ["push", "origin", "main"])
+            .status
+            .success()
+    );
+    let peer_head = remote_main(&demo);
+    fs::write(demo.repo.join("local.txt"), "diverge\n").unwrap();
+    demo.ok(["commit", "-am", "diverge"]);
+    let error = run(GitRequest::PushUpstream {}).unwrap_err();
+    assert_eq!(error.code, GitErrorCode::ToolFailed);
+    assert!(
+        error.message.starts_with("Push rejeitado"),
+        "{}",
+        error.message
+    );
+    assert_eq!(remote_main(&demo), peer_head);
+}
+
+#[test]
+fn upstream_sync_explains_detached_head_and_missing_upstream() {
+    let demo = DemoGit::new();
+    let (registry, workspace) = trusted(&demo);
+    let service = GitService::new(None).unwrap();
+    let cancel = AtomicBool::new(false);
+    let run = |request| service.execute(&registry, "main", workspace.id(), request, &cancel);
+    demo.ok(["switch", "-c", "solo"]);
+    let GitResponse::Head { branch, upstream } = run(GitRequest::Head {}).unwrap() else {
+        panic!("head response")
+    };
+    assert_eq!((branch.as_deref(), upstream), (Some("solo"), None));
+    let error = run(GitRequest::PushUpstream {}).unwrap_err();
+    assert_eq!(error.code, GitErrorCode::InvalidInput);
+    assert!(
+        error.message.contains("não tem upstream"),
+        "{}",
+        error.message
+    );
+
+    demo.ok(["switch", "--detach", "main"]);
+    let GitResponse::Head { branch, upstream } = run(GitRequest::Head {}).unwrap() else {
+        panic!("head response")
+    };
+    assert_eq!((branch, upstream), (None, None));
+    let error = run(GitRequest::PullUpstream {}).unwrap_err();
+    assert!(
+        error.message.starts_with("HEAD destacado"),
+        "{}",
+        error.message
+    );
+}
+
+#[test]
+fn upstream_sync_refuses_repository_commands_credentials_and_transports() {
+    let demo = DemoGit::new();
+    let (registry, workspace) = trusted(&demo);
+    let service = GitService::new(None).unwrap();
+    let cancel = AtomicBool::new(false);
+    let run = |request| service.execute(&registry, "main", workspace.id(), request, &cancel);
+    for (key, value) in [
+        ("core.sshCommand", "ssh -o ProxyCommand=false"),
+        ("core.askPass", "/bin/true"),
+        ("credential.helper", "store"),
+        ("http.proxy", "http://127.0.0.1:9"),
+        ("url.file:///tmp/other.insteadOf", "origin-alias"),
+        ("remote.origin.uploadpack", "/bin/true"),
+        ("remote.origin.receivepack", "/bin/true"),
+    ] {
+        demo.ok(["config", key, value]);
+        let error = run(GitRequest::PullUpstream {}).unwrap_err();
+        assert_eq!(error.code, GitErrorCode::InvalidInput, "{key}");
+        assert!(
+            error.message.contains(&key.to_ascii_lowercase()),
+            "{key}: {}",
+            error.message
+        );
+        demo.ok(["config", "--unset", key]);
+    }
+
+    let marker = demo.root.join("ext-ran");
+    demo.ok([
+        "remote",
+        "set-url",
+        "origin",
+        &format!("ext::sh -c touch% {}", marker.display()),
+    ]);
+    let error = run(GitRequest::PullUpstream {}).unwrap_err();
+    assert_eq!(error.code, GitErrorCode::ToolFailed);
+    assert!(
+        error.message.contains("transporte não permitido"),
+        "{}",
+        error.message
+    );
+    assert!(!marker.exists());
+}

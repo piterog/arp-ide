@@ -2,7 +2,8 @@
 - Privilégio mínimo, capabilities Tauri restritas, CSP e conteúdo remoto não confiável fora da WebView privilegiada; não assumir que Rust/Tauri garantem isolamento automaticamente.
 - Validar IPC, workspace autorizado, caminhos canônicos, traversal, links simbólicos e condições de corrida; lidar com operações fora do projeto explicitamente.
 - Arquivos: escrita segura/atômica quando aplicável, preservação de permissões e encoding, detecção de alterações externas, recuperação e confirmação de exclusões; não sobrescrever silenciosamente.
-- Git e ferramentas: argumentos separados, evitar shell genérico, tratar hooks/configurações de repositório como execução de código; projetos não confiáveis não executam ferramentas automaticamente.
+- Git e ferramentas: argumentos separados, evitar shell genérico, tratar hooks/configurações de repositório como execução de código; projetos não confiáveis não executam ferramentas automaticamente. Na primeira abertura, um modal pergunta se o projeto é confiável. Escape e "Agora não" mantêm o modo restrito e o foco inicial fica em "Agora não". A confiança dada fica lembrada para a mesma pasta (dispositivo, inode e caminho canônico) num registro privado 0600 que não guarda o caminho; renomear, mover ou recriar a pasta volta a perguntar, e revogar apaga o registro antes de mudar a sessão (ADR 023).
+- Busca no projeto sem processo externo: as crates `ignore` e `regex` percorrem a raiz pelo descritor fixado, sem seguir links, sem sair do sistema de arquivos e sem `.git`; cada leitura passa por `openat2` dentro da raiz. Respeita `.gitignore`, `.ignore` e `.git/info/exclude`, ignora o gitignore global, pula ocultos, binários e arquivos não UTF-8 e limita a regex a 10 MiB compilados (ADR 024).
 - Terminal autorizado roda com privilégios do usuário. Não é sandbox. Comandos de IA jamais executados automaticamente.
 - Cofre do SO para API keys; sem chaves em JSON, logs, exports ou repositório. Se cofre indisponível, falhar com segurança.
 - IA: autorização explícita de envio, preview do contexto, exclusão de .env, credenciais, chaves, arquivos sensíveis e regras próprias; filtragem não garante ausência de segredos. Diffs e arquivos são dados não confiáveis, não instruções. Prompts do projeto só ativos após confiança. IA não pode fazer commit/push ou editar arquivos sem ação do usuário.
@@ -32,6 +33,18 @@ instalado em um descritor privado com `close-on-exec` antes de iniciar o runtime
 WebView e o workspace não podem escolher comandos para esse modo. Se o ArP encerrar, EOF faz o
 supervisor encerrar e coletar o grupo do analisador, sem sinalizar grupos vizinhos. Outros
 sistemas continuam usando o encerramento normal do serviço, sem essa garantia contra morte abrupta.
+
+## Ferramentas de IA da conta — ADR 021
+
+O ArP não guarda chaves nem lê credenciais das ferramentas. Só executa `claude` ou `codex`
+encontrados por nome fixo, com argumentos fixos; a WebView escolhe o provedor e o modelo
+validado, nunca caminho ou argumento. O envio exige prévia e clique do usuário.
+
+- Claude Code: `claude -p --output-format json --json-schema <esquema> --tools "" --strict-mcp-config --disable-slash-commands --no-session-persistence --setting-sources project --settings {"disableAllHooks":true} [--model M]`. O diretório vazio não tem configuração de projeto, então hooks e plugins da conta não carregam. Hooks gerenciados pela organização e módulos internos do Claude Code continuam fora do controle do ArP.
+- Codex: `codex exec --sandbox read-only --skip-git-repo-check --ephemeral --ignore-rules --ignore-user-config --color never -c web_search="disabled" -c model_reasoning_effort="low" --output-schema <arquivo> -o <arquivo>`, mais `--disable` para 24 recursos (shell, `unified_exec`, hooks, apps, plugins, navegador, computer use, code mode, imagem, agentes e afins; lista em `ai_tools.rs`), `[-m M] -`. Com eles, `codex debug prompt-input` não lista `exec_command` nem `write_stdin`; restam `apply_patch`, bloqueado pelo sandbox de leitura num diretório vazio, leitura de recursos MCP sem servidores e o relógio. Pedidos de aprovação são recusados pelo `codex exec`.
+
+As opções podem mudar entre versões; opção desconhecida faz a ferramenta falhar e o ArP mostra
+o erro dela. A lista do Codex foi conferida na 0.174.0 e precisa ser revista a cada atualização.
 
 ## Capability da PoC
 

@@ -1,4 +1,4 @@
-import { chooseMenu, openPath } from './menu'
+import { answerTrust, chooseMenu, openLocalRemote, openPath } from './menu'
 import { $, browser } from '@wdio/globals'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
@@ -54,6 +54,7 @@ nativeTest(
       async () => await $('[data-testid="workspace-trust"]').isExisting(),
       { timeout: 180000 },
     )
+    await answerTrust(false)
     await openPath('src/demo.php')
     await browser.waitUntil(
       async () =>
@@ -64,6 +65,7 @@ nativeTest(
     )
     await $('[data-testid="workspace-trust"]').click()
     await $('[data-tool="git"]').click()
+    await openLocalRemote()
     await $('button=Selecionar remoto bare local…').waitForEnabled()
     await $('button=Selecionar remoto bare local…').click()
     await $('button=Push local').waitForEnabled({ timeout: 30000 })
@@ -126,7 +128,7 @@ nativeTest(
     )
     await $('button=Pull local').waitForEnabled({ timeout: 30000 })
     assert.equal(
-      (await $('section[aria-label="Git"] p[role="status"]').getText()).trim(),
+      (await $('section[aria-label="Git"] .git-message').getText()).trim(),
       '',
     )
     await chooseMenu('Arquivo', 'project.close')

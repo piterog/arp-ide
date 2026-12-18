@@ -39,6 +39,8 @@ vi.mock('@xterm/addon-fit', () => ({
 const workspaceId = '123e4567-e89b-42d3-a456-426614174000'
 const terminalId = '123e4567-e89b-42d3-a456-426614174001'
 let panel: ReturnType<typeof mount> | undefined
+const closeSession = () =>
+  (panel!.vm as unknown as { close: () => Promise<boolean> }).close()
 beforeEach(() => {
   vi.clearAllMocks()
   vi.stubGlobal(
@@ -105,7 +107,8 @@ describe('terminal autorizado', () => {
       terminalId,
       bytes: Array.from(new TextEncoder().encode('é\r')),
     })
-    await panel.get('[data-testid="terminal-close"]').trigger('click')
+    // The tab's × calls the exposed close; the panel no longer has its own button.
+    await closeSession()
     await flushPromises()
     expect(mock.invoke).toHaveBeenCalledWith('terminal_close', {
       workspaceId,
@@ -140,7 +143,8 @@ describe('terminal autorizado', () => {
     panel = mount(TerminalPanel, { props: { workspaceId, trusted: true } })
     await panel.get('[data-testid="terminal-open"]').trigger('click')
     await flushPromises()
-    await panel.get('[data-testid="terminal-close"]').trigger('click')
+    void closeSession()
+    await flushPromises()
     expect(
       panel.get('[data-testid="terminal-open"]').attributes('disabled'),
     ).toBeDefined()

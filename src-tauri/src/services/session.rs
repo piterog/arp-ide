@@ -162,11 +162,14 @@ pub fn forget(
     workspace_id: WorkspaceId,
 ) -> Result<(), AppError> {
     let identity = workspaces.recovery_identity(window, workspace_id)?;
-    let Some(root) = private_dir(state_dir, identity, false)? else {
+    remove_record(state_dir, identity, &session_name(identity))
+}
+
+pub(super) fn remove_record(dir: &Path, workspace: (u64, u64), name: &str) -> Result<(), AppError> {
+    let Some(root) = private_dir(dir, workspace, false)? else {
         return Ok(());
     };
-    let name = session_name(identity);
-    if record(&root, &name)?.is_none() {
+    if record(&root, name)?.is_none() {
         return Ok(());
     }
     let dir = openat(
@@ -176,7 +179,7 @@ pub fn forget(
         Mode::empty(),
     )
     .map_err(storage)?;
-    match unlinkat(&dir, &name, AtFlags::empty()) {
+    match unlinkat(&dir, name, AtFlags::empty()) {
         Ok(()) => fsync(&dir).map_err(storage),
         Err(Errno::NOENT) => Ok(()),
         Err(error) => Err(storage(error)),

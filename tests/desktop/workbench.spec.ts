@@ -1,4 +1,4 @@
-import { chooseMenu } from './menu'
+import { answerTrust, chooseMenu, gitTab } from './menu'
 import { $, browser } from '@wdio/globals'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
@@ -35,6 +35,7 @@ desktopTest(
     await $('[data-testid="workspace-open"]').click()
     const close = $('[data-testid="workspace-trust"]')
     await close.waitForDisplayed({ timeout: 15000 })
+    await answerTrust(false)
     await $('[data-path="src"]').waitForDisplayed()
     await $('[data-path="src"]').click()
     await $('[data-path="src/demo.php"]').waitForDisplayed()
@@ -152,6 +153,7 @@ desktopTest(
     const diff = await review.getText()
     assert.ok(diff.includes('staged change for local preview'))
     assert.ok(!diff.includes('.env') && !diff.includes('edit B'))
+    await gitTab('Alterações')
     await $('[data-testid="git-message"]').setValue('demo: seleção revisada')
     await $('[data-testid="git-commit"]').click()
     await browser.waitUntil(async () =>

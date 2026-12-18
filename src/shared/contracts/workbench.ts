@@ -13,6 +13,8 @@ export interface OpenTarget {
 export interface Entry {
   path: string
   kind: 'file' | 'directory'
+  /** Matched by the project's ignore files (ADR 024); shown dimmed. */
+  ignored?: boolean
 }
 
 export interface EntryList {

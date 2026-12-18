@@ -343,9 +343,6 @@ onBeforeUnmount(() => {
     >
       Abrir terminal
     </button>
-    <button v-else type="button" data-testid="terminal-close" @click="close">
-      Encerrar terminal
-    </button>
     <button
       v-if="fallback && trusted"
       type="button"
