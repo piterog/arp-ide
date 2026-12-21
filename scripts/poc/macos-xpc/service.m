@@ -55,6 +55,47 @@
              @"writeError": @(writeError), @"networkError": @(networkError) });
 }
 
+// Apenas um comando fixo de versão, sem caminhos ou argumentos do cliente.
+- (void)probeGitVersionWithReply:(void (^)(NSDictionary *))reply {
+    NSTask *task = [NSTask new];
+    task.executableURL = [NSURL fileURLWithPath:@"/usr/bin/git"];
+    task.arguments = @[ @"--version" ];
+    task.environment = @{ @"PATH": @"/usr/bin:/bin", @"HOME": @"/nonexistent",
+                          @"GIT_CONFIG_NOSYSTEM": @"1", @"GIT_TERMINAL_PROMPT": @"0" };
+    NSPipe *output = [NSPipe pipe];
+    task.standardOutput = output;
+    task.standardError = [NSFileHandle fileHandleWithNullDevice];
+    NSError *error = nil;
+    if (![task launchAndReturnError:&error]) {
+        reply(@{ @"ok": @NO, @"reason": error.localizedDescription ?: @"launch failed" });
+        return;
+    }
+    for (int tick = 0; tick < 100 && task.running; tick++) usleep(50000);
+    if (task.running) {
+        [task terminate];
+        for (int tick = 0; tick < 20 && task.running; tick++) usleep(50000);
+        reply(@{ @"ok": @NO, @"reason": task.running ? @"timeout; cleanup not confirmed" : @"timeout" });
+        return;
+    }
+    int outputFD = output.fileHandleForReading.fileDescriptor;
+    int flags = fcntl(outputFD, F_GETFL);
+    if (flags < 0 || fcntl(outputFD, F_SETFL, flags | O_NONBLOCK) < 0) {
+        reply(@{ @"ok": @NO, @"reason": @"cannot configure output" });
+        return;
+    }
+    char outputBytes[256];
+    ssize_t outputSize = read(outputFD, outputBytes, sizeof(outputBytes));
+    if (outputSize < 0) {
+        reply(@{ @"ok": @NO, @"reason": @"cannot read output" });
+        return;
+    }
+    NSData *data = [NSData dataWithBytes:outputBytes length:(NSUInteger)outputSize];
+    NSString *version = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] ?: @"";
+    BOOL ok = task.terminationReason == NSTaskTerminationReasonExit && task.terminationStatus == 0 &&
+              [version hasPrefix:@"git version "];
+    reply(@{ @"ok": @(ok), @"reason": version, @"status": @(task.terminationStatus) });
+}
+
 - (BOOL)listener:(NSXPCListener *)listener
     shouldAcceptNewConnection:(NSXPCConnection *)connection {
     (void)listener;

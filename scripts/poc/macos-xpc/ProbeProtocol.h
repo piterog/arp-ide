@@ -8,4 +8,5 @@
     externalWrite:(NSString *)writePath
              port:(NSNumber *)port
             reply:(void (^)(NSDictionary *))reply;
+- (void)probeGitVersionWithReply:(void (^)(NSDictionary *))reply;
 @end

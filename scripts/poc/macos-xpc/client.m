@@ -86,6 +86,23 @@ static int probeContainment(id<ArpProbe> service) {
     return outcome;
 }
 
+static int probeGitVersion(id<ArpProbe> service) {
+    dispatch_semaphore_t done = dispatch_semaphore_create(0);
+    __block NSDictionary *result = nil;
+    [service probeGitVersionWithReply:^(NSDictionary *value) {
+        result = value;
+        dispatch_semaphore_signal(done);
+    }];
+    if (dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 15 * NSEC_PER_SEC)) != 0) {
+        fprintf(stderr, "sandboxed Git version probe: timeout\n");
+        return 1;
+    }
+    NSString *reason = [result[@"reason"] isKindOfClass:[NSString class]] ? result[@"reason"] : @"missing result";
+    printf("sandboxed Git version probe: ok=%d status=%d detail=%s\n",
+           [result[@"ok"] boolValue], [result[@"status"] intValue], reason.UTF8String);
+    return [result[@"ok"] boolValue] ? 0 : 1;
+}
+
 int main(void) {
     @autoreleasepool {
         NSXPCConnection *connection = [[NSXPCConnection alloc]
@@ -118,6 +135,7 @@ int main(void) {
         }
         puts("XPC probe: fixed reply received");
         int outcome = probeContainment(service);
+        if (outcome == 0) outcome = probeGitVersion(service);
         [connection invalidate];
         return outcome;
     }
