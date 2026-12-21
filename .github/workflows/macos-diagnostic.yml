@@ -1,0 +1,49 @@
+name: Diagnóstico macOS ARM64
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos-arm64:
+    name: Compilação de diagnóstico
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Obter a revisão
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.22.3
+          package-manager-cache: false
+
+      - name: Configurar Rust
+        run: |
+          rustup toolchain install 1.100.0 --profile minimal --target aarch64-apple-darwin
+          rustup override set 1.100.0
+
+      - name: Registrar ambiente
+        run: |
+          printf 'Commit: %s\n' "$GITHUB_SHA"
+          sw_vers
+          uname -m
+          test "$(uname -m)" = arm64
+          node --version
+          npm --version
+          rustc --version
+          cargo --version
+
+      - name: Instalar dependências do frontend
+        run: npm ci
+
+      - name: Verificar e compilar frontend
+        run: npm run build
+
+      - name: Verificar compilação Rust no macOS ARM64
+        run: cargo check --locked --manifest-path src-tauri/Cargo.toml --target aarch64-apple-darwin
