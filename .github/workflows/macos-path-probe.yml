@@ -1,0 +1,29 @@
+name: Experimento de descritores macOS
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macos-path-probe:
+    name: Experimento de descritores
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - name: Obter a revisão
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Registrar ambiente
+        run: |
+          printf 'Commit: %s\n' "$GITHUB_SHA"
+          sw_vers
+          uname -m
+          test "$(uname -m)" = arm64
+          python3 --version
+
+      - name: Testar primitivas em fixtures descartáveis
+        run: python3 -m unittest discover -s tests/integration -p 'macos_path_probe_test.py' -v
