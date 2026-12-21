@@ -8,6 +8,11 @@
 
 # Changelog
 
+## Título da janela com branch e pasta · 2026-12-18
+
+- O título da janela mostra `branch · pasta — ArP` (com `●` se houver alterações não salvas), para distinguir instâncias no Alt+Tab. A branch vem da leitura Git do próprio backend, só com o workspace confiável, e some ao revogar a confiança.
+- O lançador local ganha `StartupWMClass=arpi`, e o GNOME passa a mostrar o ícone do ArP no Alt+Tab. Quem instalou antes: apague `~/.local/share/applications/local.arp.poc.desktop` e rode `scripts/install-local.sh` de novo.
+
 ## Confiança lembrada, busca interna, Git à direita e árvore com ícones · 2026-12-18
 
 - Uma pasta já confiada reabre confiável, sem o modal. Renomear, mover ou recriar a pasta volta a perguntar, e revogar esquece. ADR 023.

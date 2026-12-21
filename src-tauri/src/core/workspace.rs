@@ -51,6 +51,8 @@ pub struct Workspace {
     closing: bool,
     #[serde(skip)]
     dirty: bool,
+    #[serde(skip)]
+    branch: Option<String>,
     label: String,
     analysis: Analysis,
 }
@@ -227,6 +229,7 @@ impl WorkspaceRegistry {
                     trust_generation: 0,
                     closing: false,
                     dirty: false,
+                    branch: None,
                     label,
                     analysis,
                 };
@@ -425,6 +428,7 @@ impl WorkspaceRegistry {
                 .checked_add(1)
                 .ok_or(WorkspaceError::StateUnavailable)?;
             workspace.trust = trust;
+            workspace.branch = None;
         }
         Ok(workspace.clone())
     }
@@ -461,6 +465,39 @@ impl WorkspaceRegistry {
         Ok(())
     }
 
+    /// Keeps the branch Git reported under this trust; a stale or unsafe name is dropped.
+    pub fn set_branch(
+        &self,
+        window: &str,
+        id: WorkspaceId,
+        trust_generation: u64,
+        branch: Option<String>,
+    ) -> Result<(), WorkspaceError> {
+        let mut workspaces = self.lock()?;
+        let workspace = Self::owned_workspace(&mut workspaces, window, id)?;
+        if workspace.closing
+            || workspace.trust != WorkspaceTrust::Trusted
+            || workspace.trust_generation != trust_generation
+        {
+            return Ok(());
+        }
+        workspace.branch = branch.filter(|name| plain_text(name));
+        Ok(())
+    }
+
+    /// "● branch · folder — ArP": the branch comes first, so Alt+Tab tells windows apart.
+    pub fn window_title(&self, window: &str) -> Result<String, WorkspaceError> {
+        let workspaces = self.lock()?;
+        let Some(workspace) = workspaces.get(window) else {
+            return Ok("ArP — Artisan PHP".into());
+        };
+        let dirty = if workspace.dirty { "● " } else { "" };
+        Ok(match &workspace.branch {
+            Some(branch) => format!("{dirty}{branch} · {} — ArP", workspace.label),
+            None => format!("{dirty}{} — ArP", workspace.label),
+        })
+    }
+
     fn lock(&self) -> Result<MutexGuard<'_, HashMap<String, Workspace>>, WorkspaceError> {
         self.workspaces
             .lock()
@@ -484,9 +521,19 @@ fn safe_label(path: &Path) -> String {
         .file_name()
         .and_then(|s| s.to_str())
         .unwrap_or("Projeto");
-    if raw.is_empty() || raw.chars().count()>128 || raw.chars().any(|c| c.is_control() || matches!(c,'/'|'\\'|'\u{061c}'|'\u{200e}'|'\u{200f}'|'\u{202a}'..='\u{202e}'|'\u{2066}'..='\u{2069}')) {
-        "Projeto".into()
-    } else {
+    if plain_text(raw) && !raw.contains(['/', '\\']) {
         raw.to_owned()
+    } else {
+        "Projeto".into()
     }
+}
+
+/// Short text without control or bidirectional characters, safe to show in window chrome.
+fn plain_text(raw: &str) -> bool {
+    !raw.is_empty()
+        && raw.chars().count() <= 128
+        && !raw.chars().any(|c| {
+            c.is_control()
+                || matches!(c, '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+        })
 }

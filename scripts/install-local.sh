@@ -17,6 +17,7 @@ if [[ ! "$command_path" =~ ^/[[:alnum:]_./+\ -]+$ || "$icon" == *$'\n'* || "$ico
   printf '%s\n' 'O caminho local contém caracteres incompatíveis com o lançador.' >&2
   exit 1
 fi
+# GTK names the window after the command (arpi); GNOME matches it to take this icon.
 desktop_entry() {
   cat <<EOF
 [Desktop Entry]
@@ -28,6 +29,7 @@ Icon=$icon
 Terminal=false
 Categories=Development;IDE;
 Keywords=arpi;PHP;Laravel;
+StartupWMClass=arpi
 EOF
 }
 

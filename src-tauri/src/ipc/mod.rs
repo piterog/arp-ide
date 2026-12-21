@@ -86,7 +86,9 @@ pub async fn workspace_open(
             return Ok(None);
         };
         return tauri::async_runtime::spawn_blocking(move || {
-            restore_trust(&app, &owner, current).map(Some)
+            let opened = restore_trust(&app, &owner, current)?;
+            refresh_title(&app, &owner);
+            Ok(Some(opened))
         })
         .await
         .map_err(|_| AppError::internal())?;
@@ -115,10 +117,27 @@ pub async fn workspace_open(
             return Err(crate::core::workspace::WorkspaceError::Unauthorized.into());
         }
         let opened = registry.get(&owner, opened.id())?;
-        restore_trust(&app, &owner, opened).map(Some)
+        let opened = restore_trust(&app, &owner, opened)?;
+        refresh_title(&app, &owner);
+        Ok(Some(opened))
     })
     .await
     .map_err(|_| AppError::internal())?
+}
+
+/// Names the branch and folder in the window title, which Alt+Tab and the taskbar show.
+fn refresh_title(app: &AppHandle, owner: &str) {
+    let titled = app
+        .state::<WorkspaceRegistry>()
+        .window_title(owner)
+        .map_err(AppError::from)
+        .and_then(|title| match app.get_webview_window(owner) {
+            Some(window) => window.set_title(&title).map_err(|_| AppError::internal()),
+            None => Ok(()),
+        });
+    if titled.is_err() {
+        eprintln!("INTERNAL while updating the window title");
+    }
 }
 
 fn workbench_dir(app: &AppHandle) -> Result<PathBuf, AppError> {
@@ -382,9 +401,9 @@ pub async fn workspace_set_trust(
         } else {
             trust::remember(&dir, &registry, &owner, id)?;
         }
-        registry
-            .set_trust(&owner, id, trust)
-            .map_err(AppError::from)
+        let updated = registry.set_trust(&owner, id, trust)?;
+        refresh_title(&app, &owner);
+        Ok(updated)
     })
     .await
     .map_err(|_| AppError::internal())?
@@ -396,9 +415,13 @@ pub async fn workspace_close(
     id: WorkspaceId,
 ) -> Result<(), AppError> {
     let owner = window.label().to_owned();
-    tauri::async_runtime::spawn_blocking(move || teardown_workspace(&app, &owner, id))
-        .await
-        .map_err(|_| AppError::internal())?
+    tauri::async_runtime::spawn_blocking(move || {
+        teardown_workspace(&app, &owner, id)?;
+        refresh_title(&app, &owner);
+        Ok(())
+    })
+    .await
+    .map_err(|_| AppError::internal())?
 }
 
 #[tauri::command]
@@ -964,6 +987,20 @@ pub fn git_start(
                 ) {
                     event.reply = GitReply::Error(error);
                 }
+                if let GitReply::Response(GitResponse::Head { branch, .. }) = &event.reply {
+                    if workspaces
+                        .set_branch(
+                            &delivery_owner,
+                            workspace_id,
+                            trust_generation,
+                            branch.clone(),
+                        )
+                        .is_err()
+                    {
+                        eprintln!("INTERNAL while recording the branch for the window title");
+                    }
+                    refresh_title(&delivery_app, &delivery_owner);
+                }
                 if on_result.send(event).is_err() {
                     eprintln!("TOOL_FAILED while delivering Git result");
                 }
@@ -1298,6 +1335,7 @@ pub async fn ai_watch(
 
 #[tauri::command]
 pub fn workspace_mark_dirty(
+    app: AppHandle,
     window: WebviewWindow,
     workspaces: State<'_, WorkspaceRegistry>,
     workspace_id: WorkspaceId,
@@ -1306,13 +1344,8 @@ pub fn workspace_mark_dirty(
     workspaces
         .mark_dirty(window.label(), workspace_id, dirty)
         .map_err(AppError::from)?;
-    window
-        .set_title(if dirty {
-            "ArP — alterações não salvas"
-        } else {
-            "ArP — Artisan PHP"
-        })
-        .map_err(|_| AppError::internal())
+    refresh_title(&app, window.label());
+    Ok(())
 }
 
 #[cfg(test)]

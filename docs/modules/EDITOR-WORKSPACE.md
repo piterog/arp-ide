@@ -10,7 +10,7 @@ libera os modelos. Comparação entre versões Git ainda não integra esse fluxo
 ## Entrega 002 no Fedora
 
 No Fedora, `arpi .` escolhe o diretório atual para a janela principal e
-`arpi caminho` escolhe outra pasta. A [ADR 018](../decisions/018-alvo-composer.md) atualiza a abertura da ADR 017. A janela mostra a pasta e o alvo detectado pelo Composer. É possível adiar a escolha e abrir arquivos com a análise pendente. Fechar o projeto volta à tela inicial.
+`arpi caminho` escolhe outra pasta. A [ADR 018](../decisions/018-alvo-composer.md) atualiza a abertura da ADR 017. A janela mostra a pasta e o alvo detectado pelo Composer. É possível adiar a escolha e abrir arquivos com a análise pendente. Fechar o projeto volta à tela inicial. O título da janela é `branch · pasta — ArP`, com `●` quando há alterações não salvas. A branch só aparece em workspace confiável. O lançador declara `StartupWMClass=arpi` para o GNOME associar o ícone.
 
 Cada janela possui uma coleção de até 128 documentos e oito leituras simultâneas.
 Cada aba mantém modelo Monaco e posição. Só a aba ativa mantém a superfície de edição.

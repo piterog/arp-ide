@@ -47,3 +47,11 @@ MVP inclui todos os requisitos R01–R10. V2: Composer avançado, Docker, estrut
 ## Piloto 003 · dezembro de 2026
 
 A rodada integra alvo PHP/Laravel por pasta, menus, shell da conta, altura do terminal e a marca aprovada. O aceite de uso diário depende do relato do piloto. [Fila e evidências](../specs/003-melhorias-piloto/tasks.md)
+
+## Piloto 004 e 005 · 18/12/2026
+
+A 004 trouxe sugestão de commit pelo Claude Code ou Codex da conta (ADR 021) e Pull/Push pelo rodapé (ADR 022). Falta validar remoto real por SSH e HTTPS. [Fila 004](../specs/004-ia-e-git-rapido/tasks.md)
+
+A 005 lembra a confiança por pasta (ADR 023), embute a busca sem ripgrep (ADR 024), leva o Git para a direita com ícones e põe ícones e esmaecimento na árvore (ADR 025). [Fila 005](../specs/005-confianca-busca-git-arvore/tasks.md)
+
+Depois disso, o título da janela passou a mostrar `branch · pasta — ArP`, e o lançador associa o ícone no GNOME. A etapa 7 continua pendente: o relato do piloto definirá a próxima spec entre as lacunas do MVP (operações de arquivo na árvore, hover e estrutura PHP, autosave, fetch e descarte Git, entre outras).

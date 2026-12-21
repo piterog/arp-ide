@@ -130,6 +130,53 @@ fn window_workspace_lookup_tracks_open_and_close_lifecycle() {
 }
 
 #[test]
+fn window_title_names_the_trusted_branch_before_the_folder() {
+    let project = DemoProject::new();
+    let folder = project.root().file_name().unwrap().to_str().unwrap();
+    let registry = WorkspaceRegistry::new().unwrap();
+    assert_eq!(registry.window_title("main").unwrap(), "ArP — Artisan PHP");
+    let id = registry
+        .open("main", project.root().into(), target("7.0", None))
+        .unwrap()
+        .id();
+    let branch = Some("feature/login".to_owned());
+    let plain = format!("{folder} — ArP");
+
+    registry.set_branch("main", id, 0, branch.clone()).unwrap();
+    assert_eq!(
+        registry.window_title("main").unwrap(),
+        plain,
+        "restricted: no Git"
+    );
+
+    // Trusting bumps the generation from 0 to 1; a reply from before is stale.
+    registry
+        .set_trust("main", id, WorkspaceTrust::Trusted)
+        .unwrap();
+    registry.set_branch("main", id, 0, branch.clone()).unwrap();
+    assert_eq!(registry.window_title("main").unwrap(), plain);
+    registry
+        .set_branch("main", id, 1, Some("x\u{202e}y".into()))
+        .unwrap();
+    assert_eq!(registry.window_title("main").unwrap(), plain);
+
+    registry.set_branch("main", id, 1, branch).unwrap();
+    registry.mark_dirty("main", id, true).unwrap();
+    assert_eq!(
+        registry.window_title("main").unwrap(),
+        format!("● feature/login · {folder} — ArP")
+    );
+
+    registry
+        .set_trust("main", id, WorkspaceTrust::Untrusted)
+        .unwrap();
+    assert_eq!(registry.window_title("main").unwrap(), format!("● {plain}"));
+    registry.mark_dirty("main", id, false).unwrap();
+    registry.close("main", id).unwrap();
+    assert_eq!(registry.window_title("main").unwrap(), "ArP — Artisan PHP");
+}
+
+#[test]
 fn validates_the_explicit_php_and_laravel_pair_against_the_matrix() {
     let project = DemoProject::new();
     let registry = WorkspaceRegistry::new().unwrap();
