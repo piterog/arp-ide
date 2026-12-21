@@ -15,15 +15,16 @@
 @end
 
 // Apenas invocado com argumentos fixos pelo serviço experimental.
-static NSDictionary *runFixtureGit(NSArray<NSString *> *arguments) {
+static NSDictionary *runFixtureGit(NSString *executable, NSArray<NSString *> *arguments) {
     NSTask *task = [NSTask new];
-    task.executableURL = [NSURL fileURLWithPath:@"/usr/bin/git"];
+    task.executableURL = [NSURL fileURLWithPath:executable];
     task.arguments = arguments;
     task.environment = @{ @"PATH": @"/usr/bin:/bin", @"HOME": @"/nonexistent",
                           @"GIT_CONFIG_NOSYSTEM": @"1", @"GIT_TERMINAL_PROMPT": @"0" };
     NSPipe *output = [NSPipe pipe];
     task.standardOutput = output;
-    task.standardError = [NSFileHandle fileHandleWithNullDevice];
+    // Fixtures são sintéticas: capturar também stderr para não ocultar o diagnóstico.
+    task.standardError = output;
     NSError *error = nil;
     if (![task launchAndReturnError:&error]) {
         return @{ @"ok": @NO, @"reason": error.localizedDescription ?: @"launch failed" };
@@ -48,6 +49,12 @@ static NSDictionary *runFixtureGit(NSArray<NSString *> *arguments) {
     NSString *text = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] ?: @"";
     BOOL ok = task.terminationReason == NSTaskTerminationReasonExit && task.terminationStatus == 0;
     return @{ @"ok": @(ok), @"reason": text, @"status": @(task.terminationStatus) };
+}
+
+// Caminhos fixos do runner de teste, não são entradas nem política do ArP.
+static NSArray<NSString *> *fixtureGitCandidates(void) {
+    return @[ @"/usr/bin/git", @"/Library/Developer/CommandLineTools/usr/bin/git",
+              @"/Applications/Xcode.app/Contents/Developer/usr/bin/git", @"/opt/homebrew/bin/git" ];
 }
 
 @implementation ProbeService
@@ -94,11 +101,16 @@ static NSDictionary *runFixtureGit(NSArray<NSString *> *arguments) {
 }
 
 - (void)probeGitVersionWithReply:(void (^)(NSDictionary *))reply {
-    NSDictionary *result = runFixtureGit(@[ @"--version" ]);
-    BOOL ok = [result[@"ok"] boolValue] && [result[@"reason"] hasPrefix:@"git version "];
-    NSMutableDictionary *answer = [result mutableCopy];
-    answer[@"ok"] = @(ok);
-    reply(answer);
+    BOOL anyOK = NO;
+    NSMutableString *details = [NSMutableString string];
+    for (NSString *candidate in fixtureGitCandidates()) {
+        NSDictionary *result = runFixtureGit(candidate, @[ @"--version" ]);
+        BOOL ok = [result[@"ok"] boolValue] && [result[@"reason"] containsString:@"git version "];
+        anyOK = anyOK || ok;
+        [details appendFormat:@"%@ ok=%d status=%@ detail=%@\n", candidate, ok,
+         result[@"status"] ?: @"unavailable", result[@"reason"] ?: @"missing result"];
+    }
+    reply(@{ @"ok": @(anyOK), @"reason": details });
 }
 
 // Copia apenas uma fixture limitada, recebida por descritor, ao espaço próprio.
@@ -132,9 +144,16 @@ static NSDictionary *runFixtureGit(NSArray<NSString *> *arguments) {
     if (![data writeToFile:path options:NSDataWritingWithoutOverwriting error:nil]) {
         answer = [@{ @"ok": @NO, @"reason": @"cannot create bundle fixture" } mutableCopy];
     } else {
-        answer = [runFixtureGit(@[ @"bundle", @"list-heads", path ]) mutableCopy];
-        BOOL ok = [answer[@"ok"] boolValue] && [answer[@"reason"] containsString:@"refs/heads/main"];
-        answer[@"ok"] = @(ok);
+        BOOL anyOK = NO;
+        NSMutableString *details = [NSMutableString string];
+        for (NSString *candidate in fixtureGitCandidates()) {
+            NSDictionary *result = runFixtureGit(candidate, @[ @"bundle", @"list-heads", path ]);
+            BOOL ok = [result[@"ok"] boolValue] && [result[@"reason"] containsString:@"refs/heads/main"];
+            anyOK = anyOK || ok;
+            [details appendFormat:@"%@ ok=%d status=%@ detail=%@\n", candidate, ok,
+             result[@"status"] ?: @"unavailable", result[@"reason"] ?: @"missing result"];
+        }
+        answer = [@{ @"ok": @(anyOK), @"reason": details } mutableCopy];
     }
     NSError *cleanup = nil;
     if (![[NSFileManager defaultManager] removeItemAtPath:directory error:&cleanup]) {

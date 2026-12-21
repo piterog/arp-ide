@@ -22,6 +22,12 @@ probe_repo="$probe_temp/repo"
 probe_bundle="$probe_temp/fixture.bundle"
 mkdir "$probe_repo"
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0
+printf 'Git disponível ao preparar a fixture: '
+command -v git
+git --version
+if ! /usr/bin/xcrun --find git; then
+  printf 'xcrun não localizou Git; os demais testes continuarão.\n' >&2
+fi
 git -C "$probe_repo" init --template= --initial-branch=main
 printf 'fixture\n' > "$probe_repo/fixture.txt"
 git -C "$probe_repo" -c core.hooksPath=/dev/null add fixture.txt

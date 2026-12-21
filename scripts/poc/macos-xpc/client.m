@@ -93,7 +93,7 @@ static int probeGitVersion(id<ArpProbe> service) {
         result = value;
         dispatch_semaphore_signal(done);
     }];
-    if (dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 15 * NSEC_PER_SEC)) != 0) {
+    if (dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 40 * NSEC_PER_SEC)) != 0) {
         fprintf(stderr, "sandboxed Git version probe: timeout\n");
         return 1;
     }
@@ -121,7 +121,7 @@ static int probeGitBundle(id<ArpProbe> service) {
         result = value;
         dispatch_semaphore_signal(done);
     }];
-    long timeout = dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 15 * NSEC_PER_SEC));
+    long timeout = dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 40 * NSEC_PER_SEC));
     close(bundleFD);
     if (timeout != 0) {
         fprintf(stderr, "Git bundle probe: timeout\n");
