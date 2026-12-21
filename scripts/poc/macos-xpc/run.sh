@@ -16,4 +16,15 @@ codesign --force --sign - --entitlements "$probe_source/service.entitlements" "$
 codesign --force --sign - "$probe_app"
 codesign --verify --verbose=2 "$probe_xpc"
 codesign --verify --verbose=2 "$probe_app"
-"$probe_app/Contents/MacOS/ArpXpcProbe"
+
+# Criar somente um repositório local sintético, sem hooks e sem rede.
+probe_repo="$probe_temp/repo"
+probe_bundle="$probe_temp/fixture.bundle"
+mkdir "$probe_repo"
+export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0
+git -C "$probe_repo" init --template= --initial-branch=main
+printf 'fixture\n' > "$probe_repo/fixture.txt"
+git -C "$probe_repo" -c core.hooksPath=/dev/null add fixture.txt
+git -C "$probe_repo" -c core.hooksPath=/dev/null -c user.name='ArP Fixture' -c user.email='fixture@example.invalid' commit -m 'fixture'
+git -C "$probe_repo" bundle create "$probe_bundle" --all
+ARP_XPC_BUNDLE="$probe_bundle" "$probe_app/Contents/MacOS/ArpXpcProbe"

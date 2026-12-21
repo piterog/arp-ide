@@ -103,6 +103,36 @@ static int probeGitVersion(id<ArpProbe> service) {
     return [result[@"ok"] boolValue] ? 0 : 1;
 }
 
+static int probeGitBundle(id<ArpProbe> service) {
+    const char *path = getenv("ARP_XPC_BUNDLE");
+    if (!path || !*path) {
+        fprintf(stderr, "Git bundle probe: fixture missing\n");
+        return 1;
+    }
+    int bundleFD = open(path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
+    if (bundleFD < 0) {
+        perror("Git bundle fixture");
+        return 1;
+    }
+    NSFileHandle *handle = [[NSFileHandle alloc] initWithFileDescriptor:bundleFD closeOnDealloc:NO];
+    dispatch_semaphore_t done = dispatch_semaphore_create(0);
+    __block NSDictionary *result = nil;
+    [service probeGitBundle:handle reply:^(NSDictionary *value) {
+        result = value;
+        dispatch_semaphore_signal(done);
+    }];
+    long timeout = dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 15 * NSEC_PER_SEC));
+    close(bundleFD);
+    if (timeout != 0) {
+        fprintf(stderr, "Git bundle probe: timeout\n");
+        return 1;
+    }
+    NSString *reason = [result[@"reason"] isKindOfClass:[NSString class]] ? result[@"reason"] : @"missing result";
+    printf("sandboxed Git bundle probe: ok=%d status=%d detail=%s\n",
+           [result[@"ok"] boolValue], [result[@"status"] intValue], reason.UTF8String);
+    return [result[@"ok"] boolValue] ? 0 : 1;
+}
+
 int main(void) {
     @autoreleasepool {
         NSXPCConnection *connection = [[NSXPCConnection alloc]
@@ -135,8 +165,9 @@ int main(void) {
         }
         puts("XPC probe: fixed reply received");
         int outcome = probeContainment(service);
-        if (outcome == 0) outcome = probeGitVersion(service);
+        int gitVersionOutcome = probeGitVersion(service);
+        int gitBundleOutcome = probeGitBundle(service);
         [connection invalidate];
-        return outcome;
+        return outcome || gitVersionOutcome || gitBundleOutcome ? 1 : 0;
     }
 }

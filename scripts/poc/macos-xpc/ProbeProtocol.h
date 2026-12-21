@@ -9,4 +9,5 @@
              port:(NSNumber *)port
             reply:(void (^)(NSDictionary *))reply;
 - (void)probeGitVersionWithReply:(void (^)(NSDictionary *))reply;
+- (void)probeGitBundle:(NSFileHandle *)bundle reply:(void (^)(NSDictionary *))reply;
 @end
