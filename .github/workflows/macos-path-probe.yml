@@ -7,6 +7,27 @@ permissions:
   contents: read
 
 jobs:
+  macos-xpc-probe:
+    name: Início do auxiliar XPC experimental
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - name: Obter a revisão
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Registrar ambiente
+        run: |
+          printf 'Commit: %s\n' "$GITHUB_SHA"
+          sw_vers
+          uname -m
+          test "$(uname -m)" = arm64
+          clang --version
+
+      - name: Compilar e iniciar auxiliar XPC de teste
+        run: bash scripts/poc/macos-xpc/run.sh
+
   macos-path-probe:
     name: Experimento de descritores
     runs-on: macos-15

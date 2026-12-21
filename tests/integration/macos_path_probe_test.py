@@ -49,13 +49,22 @@ class DescriptorProbeTest(unittest.TestCase):
         with self.assertRaises(OSError):
             open_fixture_file(self.root_fd, "pipe")
 
-    def test_hardlink_can_expose_inode_also_named_outside(self):
+    def test_existing_hardlink_is_rejected(self):
         sentinel = self.outside / "sentinel"
         sentinel.write_bytes(b"hardlink")
         os.link(sentinel, self.root / "hardlink")
-        fd = open_fixture_file(self.root_fd, "hardlink")
+        with self.assertRaises(OSError):
+            open_fixture_file(self.root_fd, "hardlink")
+
+    def test_single_link_check_can_become_stale(self):
+        path = self.root / "file"
+        path.write_bytes(b"fixture")
+        fd = open_fixture_file(self.root_fd, "file")
         try:
-            self.assertEqual(os.read(fd, 32), b"hardlink")
+            self.assertEqual(os.fstat(fd).st_nlink, 1)
+            os.link(path, self.outside / "new-link")
+            self.assertEqual(os.fstat(fd).st_nlink, 2)
+            self.assertEqual(os.read(fd, 32), b"fixture")
         finally:
             os.close(fd)
 
@@ -67,6 +76,8 @@ class DescriptorProbeTest(unittest.TestCase):
             "moving", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=self.root_fd
         )
         try:
+            original = os.stat("moving", dir_fd=self.root_fd, follow_symlinks=False)
+            self.assertEqual(original.st_ino, os.fstat(folder_fd).st_ino)
             os.rename(folder, self.outside / "moved")
             fd = os.open("sentinel", os.O_RDONLY | os.O_NOFOLLOW, dir_fd=folder_fd)
             try:

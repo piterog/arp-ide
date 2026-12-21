@@ -45,6 +45,8 @@ def open_fixture_file(root_fd: int, relative_path: str) -> int:
             metadata = os.fstat(file_fd)
             if metadata.st_dev != root_device or not stat.S_ISREG(metadata.st_mode):
                 raise OSError("arquivo não regular ou outro dispositivo")
+            if metadata.st_nlink != 1:
+                raise OSError("arquivo com múltiplos links")
         except BaseException:
             os.close(file_fd)
             raise
