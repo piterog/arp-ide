@@ -52,8 +52,13 @@ static NSDictionary *runFixtureGit(NSString *executable, NSArray<NSString *> *ar
 }
 
 // Caminhos fixos do runner de teste, não são entradas nem política do ArP.
+static NSString *fixtureBundledGit(void) {
+    NSURL *directory = [[NSBundle mainBundle].executableURL URLByDeletingLastPathComponent];
+    return [directory.path stringByAppendingPathComponent:@"ArpFixtureGit"];
+}
+
 static NSArray<NSString *> *fixtureGitCandidates(void) {
-    return @[ @"/usr/bin/git", @"/Library/Developer/CommandLineTools/usr/bin/git",
+    return @[ fixtureBundledGit(), @"/usr/bin/git", @"/Library/Developer/CommandLineTools/usr/bin/git",
               @"/Applications/Xcode.app/Contents/Developer/usr/bin/git", @"/opt/homebrew/bin/git" ];
 }
 
@@ -101,16 +106,18 @@ static NSArray<NSString *> *fixtureGitCandidates(void) {
 }
 
 - (void)probeGitVersionWithReply:(void (^)(NSDictionary *))reply {
-    BOOL anyOK = NO;
+    BOOL bundledOK = NO;
     NSMutableString *details = [NSMutableString string];
     for (NSString *candidate in fixtureGitCandidates()) {
         NSDictionary *result = runFixtureGit(candidate, @[ @"--version" ]);
         BOOL ok = [result[@"ok"] boolValue] && [result[@"reason"] containsString:@"git version "];
-        anyOK = anyOK || ok;
+        if ([candidate isEqualToString:fixtureBundledGit()]) {
+            bundledOK = ok && [result[@"reason"] containsString:@"git version 2.56.1"];
+        }
         [details appendFormat:@"%@ ok=%d status=%@ detail=%@\n", candidate, ok,
          result[@"status"] ?: @"unavailable", result[@"reason"] ?: @"missing result"];
     }
-    reply(@{ @"ok": @(anyOK), @"reason": details });
+    reply(@{ @"ok": @(bundledOK), @"reason": details });
 }
 
 // Copia apenas uma fixture limitada, recebida por descritor, ao espaço próprio.
@@ -144,16 +151,16 @@ static NSArray<NSString *> *fixtureGitCandidates(void) {
     if (![data writeToFile:path options:NSDataWritingWithoutOverwriting error:nil]) {
         answer = [@{ @"ok": @NO, @"reason": @"cannot create bundle fixture" } mutableCopy];
     } else {
-        BOOL anyOK = NO;
+        BOOL bundledOK = NO;
         NSMutableString *details = [NSMutableString string];
         for (NSString *candidate in fixtureGitCandidates()) {
             NSDictionary *result = runFixtureGit(candidate, @[ @"bundle", @"list-heads", path ]);
             BOOL ok = [result[@"ok"] boolValue] && [result[@"reason"] containsString:@"refs/heads/main"];
-            anyOK = anyOK || ok;
+            if ([candidate isEqualToString:fixtureBundledGit()]) bundledOK = ok;
             [details appendFormat:@"%@ ok=%d status=%@ detail=%@\n", candidate, ok,
              result[@"status"] ?: @"unavailable", result[@"reason"] ?: @"missing result"];
         }
-        answer = [@{ @"ok": @(anyOK), @"reason": details } mutableCopy];
+        answer = [@{ @"ok": @(bundledOK), @"reason": details } mutableCopy];
     }
     NSError *cleanup = nil;
     if (![[NSFileManager defaultManager] removeItemAtPath:directory error:&cleanup]) {

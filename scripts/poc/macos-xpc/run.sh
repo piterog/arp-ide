@@ -12,9 +12,13 @@ cp "$probe_source/app.plist" "$probe_app/Contents/Info.plist"
 cp "$probe_source/service.plist" "$probe_xpc/Contents/Info.plist"
 clang -fobjc-arc -framework Foundation "$probe_source/service.m" -o "$probe_xpc/Contents/MacOS/ArpXpcProbeService"
 clang -fobjc-arc -framework Foundation "$probe_source/client.m" -o "$probe_app/Contents/MacOS/ArpXpcProbe"
+bash "$probe_source/build-fixture-git.sh" "$probe_temp" \
+  "$probe_xpc/Contents/MacOS/ArpFixtureGit" "$probe_xpc/Contents/Resources/Licenses"
+codesign --force --sign - "$probe_xpc/Contents/MacOS/ArpFixtureGit"
 codesign --force --sign - --entitlements "$probe_source/service.entitlements" "$probe_xpc"
 codesign --force --sign - "$probe_app"
 codesign --verify --verbose=2 "$probe_xpc"
+codesign --verify --verbose=2 "$probe_xpc/Contents/MacOS/ArpFixtureGit"
 codesign --verify --verbose=2 "$probe_app"
 
 # Criar somente um repositório local sintético, sem hooks e sem rede.
