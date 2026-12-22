@@ -1,0 +1,102 @@
+name: Fundação macOS 008
+
+on:
+  push:
+    branches:
+      - 008-macos-validacao
+
+permissions:
+  contents: read
+
+jobs:
+  caminhos:
+    name: Descritores e flags nativas
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - name: Obter revisão
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Registrar ambiente
+        run: |
+          printf 'Commit: %s\n' "$GITHUB_SHA"
+          sw_vers
+          uname -m
+          test "$(uname -m)" = arm64
+          python3 --version
+          clang --version
+
+      - name: Executar provas de arquivos
+        shell: bash
+        run: |
+          set +e
+          python3 -m unittest discover -s tests/integration -p 'macos_path_probe_test.py' -v > "$RUNNER_TEMP/paths-python.log" 2>&1
+          python_status=$?
+          clang -std=c11 -Wall -Wextra -Werror scripts/poc/macos-native-flags.c -o "$RUNNER_TEMP/arp-native-flags" > "$RUNNER_TEMP/paths-native.log" 2>&1
+          native_status=$?
+          if [ "$native_status" -eq 0 ]; then
+            "$RUNNER_TEMP/arp-native-flags" >> "$RUNNER_TEMP/paths-native.log" 2>&1
+            native_status=$?
+          fi
+          cat "$RUNNER_TEMP/paths-python.log" "$RUNNER_TEMP/paths-native.log"
+          printf 'Python status=%s; flags nativas status=%s\n' "$python_status" "$native_status"
+          test "$python_status" -eq 0 && test "$native_status" -eq 0
+
+      - name: Registrar resultado sintético
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          for name in ('paths-python.log', 'paths-native.log'):
+              path = Path(os.environ['RUNNER_TEMP']) / name
+              if not path.exists():
+                  print(f'::notice title=Fundação macOS::{name} não foi produzido')
+                  continue
+              for line in path.read_text(errors='replace').splitlines()[-16:]:
+                  value = line.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+                  print(f'::notice title={name}::{value}')
+          PY
+
+  xpc:
+    name: XPC e Git experimental
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - name: Obter revisão
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Registrar ambiente
+        run: |
+          printf 'Commit: %s\n' "$GITHUB_SHA"
+          sw_vers
+          uname -m
+          test "$(uname -m)" = arm64
+          clang --version
+
+      - name: Executar provas XPC e Git
+        shell: bash
+        run: |
+          set -o pipefail
+          bash scripts/poc/macos-xpc/run.sh 2>&1 | tee "$RUNNER_TEMP/xpc.log"
+
+      - name: Registrar resultado sintético
+        if: always()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          path = Path(os.environ['RUNNER_TEMP']) / 'xpc.log'
+          if not path.exists():
+              print('::notice title=Fundação macOS::xpc.log não foi produzido')
+          else:
+              for line in path.read_text(errors='replace').splitlines()[-24:]:
+                  value = line.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+                  print(f'::notice title=xpc.log::{value}')
+          PY
