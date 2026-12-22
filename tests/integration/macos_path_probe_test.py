@@ -4,10 +4,14 @@ import os
 from pathlib import Path
 import sys
 import tempfile
+import threading
+from types import SimpleNamespace
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts" / "poc"))
 from macos_path_probe import open_fixture_file
+import macos_path_probe
 
 
 class DescriptorProbeTest(unittest.TestCase):
@@ -86,6 +90,77 @@ class DescriptorProbeTest(unittest.TestCase):
                 os.close(fd)
         finally:
             os.close(folder_fd)
+
+    def test_parent_revalidation_detects_replacement(self):
+        folder = self.root / "moving"
+        folder.mkdir()
+        fd = os.open("moving", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=self.root_fd)
+        try:
+            self.assertTrue(macos_path_probe.parent_entry_matches(self.root_fd, "moving", fd))
+            os.rename(folder, self.outside / "moved")
+            folder.mkdir()
+            self.assertFalse(macos_path_probe.parent_entry_matches(self.root_fd, "moving", fd))
+        finally:
+            os.close(fd)
+
+    def test_parent_revalidation_rejects_symlink_and_invalid_component(self):
+        folder = self.root / "folder"
+        folder.mkdir()
+        fd = os.open("folder", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=self.root_fd)
+        try:
+            (self.root / "link").symlink_to(folder, target_is_directory=True)
+            self.assertFalse(macos_path_probe.parent_entry_matches(self.root_fd, "link", fd))
+            with self.assertRaises(ValueError):
+                macos_path_probe.parent_entry_matches(self.root_fd, "../folder", fd)
+        finally:
+            os.close(fd)
+
+    def test_revalidation_does_not_prevent_a_later_concurrent_move(self):
+        folder = self.root / "moving"
+        folder.mkdir()
+        (folder / "sentinel").write_bytes(b"moved")
+        fd = os.open("moving", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=self.root_fd)
+        errors = []
+
+        def move_directory():
+            try:
+                os.rename(folder, self.outside / "moved")
+                folder.mkdir()
+            except OSError as error:
+                errors.append(error)
+
+        try:
+            self.assertTrue(macos_path_probe.parent_entry_matches(self.root_fd, "moving", fd))
+            mover = threading.Thread(target=move_directory)
+            mover.start()
+            mover.join(timeout=5)
+            self.assertFalse(mover.is_alive(), "thread de demonstração não terminou")
+            self.assertEqual(errors, [])
+            moved_file = os.open("sentinel", os.O_RDONLY | os.O_NOFOLLOW, dir_fd=fd)
+            try:
+                self.assertEqual(os.read(moved_file, 32), b"moved")
+            finally:
+                os.close(moved_file)
+            self.assertFalse(macos_path_probe.parent_entry_matches(self.root_fd, "moving", fd))
+        finally:
+            os.close(fd)
+
+    def test_device_check_rejects_a_simulated_other_device(self):
+        nested = self.root / "nested"
+        nested.mkdir()
+        (nested / "fixture.txt").write_bytes(b"fixture")
+        nested_ino = os.stat(nested).st_ino
+        real_fstat = os.fstat
+
+        def simulated_fstat(fd):
+            metadata = real_fstat(fd)
+            if metadata.st_ino == nested_ino:
+                return SimpleNamespace(st_dev=metadata.st_dev + 1)
+            return metadata
+
+        with mock.patch.object(macos_path_probe.os, "fstat", side_effect=simulated_fstat):
+            with self.assertRaisesRegex(OSError, "outro dispositivo"):
+                open_fixture_file(self.root_fd, "nested/fixture.txt")
 
 
 if __name__ == "__main__":

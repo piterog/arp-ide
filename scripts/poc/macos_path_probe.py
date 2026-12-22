@@ -8,6 +8,22 @@ import os
 import stat
 
 
+def parent_entry_matches(parent_fd: int, name: str, opened_fd: int) -> bool:
+    """Compara uma entrada e um fd; resultado não impede mudanças posteriores."""
+    if not name or name in (".", "..") or "/" in name or "\0" in name:
+        raise ValueError("componente inválido")
+    try:
+        current = os.stat(name, dir_fd=parent_fd, follow_symlinks=False)
+    except FileNotFoundError:
+        return False
+    opened = os.fstat(opened_fd)
+    return (
+        stat.S_ISDIR(current.st_mode)
+        and stat.S_ISDIR(opened.st_mode)
+        and (current.st_dev, current.st_ino) == (opened.st_dev, opened.st_ino)
+    )
+
+
 def open_fixture_file(root_fd: int, relative_path: str) -> int:
     """Abre arquivo regular em fixture, sem seguir links; chamador fecha o fd."""
     if not relative_path or relative_path.startswith("/") or "\0" in relative_path:

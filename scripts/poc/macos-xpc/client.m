@@ -103,6 +103,55 @@ static int probeGitVersion(id<ArpProbe> service) {
     return [result[@"ok"] boolValue] ? 0 : 1;
 }
 
+static int expectBundleRejected(id<ArpProbe> service, int fd, const char *label) {
+    NSFileHandle *handle = [[NSFileHandle alloc] initWithFileDescriptor:fd closeOnDealloc:NO];
+    dispatch_semaphore_t done = dispatch_semaphore_create(0);
+    __block NSDictionary *result = nil;
+    [service probeGitBundle:handle reply:^(NSDictionary *value) {
+        result = value;
+        dispatch_semaphore_signal(done);
+    }];
+    if (dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, 15 * NSEC_PER_SEC)) != 0) {
+        fprintf(stderr, "%s bundle rejection: timeout\n", label);
+        return 1;
+    }
+    BOOL rejected = ![result[@"ok"] boolValue] &&
+        [result[@"reason"] isEqualToString:@"invalid bundle descriptor or size"];
+    printf("%s bundle rejected: %s\n", label, rejected ? "yes" : "no");
+    return rejected ? 0 : 1;
+}
+
+static int probeInvalidBundles(id<ArpProbe> service) {
+    int pipeFD[2];
+    if (pipe(pipeFD)) { perror("fixture pipe"); return 1; }
+    int pipeResult = expectBundleRejected(service, pipeFD[0], "pipe");
+    int closeRead = close(pipeFD[0]);
+    int closeWrite = close(pipeFD[1]);
+    if (closeRead || closeWrite) {
+        perror("fixture pipe close");
+        return 1;
+    }
+
+    char fixturePath[PATH_MAX];
+    int length = snprintf(fixturePath, sizeof(fixturePath), "%s/arp-oversized.XXXXXXXX",
+                          NSTemporaryDirectory().fileSystemRepresentation);
+    if (length < 0 || (size_t)length >= sizeof(fixturePath)) {
+        fprintf(stderr, "oversized fixture path too long\n");
+        return 1;
+    }
+    int fd = mkstemp(fixturePath);
+    if (fd < 0) { perror("oversized fixture"); return 1; }
+    int result = 1;
+    if (ftruncate(fd, 2 * 1024 * 1024 + 1) == 0) {
+        result = expectBundleRejected(service, fd, "oversized");
+    } else {
+        perror("oversized fixture resize");
+    }
+    if (close(fd)) { perror("oversized fixture close"); result = 1; }
+    if (unlink(fixturePath)) { perror("oversized fixture cleanup"); result = 1; }
+    return pipeResult || result ? 1 : 0;
+}
+
 static int probeGitBundle(id<ArpProbe> service) {
     const char *path = getenv("ARP_XPC_BUNDLE");
     if (!path || !*path) {
@@ -165,9 +214,10 @@ int main(void) {
         }
         puts("XPC probe: fixed reply received");
         int outcome = probeContainment(service);
+        int invalidBundleOutcome = probeInvalidBundles(service);
         int gitVersionOutcome = probeGitVersion(service);
         int gitBundleOutcome = probeGitBundle(service);
         [connection invalidate];
-        return outcome || gitVersionOutcome || gitBundleOutcome ? 1 : 0;
+        return outcome || invalidBundleOutcome || gitVersionOutcome || gitBundleOutcome ? 1 : 0;
     }
 }

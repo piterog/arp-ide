@@ -48,3 +48,8 @@ jobs:
 
       - name: Testar primitivas em fixtures descartáveis
         run: python3 -m unittest discover -s tests/integration -p 'macos_path_probe_test.py' -v
+
+      - name: Testar flags nativas Darwin
+        run: |
+          clang -std=c11 -Wall -Wextra -Werror scripts/poc/macos-native-flags.c -o "$RUNNER_TEMP/arp-native-flags"
+          "$RUNNER_TEMP/arp-native-flags"
