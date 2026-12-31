@@ -6,8 +6,9 @@ IDE pessoal, leve, modular e segura, inicialmente para Fedora Linux, com objetiv
 
 Na pasta do projeto, execute `arpi .`. Para escolher outra pasta, use `arpi ~/dev/loja`
 ou `arpi "Minha loja"`. O comando `arpi` sozinho e o item **ArP — Artisan PHP** no menu
-abrem a tela inicial. Cada chamada cria uma instância. O terminal fica ocupado até
-a saída do aplicativo. Para liberar o terminal, use `arpi . &`.
+abrem a tela inicial. Cada chamada cria uma instância. Ao iniciar pelo terminal,
+o comando devolve o prompt e o ArP continua aberto quando o terminal é fechado.
+Erros de argumentos e de abertura inicial da pasta aparecem no terminal.
 
 O ArP lê o `composer.json` da raiz e mostra o alvo PHP/Laravel no rodapé. Se a
 versão for ambígua, use **Depois** para editar ou **Escolher versão** para defini-la.
@@ -61,6 +62,10 @@ specify version
 specify check
 specify integration status
 ```
+
+Para investigar código ou documentação extensa com delegação seletiva de leitura, use
+`$economizar-contexto` seguido da pergunta. A skill depende da disponibilidade de
+subagentes e de um modelo econômico; a economia de tokens não é garantida.
 
 Abra uma nova sessão do Codex nesta pasta para carregar as skills. O histórico de planejamento inclui os seguintes comandos.
 

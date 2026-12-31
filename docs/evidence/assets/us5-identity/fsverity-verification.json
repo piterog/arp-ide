@@ -1,0 +1,9 @@
+{
+  "syntax": "passed",
+  "probeSha256Matches": true,
+  "fixtureCleaned": true,
+  "cleanupErrors": [],
+  "interactiveWithoutTerminalRefused": true,
+  "productionAndRegressionSourcesUnchanged": true,
+  "remainingFixtureDirectories": []
+}

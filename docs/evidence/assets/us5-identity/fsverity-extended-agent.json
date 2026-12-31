@@ -1,0 +1,23 @@
+{
+  "status": "blocked",
+  "productionChanged": false,
+  "realCliExecuted": false,
+  "imageBytes": 536870912,
+  "blockBytes": 4096,
+  "cases": [],
+  "passed": 0,
+  "stage": "loop-setup",
+  "cleanupErrors": [],
+  "limits": {
+    "addressSpaceBytes": 1610612736,
+    "fileSizeBytes": 536870912,
+    "descriptors": 128,
+    "cpuSeconds": 45,
+    "note": "Upper ceilings; inherited lower limits are preserved"
+  },
+  "reason": "{\"command\": [\"udisksctl\", \"loop-setup\", \"--file\", \"/home/piterortiz/dev/ArP/docs/evidence/assets/us5-identity/arp-ai-verity-9yansbk6/disposable.ext4\", \"--no-partition-scan\", \"--no-user-interaction\"], \"exitCode\": 1, \"stderr\": \"Error creating textual authentication agent: Error opening current controlling terminal for the process (`/dev/tty'): No such device or address (polkit-error-quark, 0)\\nError setting up loop device for /home/piterortiz/dev/ArP/docs/evidence/assets/us5-identity/arp-ai-verity-9yansbk6/disposable.ext4: GDBus.Error:org.freedesktop.UDisks2.Error.NotAuthorizedCanObtain: Not authorized to perform operation\\n\"}",
+  "elapsedSeconds": 0.029,
+  "cleaned": true,
+  "probeSha256": "5b51410ab395e96c394c8ffa81d57fae13167cd5bc049990fd761763c378a6f6",
+  "commandExitCode": 2
+}

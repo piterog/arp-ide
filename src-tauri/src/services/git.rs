@@ -73,6 +73,17 @@ pub enum GitRequest {
         path: String,
         scope: GitComparisonScope,
     },
+    /// Internal preview prototype; no WebView or IPC deserialization.
+    #[serde(skip_deserializing)]
+    PrepareSelectionInternal {
+        path: String,
+        scope: GitComparisonScope,
+    },
+    #[serde(skip_deserializing)]
+    PreviewSelectionInternal {
+        session: String,
+        selected: Vec<String>,
+    },
     History {
         cursor: Option<String>,
     },
@@ -129,11 +140,21 @@ pub enum GitRequest {
     RecoverConflict {
         recovery_id: String,
     },
+    #[serde(skip_deserializing)]
     Stage {
         paths: Vec<String>,
     },
+    #[serde(skip_deserializing)]
     Unstage {
         paths: Vec<String>,
+    },
+    StageObserved {
+        paths: Vec<String>,
+        revision: String,
+    },
+    UnstageObserved {
+        paths: Vec<String>,
+        revision: String,
     },
     Commit {
         message: String,
@@ -142,6 +163,7 @@ pub enum GitRequest {
     Pull {},
     Push {},
     Head {},
+    FetchUpstream {},
     PullUpstream {},
     PushUpstream {},
 }
@@ -153,12 +175,17 @@ pub enum GitRequest {
     tag = "type"
 )]
 pub enum GitResponse {
+    FetchCompleted {
+        forced: bool,
+    },
     #[serde(rename_all = "camelCase")]
     StagedSnapshot {
         files: Vec<GitContextFile>,
     },
     Status {
         entries: Vec<GitStatusEntry>,
+        revision: Option<String>,
+        revision_error: Option<String>,
     },
     Diff {
         text: String,
@@ -168,6 +195,14 @@ pub enum GitResponse {
         scope: GitComparisonScope,
         left: GitComparisonSide,
         right: GitComparisonSide,
+    },
+    #[serde(skip_serializing)]
+    SelectionCandidateInternal {
+        candidate: Box<InternalSelectionCandidate>,
+    },
+    #[serde(skip_serializing)]
+    SelectionPreviewInternal {
+        preview: Box<InternalSelectionPreview>,
     },
     History {
         head_oid: Option<String>,
@@ -237,6 +272,28 @@ pub enum GitResponse {
         branch: Option<String>,
         upstream: Option<String>,
     },
+}
+
+#[derive(Debug)]
+pub struct InternalSelectionCandidate {
+    pub session: String,
+    pub owner: super::git_selection::SelectionOwner,
+    pub view: super::git_selection::SelectionView,
+    pub edits: Vec<super::git_selection::SelectionEdit>,
+}
+
+pub struct InternalSelectionPreview {
+    pub token: String,
+    pub bytes: Vec<u8>,
+}
+
+impl std::fmt::Debug for InternalSelectionPreview {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("InternalSelectionPreview")
+            .field("byte_count", &self.bytes.len())
+            .finish_non_exhaustive()
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
@@ -406,13 +463,32 @@ impl std::fmt::Display for GitError {
 }
 impl std::error::Error for GitError {}
 
+fn selection_session_error(error: super::git_selection::SelectionSessionError) -> GitError {
+    use super::git_selection::{SelectionError, SelectionSessionError};
+    GitError::new(match error {
+        SelectionSessionError::Unauthorized => GitErrorCode::Unauthorized,
+        SelectionSessionError::Stale => GitErrorCode::Stale,
+        SelectionSessionError::LimitExceeded
+        | SelectionSessionError::InvalidSelection(SelectionError::LimitExceeded) => {
+            GitErrorCode::LimitExceeded
+        }
+        SelectionSessionError::IdentifierUnavailable
+        | SelectionSessionError::InvalidSelection(SelectionError::IdentifierUnavailable) => {
+            GitErrorCode::Internal
+        }
+        _ => GitErrorCode::InvalidInput,
+    })
+}
+
 #[derive(Default)]
 pub struct GitService {
+    observed: Mutex<HashMap<WorkspaceId, ObservedView>>,
     locks: Mutex<RepoLocks>,
     local_remote: Option<PathBuf>,
     remote_by_workspace: Mutex<HashMap<WorkspaceId, PathBuf>>,
     history: Mutex<HistorySessions>,
     branches: Mutex<BranchSessions>,
+    selections: Mutex<super::git_selection::SelectionRegistry>,
     recovery_dir: Option<PathBuf>,
     #[cfg(test)]
     conflict_failpoint: Mutex<Option<ConflictFailpoint>>,
@@ -420,6 +496,15 @@ pub struct GitService {
     conflict_crashpoint: Mutex<Option<ConflictFailpoint>>,
     #[cfg(test)]
     conflict_pause: Mutex<Option<(ConflictFailpoint, Arc<ConflictPause>)>>,
+}
+
+struct ObservedView {
+    token: String,
+    owner: String,
+    trust: u64,
+    expires: Instant,
+    fingerprint: [u8; 32],
+    paths: HashSet<String>,
 }
 
 #[cfg(test)]
@@ -666,6 +751,11 @@ impl GitService {
         Ok(())
     }
     pub fn forget_workspace(&self, workspace_id: WorkspaceId) -> Result<(), GitError> {
+        self.observed
+            .lock()
+            .map_err(|_| GitError::new(GitErrorCode::Internal))?
+            .remove(&workspace_id);
+        self.forget_selections(workspace_id)?;
         self.remote_by_workspace
             .lock()
             .map_err(|_| GitError::new(GitErrorCode::Internal))?
@@ -676,11 +766,151 @@ impl GitService {
         Ok(())
     }
 
+    pub(crate) fn forget_selections(&self, workspace_id: WorkspaceId) -> Result<(), GitError> {
+        self.selections
+            .lock()
+            .map_err(|_| GitError::new(GitErrorCode::Internal))?
+            .forget_workspace(workspace_id);
+        Ok(())
+    }
+
     pub(crate) fn forget_history(&self, workspace_id: WorkspaceId) -> Result<(), GitError> {
         let mut history = self.history_sessions()?;
         history.cursors.remove(&workspace_id);
         history.loading.remove(&workspace_id);
         Ok(())
+    }
+
+    /// Builds a read-only candidate for backend tests. It is deliberately not
+    /// deserializable over IPC and cannot be confirmed without a verified policy.
+    fn prepare_selection_internal(
+        &self,
+        workspaces: &WorkspaceRegistry,
+        window: &str,
+        workspace_id: WorkspaceId,
+        context: &Context<'_>,
+        selection: (&str, GitComparisonScope),
+        trust_generation: u64,
+    ) -> Result<GitResponse, GitError> {
+        use super::git_selection::{SelectionOwner, SelectionPlan};
+
+        let (path, scope) = selection;
+        validate_path(context.root, path)?;
+        authorize_comparison(workspaces, window, workspace_id, trust_generation)?;
+        let (view, source, target) = capture_selection_internal(context, path, scope)?;
+        let plan = SelectionPlan::new(&source, &target).map_err(|error| {
+            use super::git_selection::SelectionError;
+            GitError::new(match error {
+                SelectionError::LimitExceeded => GitErrorCode::LimitExceeded,
+                SelectionError::IdentifierUnavailable => GitErrorCode::Internal,
+                _ => GitErrorCode::InvalidInput,
+            })
+        })?;
+        check_cancel(context.cancel, context.deadline)?;
+        authorize_comparison(workspaces, window, workspace_id, trust_generation)?;
+        let owner = SelectionOwner {
+            window: window.to_owned(),
+            workspace: workspace_id,
+            trust_generation,
+        };
+        let edits = plan.edits().to_vec();
+        let mut sessions = self
+            .selections
+            .lock()
+            .map_err(|_| GitError::new(GitErrorCode::Internal))?;
+        let session = sessions
+            .create_bound(owner.clone(), view.clone(), path.to_owned(), plan)
+            .map_err(selection_session_error)?;
+        if let Err(error) = check_cancel(context.cancel, context.deadline)
+            .and_then(|()| authorize_comparison(workspaces, window, workspace_id, trust_generation))
+        {
+            sessions
+                .discard(&session, &owner)
+                .map_err(|_| GitError::new(GitErrorCode::Internal))?;
+            return Err(error);
+        }
+        Ok(GitResponse::SelectionCandidateInternal {
+            candidate: Box::new(InternalSelectionCandidate {
+                session,
+                owner,
+                view,
+                edits,
+            }),
+        })
+    }
+
+    /// Revalidates an internal preview against fresh backend-captured revisions.
+    fn preview_selection_internal(
+        &self,
+        workspaces: &WorkspaceRegistry,
+        window: &str,
+        workspace_id: WorkspaceId,
+        context: &Context<'_>,
+        selection: (&str, &[String]),
+        trust_generation: u64,
+    ) -> Result<GitResponse, GitError> {
+        use super::git_selection::SelectionOwner;
+
+        let (session, selected) = selection;
+        let owner = SelectionOwner {
+            window: window.to_owned(),
+            workspace: workspace_id,
+            trust_generation,
+        };
+        authorize_comparison(workspaces, window, workspace_id, trust_generation)?;
+        let (path, scope) = self
+            .selections
+            .lock()
+            .map_err(|_| GitError::new(GitErrorCode::Internal))?
+            .begin_preview(session, &owner)
+            .map_err(selection_session_error)?;
+        let captured = capture_selection_internal(context, &path, scope);
+        let (view, _, _) = match captured {
+            Ok(captured) => captured,
+            Err(error) => {
+                self.selections
+                    .lock()
+                    .map_err(|_| GitError::new(GitErrorCode::Internal))?
+                    .discard(session, &owner)
+                    .map_err(selection_session_error)?;
+                return Err(
+                    if matches!(
+                        error.code,
+                        GitErrorCode::InvalidInput | GitErrorCode::NotRepository
+                    ) {
+                        GitError::new(GitErrorCode::Stale)
+                    } else {
+                        error
+                    },
+                );
+            }
+        };
+        let mut sessions = self
+            .selections
+            .lock()
+            .map_err(|_| GitError::new(GitErrorCode::Internal))?;
+        if let Err(error) = check_cancel(context.cancel, context.deadline)
+            .and_then(|()| authorize_comparison(workspaces, window, workspace_id, trust_generation))
+        {
+            sessions
+                .discard(session, &owner)
+                .map_err(selection_session_error)?;
+            return Err(error);
+        }
+        let (token, bytes) = sessions
+            .prepare(session, &owner, &view, selected)
+            .map_err(selection_session_error)?;
+        if let Err(error) = check_cancel(context.cancel, context.deadline)
+            .and_then(|()| authorize_comparison(workspaces, window, workspace_id, trust_generation))
+        {
+            sessions
+                .discard(session, &owner)
+                .map_err(selection_session_error)?;
+            return Err(error);
+        }
+        Ok(GitResponse::SelectionPreviewInternal {
+            preview: Box::new(InternalSelectionPreview { token, bytes }),
+        })
     }
 
     fn branch_sessions(&self) -> Result<std::sync::MutexGuard<'_, BranchSessions>, GitError> {
@@ -730,12 +960,18 @@ impl GitService {
             if matches!(&request, GitRequest::History { .. }) {
                 return Err(GitError::new(GitErrorCode::HistoryStale));
             }
-            if matches!(&request, GitRequest::FileComparison { .. }) {
+            if matches!(
+                &request,
+                GitRequest::FileComparison { .. }
+                    | GitRequest::PrepareSelectionInternal { .. }
+                    | GitRequest::PreviewSelectionInternal { .. }
+            ) {
                 return Err(GitError::new(GitErrorCode::Stale));
             }
             if is_branch_request(&request) {
                 return Err(GitError::new(GitErrorCode::Stale));
             }
+            return Err(GitError::new(GitErrorCode::Stale));
         }
         let root = workspace
             .directory_handle()
@@ -774,12 +1010,7 @@ impl GitService {
         if current.trust() != WorkspaceTrust::Trusted {
             return Err(GitError::new(GitErrorCode::Untrusted));
         }
-        if matches!(&request, GitRequest::FileComparison { .. })
-            && current.trust_generation() != trust_generation
-        {
-            return Err(GitError::new(GitErrorCode::Stale));
-        }
-        if is_branch_request(&request) && current.trust_generation() != trust_generation {
+        if current.trust_generation() != trust_generation {
             return Err(GitError::new(GitErrorCode::Stale));
         }
         if let GitRequest::HistoryDismiss { cursor } = &request {
@@ -829,6 +1060,26 @@ impl GitService {
                 trust_generation,
             );
         }
+        if let GitRequest::PrepareSelectionInternal { path, scope } = &request {
+            return self.prepare_selection_internal(
+                workspaces,
+                window,
+                workspace_id,
+                &context,
+                (path, *scope),
+                trust_generation,
+            );
+        }
+        if let GitRequest::PreviewSelectionInternal { session, selected } = &request {
+            return self.preview_selection_internal(
+                workspaces,
+                window,
+                workspace_id,
+                &context,
+                (session, selected),
+                trust_generation,
+            );
+        }
         if is_branch_request(&request) {
             return self.execute_branch_request(
                 workspaces,
@@ -839,6 +1090,106 @@ impl GitService {
                 trust_generation,
             );
         }
+        if matches!(request, GitRequest::FetchUpstream {}) {
+            return fetch_upstream(&context, || {
+                authorize_branch_access(workspaces, window, workspace_id, trust_generation)
+            })
+            .map(|forced| GitResponse::FetchCompleted { forced });
+        }
+        if matches!(request, GitRequest::Status {}) {
+            let (entries, shown) = status_snapshot(&context)?;
+            let captured = observed_fingerprint(&context).and_then(|first| {
+                if shown != status_snapshot(&context)?.1 || first != observed_fingerprint(&context)?
+                {
+                    return Err(GitError::new(GitErrorCode::Stale));
+                }
+                Ok(first)
+            });
+            authorize_branch_access(workspaces, window, workspace_id, trust_generation)?;
+            let captured = match captured {
+                Err(error)
+                    if matches!(
+                        error.code,
+                        GitErrorCode::Cancelled
+                            | GitErrorCode::Timeout
+                            | GitErrorCode::CleanupFailed
+                    ) =>
+                {
+                    return Err(error);
+                }
+                other => other,
+            };
+            let mut views = self
+                .observed
+                .lock()
+                .map_err(|_| GitError::new(GitErrorCode::Internal))?;
+            views.retain(|_, view| view.expires > Instant::now());
+            views.remove(&workspace_id);
+            let (revision, revision_error) = match captured {
+                Ok(fingerprint) if views.len() < 16 => {
+                    let token = uuid::Uuid::new_v4().to_string();
+                    views.insert(
+                        workspace_id,
+                        ObservedView {
+                            token: token.clone(),
+                            owner: window.into(),
+                            trust: trust_generation,
+                            expires: Instant::now() + Duration::from_secs(600),
+                            fingerprint,
+                            paths: entries.iter().map(|entry| entry.path.clone()).collect(),
+                        },
+                    );
+                    (Some(token), None)
+                }
+                Ok(_) => (
+                    None,
+                    Some("Limite de revisões Git atingido. Atualize o status depois.".into()),
+                ),
+                Err(error) => (
+                    None,
+                    Some(format!(
+                        "Não foi possível preparar seleção segura: {}",
+                        error.message
+                    )),
+                ),
+            };
+            return Ok(GitResponse::Status {
+                entries,
+                revision,
+                revision_error,
+            });
+        }
+        if let GitRequest::StageObserved { paths, revision }
+        | GitRequest::UnstageObserved { paths, revision } = &request
+        {
+            let view = self
+                .observed
+                .lock()
+                .map_err(|_| GitError::new(GitErrorCode::Internal))?
+                .remove(&workspace_id)
+                .ok_or_else(|| GitError::new(GitErrorCode::Stale))?;
+            if view.token != *revision
+                || paths.iter().any(|path| !view.paths.contains(path))
+                || view.owner != window
+                || view.trust != trust_generation
+                || view.expires <= Instant::now()
+                || view.fingerprint != observed_fingerprint(&context)?
+                || view.fingerprint != observed_fingerprint(&context)?
+            {
+                return Err(GitError::new(GitErrorCode::Stale));
+            }
+            authorize_branch_access(workspaces, window, workspace_id, trust_generation)?;
+            return self
+                .stage_paths(
+                    &context,
+                    paths,
+                    matches!(request, GitRequest::UnstageObserved { .. }),
+                )
+                .map_err(|mut error| {
+                    error.may_have_changed = true;
+                    error
+                });
+        }
         let mutation = !matches!(
             request,
             GitRequest::Status {}
@@ -846,6 +1197,8 @@ impl GitService {
                 | GitRequest::Diff { .. }
                 | GitRequest::StagedSnapshot {}
                 | GitRequest::FileComparison { .. }
+                | GitRequest::PrepareSelectionInternal { .. }
+                | GitRequest::PreviewSelectionInternal { .. }
                 | GitRequest::LocalBranches {}
                 | GitRequest::CompareBranches { .. }
                 | GitRequest::CompareBranchesNext { .. }
@@ -2432,6 +2785,8 @@ impl GitService {
                 ])?;
                 Ok(GitResponse::Status {
                     entries: parse_status(&bytes)?,
+                    revision: None,
+                    revision_error: None,
                 })
             }
             GitRequest::Diff { staged } => {
@@ -2451,6 +2806,10 @@ impl GitService {
                 })
             }
             GitRequest::FileComparison { path, scope } => compare_file(context, path, scope),
+            GitRequest::PrepareSelectionInternal { .. }
+            | GitRequest::PreviewSelectionInternal { .. } => {
+                Err(GitError::new(GitErrorCode::Internal))
+            }
             GitRequest::History { .. } | GitRequest::HistoryDismiss { .. } => {
                 Err(GitError::new(GitErrorCode::Internal))
             }
@@ -2469,6 +2828,9 @@ impl GitService {
             | GitRequest::ConfirmConflictResolution { .. }
             | GitRequest::ListConflictRecoveries {}
             | GitRequest::RecoverConflict { .. } => Err(GitError::new(GitErrorCode::Internal)),
+            GitRequest::StageObserved { .. } | GitRequest::UnstageObserved { .. } => {
+                Err(GitError::new(GitErrorCode::Internal))
+            }
             GitRequest::Stage { paths } => self.stage_paths(context, &paths, false),
             GitRequest::Unstage { paths } => self.stage_paths(context, &paths, true),
             GitRequest::Commit { message, push } => {
@@ -2478,7 +2840,7 @@ impl GitService {
                 {
                     return Err(GitError::new(GitErrorCode::InvalidInput));
                 }
-                context.run(&["commit", "--no-gpg-sign", "-m", &message])?;
+                context.run_commit(&message)?;
                 let oid = utf8(context.run(&["rev-parse", "--verify", "HEAD"])?)?
                     .trim()
                     .to_owned();
@@ -2501,6 +2863,7 @@ impl GitService {
                 Ok(GitResponse::Completed)
             }
             GitRequest::Head {} => head(context),
+            GitRequest::FetchUpstream {} => Err(GitError::new(GitErrorCode::Internal)),
             GitRequest::PullUpstream {} => {
                 sync_upstream(context, true)?;
                 Ok(GitResponse::Completed)
@@ -2589,7 +2952,7 @@ struct Network {
 fn is_upstream_sync(request: &GitRequest) -> bool {
     matches!(
         request,
-        GitRequest::PullUpstream {} | GitRequest::PushUpstream {}
+        GitRequest::FetchUpstream {} | GitRequest::PullUpstream {} | GitRequest::PushUpstream {}
     )
 }
 
@@ -2641,6 +3004,230 @@ fn refused_remote_key(key: &str) -> bool {
             && (key.ends_with(".insteadof") || key.ends_with(".pushinsteadof")))
         || (key.starts_with("remote.")
             && (key.ends_with(".uploadpack") || key.ends_with(".receivepack")))
+}
+
+/// Historical parser retained for regression research; Fetch no longer uses it
+/// to reject trusted repository configuration (ADR 045).
+#[cfg(test)]
+fn validate_fetch_local_config(config: &[u8]) -> Result<(), GitError> {
+    if config.last().is_some() && config.last() != Some(&0) {
+        return Err(remote_error(
+            "A configuração local para fetch está incompleta.".into(),
+        ));
+    }
+    if config.is_empty() {
+        return Ok(());
+    }
+    for item in config[..config.len() - 1].split(|byte| *byte == 0) {
+        let key = item.split(|byte| *byte == b'\n').next().unwrap_or_default();
+        if key.is_empty() || key.iter().any(u8::is_ascii_control) {
+            return Err(remote_error(
+                "A configuração local para fetch contém uma chave inválida.".into(),
+            ));
+        }
+        let key = key.to_ascii_lowercase();
+        let key_text = std::str::from_utf8(&key).map_err(|_| {
+            remote_error("A configuração local para fetch contém uma chave inválida.".into())
+        })?;
+        let fetch_remote_key = key.starts_with(b"remote.")
+            && [
+                b".proxy".as_slice(),
+                b".proxyauthmethod",
+                b".vcs",
+                b".serveroption",
+                b".promisor",
+                b".partialclonefilter",
+            ]
+            .iter()
+            .any(|suffix| key.ends_with(suffix));
+        let fetch_execution_key = [
+            b"core.alternaterefscommand".as_slice(),
+            b"core.gitproxy",
+            b"fetch.bundleuri",
+            b"transfer.bundleuri",
+        ]
+        .contains(&key.as_slice())
+            || key.starts_with(b"promisor.");
+        if key == b"include.path"
+            || key.starts_with(b"includeif.")
+            || refused_remote_key(key_text)
+            || fetch_remote_key
+            || fetch_execution_key
+        {
+            return Err(remote_error(
+                "A configuração deste repositório contém uma chave não aceita para fetch.".into(),
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Restrict the single requested destination reported by Git before fetch.
+/// This does not pin the URL or account routing configuration (ADRs 029/043).
+fn validate_fetch_requested_url(output: &[u8]) -> Result<(), GitError> {
+    let invalid = || remote_error("O destino do fetch não é suportado.".into());
+    let value = output.strip_suffix(b"\n").unwrap_or(output);
+    if value.is_empty() || value.iter().any(u8::is_ascii_control) {
+        return Err(invalid());
+    }
+    let value = std::str::from_utf8(value).map_err(|_| invalid())?;
+    let scheme = value.split_once(':').map(|(scheme, _)| scheme);
+    if !scheme.is_some_and(|scheme| {
+        scheme.eq_ignore_ascii_case("https") || scheme.eq_ignore_ascii_case("ssh")
+    }) {
+        return Ok(());
+    }
+    let (raw_scheme, rest) = value.split_once("://").ok_or_else(invalid)?;
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or_default();
+    let url = tauri::Url::parse(value).map_err(|_| invalid())?;
+    if !raw_scheme.eq_ignore_ascii_case(url.scheme())
+        || authority.is_empty()
+        || url.host_str().is_none()
+        || value
+            .bytes()
+            .any(|byte| byte.is_ascii_whitespace() || byte == b'\\')
+    {
+        return Err(invalid());
+    }
+    if url.scheme() == "https" {
+        // Checking the raw authority also rejects empty userinfo (`https://@host`),
+        // which is not represented by Url::username() or Url::password().
+        if authority.contains('@') || url.query().is_some() || url.fragment().is_some() {
+            return Err(invalid());
+        }
+    } else if url.password().is_some()
+        || authority
+            .rsplit_once('@')
+            .is_some_and(|(userinfo, _)| userinfo.contains(':'))
+        || url.username().contains('%')
+        || (authority.contains('@') && url.username().is_empty())
+    {
+        // A percent-encoded SSH user is ambiguous to review and may hide a
+        // password separator. Plain `ssh://git@host` remains supported.
+        return Err(invalid());
+    }
+    Ok(())
+}
+
+fn fetch_upstream(
+    context: &Context<'_>,
+    authorize: impl Fn() -> Result<(), GitError>,
+) -> Result<bool, GitError> {
+    // A trusted workspace authorizes Git configuration, including includes (ADR 045).
+    // This comparison detects some local changes; it is not a pinned snapshot.
+    let config = context.run(&["config", "--local", "--no-includes", "--null", "--list"])?;
+    let resolve = || -> Result<(String, String, String), GitError> {
+        let reference =
+            utf8(context.run_allow_exit_code(&["symbolic-ref", "--quiet", "HEAD"], 1)?)?;
+        let reference = reference.trim().to_owned();
+        if !reference.starts_with("refs/heads/") {
+            return Err(remote_error(
+                "HEAD destacado. Troque para uma branch antes de buscar.".into(),
+            ));
+        }
+        let upstream = upstream_of(
+            context,
+            &reference,
+            "%(upstream:remotename)%00%(upstream:remoteref)",
+        )?;
+        let (remote, remote_ref) = upstream.split_once('\0').unwrap_or_default();
+        if remote.is_empty() || remote_ref.is_empty() {
+            return Err(remote_error("A branch atual não tem upstream.".into()));
+        }
+        if !remote
+            .as_bytes()
+            .first()
+            .is_some_and(u8::is_ascii_alphanumeric)
+            || !remote
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_' | b'.'))
+            || remote.contains("..")
+            || remote.ends_with('.')
+            || remote.ends_with(".lock")
+            || !remote_ref.starts_with("refs/heads/")
+            || remote_ref.chars().any(char::is_control)
+        {
+            return Err(remote_error(
+                "O remoto upstream não é um nome de remoto suportado.".into(),
+            ));
+        }
+        context.run(&[
+            "check-ref-format",
+            &format!("refs/remotes/{remote}/arp-validation"),
+        ])?;
+        validate_fetch_requested_url(&context.run(&["remote", "get-url", remote])?)?;
+        Ok((reference, remote.to_owned(), remote_ref.to_owned()))
+    };
+    let observed = resolve()?;
+    authorize()?;
+    if context.run(&["config", "--local", "--no-includes", "--null", "--list"])? != config {
+        return Err(GitError::new(GitErrorCode::Stale));
+    }
+    let refreshed = resolve().map_err(|error| {
+        if error.code == GitErrorCode::InvalidInput {
+            GitError::new(GitErrorCode::Stale)
+        } else {
+            error
+        }
+    })?;
+    if refreshed != observed
+        || context.run(&["config", "--local", "--no-includes", "--null", "--list"])? != config
+    {
+        return Err(GitError::new(GitErrorCode::Stale));
+    }
+    authorize()?;
+    let mapping = format!("+refs/heads/*:refs/remotes/{}/*", observed.1);
+    context
+        .run_network(
+            &[
+                "-c",
+                "core.hooksPath=/dev/null",
+                "-c",
+                "core.fsmonitor=false",
+                "-c",
+                "core.alternateRefsCommand=/bin/false",
+                "fetch",
+                "--porcelain",
+                "--atomic",
+                "--no-tags",
+                "--no-prune",
+                "--no-prune-tags",
+                "--no-recurse-submodules",
+                "--no-write-fetch-head",
+                "--no-auto-maintenance",
+                "--no-write-commit-graph",
+                "--refmap=",
+                "--",
+                &observed.1,
+                &mapping,
+            ],
+            Network { strict_ssh: false },
+            None,
+        )
+        .and_then(|bytes| {
+            let output = utf8(bytes)?;
+            let mut forced = false;
+            for line in output.lines() {
+                let mut fields = line.split_ascii_whitespace();
+                let flag = line.as_bytes().first().copied().unwrap_or_default();
+                if !matches!(flag, b' ' | b'+' | b'*' | b'=' | b'!' | b'-' | b't') {
+                    return Err(GitError::new(GitErrorCode::ToolFailed));
+                }
+                if flag != b' ' {
+                    fields.next();
+                }
+                if fields.count() != 3 {
+                    return Err(GitError::new(GitErrorCode::ToolFailed));
+                }
+                forced |= flag == b'+';
+            }
+            Ok(forced)
+        })
+        .map_err(|error| {
+            let mut error = explain_remote_failure(error);
+            error.may_have_changed = true;
+            error
+        })
 }
 
 fn sync_upstream(context: &Context<'_>, pull: bool) -> Result<(), GitError> {
@@ -2953,6 +3540,53 @@ fn branch_stale() -> GitError {
     error.message =
         "O estado do repositório mudou. Atualize branches e revise a confirmação.".into();
     error
+}
+
+// Bounded, read-only recapture. This detects divergence before mutation, not races
+// caused by external writers after the last check.
+fn observed_fingerprint(context: &Context<'_>) -> Result<[u8; 32], GitError> {
+    use sha2::{Digest, Sha256};
+    let (entries, status) = status_snapshot(context)?;
+    if entries.len() > 1000 {
+        return Err(GitError::new(GitErrorCode::LimitExceeded));
+    }
+    let mut digest = Sha256::new();
+    let root = context
+        .root
+        .metadata()
+        .map_err(|_| GitError::new(GitErrorCode::ToolFailed))?;
+    digest.update(root.dev().to_le_bytes());
+    digest.update(root.ino().to_le_bytes());
+    digest.update(status);
+    for bytes in [
+        context.run_allow_exit_code(&["symbolic-ref", "--quiet", "HEAD"], 1)?,
+        context.run_allow_exit_code(&["rev-parse", "--verify", "HEAD"], 128)?,
+        context.run(&["ls-files", "--stage", "-z"])?,
+    ] {
+        digest.update((bytes.len() as u64).to_le_bytes());
+        digest.update(bytes);
+    }
+    let mut total = 0usize;
+    for entry in entries {
+        check_cancel(context.cancel, context.deadline)?;
+        digest.update((entry.path.len() as u64).to_le_bytes());
+        digest.update(entry.path.as_bytes());
+        match read_comparison_worktree(context.root, &entry.path)? {
+            None => digest.update([0]),
+            Some(file) => {
+                total += file.bytes.len();
+                if file.bytes.len() > CONTROL_MESSAGE_LIMIT || total > 16 * 1024 * 1024 {
+                    return Err(GitError::new(GitErrorCode::LimitExceeded));
+                }
+                digest.update([1]);
+                digest.update(file.digest);
+                digest.update(file.mode.to_le_bytes());
+                digest.update(file.dev.to_le_bytes());
+                digest.update(file.ino.to_le_bytes());
+            }
+        }
+    }
+    Ok(digest.finalize().into())
 }
 
 fn status_snapshot(context: &Context<'_>) -> Result<(Vec<GitStatusEntry>, [u8; 32]), GitError> {
@@ -3271,11 +3905,14 @@ fn is_branch_request(request: &GitRequest) -> bool {
 fn git_request_mutates(request: &GitRequest) -> bool {
     matches!(
         request,
-        GitRequest::Stage { .. }
+        GitRequest::StageObserved { .. }
+            | GitRequest::UnstageObserved { .. }
+            | GitRequest::Stage { .. }
             | GitRequest::Unstage { .. }
             | GitRequest::Commit { .. }
             | GitRequest::Pull {}
             | GitRequest::Push {}
+            | GitRequest::FetchUpstream {}
             | GitRequest::PullUpstream {}
             | GitRequest::PushUpstream {}
             | GitRequest::ConfirmBranchMutation { .. }
@@ -3831,6 +4468,7 @@ fn remove_created_index_lock(root: &File, lock: &File) -> Result<(), GitError> {
 }
 
 fn commit_index_lock(root: &File, lock: File) -> Result<(), GitError> {
+    let held = lock.metadata().map_err(|_| branch_stale())?;
     let git_dir = openat2(
         root,
         ".git",
@@ -3839,8 +4477,30 @@ fn commit_index_lock(root: &File, lock: File) -> Result<(), GitError> {
         ResolveFlags::BENEATH | ResolveFlags::NO_SYMLINKS | ResolveFlags::NO_XDEV,
     )
     .map_err(|_| GitError::new(GitErrorCode::NotRepository))?;
-    drop(lock);
+    let current = File::from(
+        openat2(
+            &git_dir,
+            "index.lock",
+            OFlags::PATH | OFlags::CLOEXEC | OFlags::NOFOLLOW,
+            Mode::empty(),
+            ResolveFlags::BENEATH | ResolveFlags::NO_SYMLINKS | ResolveFlags::NO_XDEV,
+        )
+        .map_err(|_| branch_stale())?,
+    )
+    .metadata()
+    .map_err(|_| branch_stale())?;
+    if !current.is_file()
+        || held.dev() != current.dev()
+        || held.ino() != current.ino()
+        || held.nlink() != 1
+        || current.nlink() != 1
+    {
+        return Err(branch_stale());
+    }
+    // Keep our descriptor open across rename. An external process that ignores
+    // Git's lock protocol can still race the pathname after this check.
     renameat(&git_dir, "index.lock", &git_dir, "index").map_err(|_| branch_stale())?;
+    drop(lock);
     conflict_io_checkpoint().map_err(|_| GitError::new(GitErrorCode::ToolFailed))?;
     fsync(&git_dir).map_err(|_| GitError::new(GitErrorCode::ToolFailed))
 }
@@ -4232,6 +4892,193 @@ fn limited_history_text(bytes: &[u8], max: usize) -> Result<&str, GitError> {
     Ok(value)
 }
 
+/// Captures a read-only view for an internal selection; policy stays unverified.
+fn capture_selection_internal(
+    context: &Context<'_>,
+    path: &str,
+    scope: GitComparisonScope,
+) -> Result<(super::git_selection::SelectionView, Vec<u8>, Vec<u8>), GitError> {
+    use super::{
+        git_isolation::{self, Query},
+        git_selection::{MAX_INPUT_BYTES, SelectionView},
+        git_snapshot::GitSnapshot,
+    };
+
+    validate_path(context.root, path)?;
+    let attribute_paths = selection_attribute_paths(path)?;
+    reject_present_local_attributes(context.root, &attribute_paths)?;
+    let snapshot = GitSnapshot::create(
+        context.root,
+        &git_snapshot_scratch(),
+        context.cancel,
+        context.deadline,
+    )?;
+    let result = (|| {
+        snapshot.check_index_path(path)?;
+        let total = std::cell::Cell::new(0usize);
+        let run = |query| {
+            let bytes =
+                git_isolation::run(snapshot.git_dir(), query, context.cancel, context.deadline)?;
+            let next = total.get().saturating_add(bytes.len());
+            total.set(next);
+            if next > OPERATION_QUEUE_LIMIT {
+                return Err(GitError::new(GitErrorCode::LimitExceeded));
+            }
+            Ok(bytes)
+        };
+        let head = utf8(run(Query::Head)?)?.trim().to_owned();
+        validate_comparison_oid(&head, snapshot.oid_len())?;
+        let index_entry = run(Query::Index { path })?;
+        let index_oid = comparison_entry(&index_entry, path, snapshot.oid_len())?
+            .ok_or_else(|| GitError::new(GitErrorCode::InvalidInput))?;
+        let index_mode = comparison_entry_mode(&index_entry)?;
+        let mut expected_flags = b"H ".to_vec();
+        expected_flags.extend_from_slice(path.as_bytes());
+        expected_flags.push(0);
+        if run(Query::IndexFlags { path })? != expected_flags {
+            return Err(GitError::new(GitErrorCode::InvalidInput));
+        }
+        if !run(Query::IndexAttributes {
+            paths: &attribute_paths,
+        })?
+        .is_empty()
+        {
+            return Err(selection_attributes_unsupported());
+        }
+        if !run(Query::TreeAttributes {
+            commit: &head,
+            paths: &attribute_paths,
+        })?
+        .is_empty()
+        {
+            return Err(selection_attributes_unsupported());
+        }
+        let tree_entry = run(Query::Tree {
+            commit: &head,
+            path,
+        })?;
+        let head_oid = comparison_entry(&tree_entry, path, snapshot.oid_len())?
+            .ok_or_else(|| GitError::new(GitErrorCode::InvalidInput))?;
+        if comparison_entry_mode(&tree_entry)? != index_mode {
+            return Err(GitError::new(GitErrorCode::InvalidInput));
+        }
+        reject_comparison_renames(&run(Query::StagedStatus)?, path)?;
+        let worktree = read_comparison_worktree(context.root, path)?
+            .ok_or_else(|| GitError::new(GitErrorCode::InvalidInput))?;
+        if worktree.bytes.len() > MAX_INPUT_BYTES {
+            return Err(GitError::new(GitErrorCode::LimitExceeded));
+        }
+        let worktree_mode = if worktree.mode & 0o111 == 0 {
+            0o100644
+        } else {
+            0o100755
+        };
+        if index_mode != worktree_mode {
+            return Err(GitError::new(GitErrorCode::InvalidInput));
+        }
+        let source = run(Query::Blob { oid: &index_oid })?;
+        let target = match scope {
+            GitComparisonScope::Staged => run(Query::Blob { oid: &head_oid })?,
+            GitComparisonScope::Unstaged => worktree.bytes.clone(),
+        };
+        if source.len() > MAX_INPUT_BYTES || target.len() > MAX_INPUT_BYTES {
+            return Err(GitError::new(GitErrorCode::LimitExceeded));
+        }
+        let root = context
+            .root
+            .metadata()
+            .map_err(|_| GitError::new(GitErrorCode::NotRepository))?;
+        let revision = snapshot.selection_revision();
+        let view = SelectionView {
+            repository: (root.dev(), root.ino()),
+            git_directory: revision.git_directory,
+            path_digest: sha256(path.as_bytes()),
+            file_identity: (worktree.dev, worktree.ino),
+            file_mode: index_mode,
+            file_times: (
+                worktree.mtime,
+                worktree.mtime_nsec,
+                worktree.ctime,
+                worktree.ctime_nsec,
+            ),
+            head: Some(head),
+            head_reference_digest: revision.head_reference_digest,
+            index_digest: revision
+                .index_digest
+                .ok_or_else(|| GitError::new(GitErrorCode::InvalidInput))?,
+            worktree_digest: worktree.digest,
+            source_content_digest: sha256(&source),
+            target_content_digest: sha256(&target),
+            policy_digest: None,
+            scope,
+        };
+        let after = read_comparison_worktree(context.root, path)?
+            .ok_or_else(|| GitError::new(GitErrorCode::Stale))?;
+        if !worktree.same_revision(&after) {
+            return Err(GitError::new(GitErrorCode::Stale));
+        }
+        snapshot.verify(context.root, context.cancel, context.deadline)?;
+        reject_present_local_attributes(context.root, &attribute_paths)?;
+        check_cancel(context.cancel, context.deadline)?;
+        Ok((view, source, target))
+    })();
+    snapshot.close()?;
+    result
+}
+
+fn selection_attribute_paths(path: &str) -> Result<Vec<String>, GitError> {
+    let mut paths = vec![".gitattributes".to_owned()];
+    let mut parent = PathBuf::new();
+    for part in Path::new(path)
+        .parent()
+        .into_iter()
+        .flat_map(Path::components)
+    {
+        let Component::Normal(name) = part else {
+            return Err(GitError::new(GitErrorCode::InvalidInput));
+        };
+        parent.push(name);
+        if paths.len() >= 32 {
+            return Err(GitError::new(GitErrorCode::LimitExceeded));
+        }
+        let attributes = parent.join(".gitattributes");
+        paths.push(
+            attributes
+                .to_str()
+                .ok_or_else(|| GitError::new(GitErrorCode::InvalidInput))?
+                .to_owned(),
+        );
+    }
+    Ok(paths)
+}
+
+fn reject_present_local_attributes(root: &File, paths: &[String]) -> Result<(), GitError> {
+    for path in paths
+        .iter()
+        .map(String::as_str)
+        .chain([".git/info/attributes"])
+    {
+        match openat2(
+            root,
+            path,
+            OFlags::PATH | OFlags::CLOEXEC,
+            Mode::empty(),
+            ResolveFlags::BENEATH | ResolveFlags::NO_SYMLINKS | ResolveFlags::NO_XDEV,
+        ) {
+            Ok(_) => return Err(selection_attributes_unsupported()),
+            Err(rustix::io::Errno::NOENT) => (),
+            Err(_) => return Err(selection_attributes_unsupported()),
+        }
+    }
+    Ok(())
+}
+
+fn selection_attributes_unsupported() -> GitError {
+    let mut error = GitError::new(GitErrorCode::InvalidInput);
+    error.message = "A seleção parcial ainda não aceita arquivos de atributos Git locais.".into();
+    error
+}
+
 fn compare_file(
     context: &Context<'_>,
     path: String,
@@ -4261,21 +5108,7 @@ fn compare_file(
         };
         let index = comparison_entry(&indexed, &path, snapshot.oid_len())?;
         let status = run(git_isolation::Query::StagedStatus)?;
-        // Refuse detected renames/copies rather than displaying an incomplete pair.
-        let mut records = status.split(|byte| *byte == 0).filter(|r| !r.is_empty());
-        while let Some(change) = records.next() {
-            let name = records
-                .next()
-                .ok_or_else(|| GitError::new(GitErrorCode::InvalidInput))?;
-            if matches!(change.first(), Some(b'R' | b'C')) {
-                let other = records
-                    .next()
-                    .ok_or_else(|| GitError::new(GitErrorCode::InvalidInput))?;
-                if name == path.as_bytes() || other == path.as_bytes() {
-                    return Err(GitError::new(GitErrorCode::InvalidInput));
-                }
-            }
-        }
+        reject_comparison_renames(&status, &path)?;
         let blob = |oid: Option<String>| -> Result<GitComparisonSide, GitError> {
             match oid {
                 None => Ok(GitComparisonSide {
@@ -4334,6 +5167,34 @@ fn compare_file(
     })();
     snapshot.close()?;
     result
+}
+
+fn reject_comparison_renames(status: &[u8], path: &str) -> Result<(), GitError> {
+    let mut records = status
+        .split(|byte| *byte == 0)
+        .filter(|record| !record.is_empty());
+    while let Some(change) = records.next() {
+        let name = records
+            .next()
+            .ok_or_else(|| GitError::new(GitErrorCode::InvalidInput))?;
+        if matches!(change.first(), Some(b'R' | b'C')) {
+            let other = records
+                .next()
+                .ok_or_else(|| GitError::new(GitErrorCode::InvalidInput))?;
+            if name == path.as_bytes() || other == path.as_bytes() {
+                return Err(GitError::new(GitErrorCode::InvalidInput));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn comparison_entry_mode(entry: &[u8]) -> Result<u32, GitError> {
+    match entry.split(|byte| *byte == b' ').next() {
+        Some(b"100644") => Ok(0o100644),
+        Some(b"100755") => Ok(0o100755),
+        _ => Err(GitError::new(GitErrorCode::InvalidInput)),
+    }
 }
 
 fn validate_comparison_oid(oid: &str, length: usize) -> Result<(), GitError> {
@@ -4396,7 +5257,73 @@ fn comparison_side(
 }
 
 fn comparison_disk(root: &File, path: &str) -> Result<GitComparisonSide, GitError> {
-    use sha2::{Digest, Sha256};
+    let Some(state) = read_comparison_worktree(root, path)? else {
+        return Ok(GitComparisonSide {
+            state: "absent",
+            text: None,
+            revision: None,
+        });
+    };
+    let revision = format!(
+        "{}:{}:{}:{}:{}:{}:{}:{}:{}",
+        state.dev,
+        state.ino,
+        state.mode,
+        state.length,
+        state.mtime,
+        state.mtime_nsec,
+        state.ctime,
+        state.ctime_nsec,
+        state
+            .digest
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>()
+    );
+    comparison_side(state.bytes, Some(revision))
+}
+
+/// A bounded read from a pinned regular file. File bytes must never be logged.
+struct ComparisonWorktree {
+    bytes: Vec<u8>,
+    dev: u64,
+    ino: u64,
+    mode: u32,
+    length: u64,
+    mtime: i64,
+    mtime_nsec: i64,
+    ctime: i64,
+    ctime_nsec: i64,
+    digest: [u8; 32],
+}
+
+impl ComparisonWorktree {
+    fn same_revision(&self, other: &Self) -> bool {
+        self.dev == other.dev
+            && self.ino == other.ino
+            && self.mode == other.mode
+            && self.length == other.length
+            && self.mtime == other.mtime
+            && self.mtime_nsec == other.mtime_nsec
+            && self.ctime == other.ctime
+            && self.ctime_nsec == other.ctime_nsec
+            && self.digest == other.digest
+            && self.bytes == other.bytes
+    }
+}
+
+fn read_comparison_worktree(
+    root: &File,
+    path: &str,
+) -> Result<Option<ComparisonWorktree>, GitError> {
+    read_comparison_worktree_with(root, path, || {})
+}
+
+fn read_comparison_worktree_with(
+    root: &File,
+    path: &str,
+    after_read: impl FnOnce(),
+) -> Result<Option<ComparisonWorktree>, GitError> {
     validate_path(root, path)?;
     let fd = match openat2(
         root,
@@ -4407,11 +5334,7 @@ fn comparison_disk(root: &File, path: &str) -> Result<GitComparisonSide, GitErro
     ) {
         Ok(fd) => fd,
         Err(rustix::io::Errno::NOENT) => {
-            return Ok(GitComparisonSide {
-                state: "absent",
-                text: None,
-                revision: None,
-            });
+            return Ok(None);
         }
         Err(_) => return Err(GitError::new(GitErrorCode::InvalidInput)),
     };
@@ -4444,6 +5367,7 @@ fn comparison_disk(root: &File, path: &str) -> Result<GitComparisonSide, GitErro
         (
             m.dev(),
             m.ino(),
+            m.mode(),
             m.len(),
             m.mtime(),
             m.mtime_nsec(),
@@ -4454,26 +5378,39 @@ fn comparison_disk(root: &File, path: &str) -> Result<GitComparisonSide, GitErro
     if identity(&before) != identity(&after) {
         return Err(GitError::new(GitErrorCode::ToolFailed));
     }
-    let digest = format!(
-        "{}:{}:{}:{}:{}:{}:{}:{}",
-        after.dev(),
-        after.ino(),
-        after.len(),
-        after.mtime(),
-        after.mtime_nsec(),
-        after.ctime(),
-        after.ctime_nsec(),
-        Sha256::digest(&bytes)
-            .iter()
-            .map(|byte| format!("{byte:02x}"))
-            .collect::<String>()
-    );
-    comparison_side(bytes, Some(digest))
+    after_read();
+    let current = File::from(
+        openat2(
+            root,
+            path,
+            OFlags::PATH | OFlags::CLOEXEC,
+            Mode::empty(),
+            ResolveFlags::BENEATH | ResolveFlags::NO_SYMLINKS | ResolveFlags::NO_XDEV,
+        )
+        .map_err(|_| GitError::new(GitErrorCode::ToolFailed))?,
+    )
+    .metadata()
+    .map_err(|_| GitError::new(GitErrorCode::ToolFailed))?;
+    if identity(&after) != identity(&current) {
+        return Err(GitError::new(GitErrorCode::ToolFailed));
+    }
+    Ok(Some(ComparisonWorktree {
+        digest: sha256(&bytes),
+        bytes,
+        dev: after.dev(),
+        ino: after.ino(),
+        mode: after.mode(),
+        length: after.len(),
+        mtime: after.mtime(),
+        mtime_nsec: after.mtime_nsec(),
+        ctime: after.ctime(),
+        ctime_nsec: after.ctime_nsec(),
+    }))
 }
 
 impl Context<'_> {
     fn run(&self, args: &[&str]) -> Result<Vec<u8>, GitError> {
-        self.run_configured(args, false, None, None, None, None)
+        self.run_configured(args, false, None, None, None, None, None)
     }
 
     fn run_allow_exit_code(
@@ -4481,15 +5418,15 @@ impl Context<'_> {
         args: &[&str],
         allowed_exit_code: i32,
     ) -> Result<Vec<u8>, GitError> {
-        self.run_configured(args, false, None, None, Some(allowed_exit_code), None)
+        self.run_configured(args, false, None, None, Some(allowed_exit_code), None, None)
     }
 
     fn run_with_hooks_disabled(&self, args: &[&str]) -> Result<Vec<u8>, GitError> {
-        self.run_configured(args, true, None, None, None, None)
+        self.run_configured(args, true, None, None, None, None, None)
     }
 
     fn run_with_input(&self, args: &[&str], input: &[u8]) -> Result<Vec<u8>, GitError> {
-        self.run_configured(args, false, Some(input), None, None, None)
+        self.run_configured(args, false, Some(input), None, None, None, None)
     }
 
     fn run_with_index_and_input(
@@ -4498,7 +5435,7 @@ impl Context<'_> {
         index_file: &Path,
         input: &[u8],
     ) -> Result<Vec<u8>, GitError> {
-        self.run_configured(args, false, Some(input), Some(index_file), None, None)
+        self.run_configured(args, false, Some(input), Some(index_file), None, None, None)
     }
 
     /// Runs a pull, push or global config read with the account's Git setup (ADR 022).
@@ -4508,9 +5445,60 @@ impl Context<'_> {
         network: Network,
         allowed_exit_code: Option<i32>,
     ) -> Result<Vec<u8>, GitError> {
-        self.run_configured(args, false, None, None, allowed_exit_code, Some(network))
+        self.run_configured(
+            args,
+            false,
+            None,
+            None,
+            allowed_exit_code,
+            Some(network),
+            None,
+        )
     }
 
+    fn run_commit(&self, message: &str) -> Result<Vec<u8>, GitError> {
+        let mut identity = Vec::new();
+        for key in [
+            "user.name",
+            "user.email",
+            "user.useConfigOnly",
+            "author.name",
+            "author.email",
+            "committer.name",
+            "committer.email",
+        ] {
+            let raw = self.run_network(
+                &["config", "--null", "--get", key],
+                Network { strict_ssh: false },
+                Some(1),
+            )?;
+            if raw.is_empty() {
+                continue;
+            }
+            let value = raw
+                .strip_suffix(&[0])
+                .ok_or_else(|| GitError::new(GitErrorCode::InvalidInput))?;
+            if value.len() > 4096
+                || value.contains(&0)
+                || value.contains(&b'\n')
+                || value.contains(&b'\r')
+            {
+                return Err(GitError::new(GitErrorCode::InvalidInput));
+            }
+            identity.push((key, utf8(value.to_vec())?));
+        }
+        self.run_configured(
+            &["commit", "--no-gpg-sign", "-m", message],
+            false,
+            None,
+            None,
+            None,
+            None,
+            Some(&identity),
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
     fn run_configured(
         &self,
         args: &[&str],
@@ -4519,6 +5507,7 @@ impl Context<'_> {
         index_file: Option<&Path>,
         allowed_exit_code: Option<i32>,
         network: Option<Network>,
+        identity: Option<&[(&str, String)]>,
     ) -> Result<Vec<u8>, GitError> {
         check_cancel(self.cancel, self.deadline)?;
         let mut command = Command::new("/usr/bin/git");
@@ -4606,6 +5595,13 @@ impl Context<'_> {
             .process_group(0);
         if let Some(index_file) = index_file {
             command.env("GIT_INDEX_FILE", index_file);
+        }
+        if let Some(identity) = identity {
+            command.env("GIT_CONFIG_COUNT", identity.len().to_string());
+            for (index, (key, value)) in identity.iter().enumerate() {
+                command.env(format!("GIT_CONFIG_KEY_{index}"), key);
+                command.env(format!("GIT_CONFIG_VALUE_{index}"), value);
+            }
         }
         self.collect(command, input, allowed_exit_code)
     }
@@ -4820,7 +5816,1181 @@ fn parse_status(bytes: &[u8]) -> Result<Vec<GitStatusEntry>, GitError> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn fetch_destination_accepts_plain_https_ssh_and_file() {
+        use super::validate_fetch_requested_url;
+
+        for destination in [
+            b"https://example.invalid/repo.git\n".as_slice(),
+            b"ssh://git@example.invalid/repo.git\n",
+            b"git@example.invalid:team/repo.git\n",
+            b"file:///tmp/demo.git\n",
+            b"/tmp/demo.git\n",
+        ] {
+            assert!(validate_fetch_requested_url(destination).is_ok());
+        }
+    }
+
+    #[test]
+    fn fetch_destination_rejects_hidden_credentials_ambiguous_urls_and_extra_lines() {
+        use super::validate_fetch_requested_url;
+
+        for (case, destination) in [
+            b"https://user:secret@example.invalid/repo.git\n".as_slice(),
+            b"https://@example.invalid/repo.git\n",
+            b"https://user%40name:secret%3Avalue@example.invalid/repo.git\n",
+            b"https://example.invalid/repo.git?\n",
+            b"https://example.invalid/repo.git#\n",
+            b"https:///repo.git\n",
+            b"https://example.invalid:bad/repo.git\n",
+            b"https://example.invalid\\@other.invalid/repo.git\n",
+            b"https://example.invalid/repo.git extra\n",
+            b"ssh://git:secret@example.invalid/repo.git\n",
+            b"ssh://git:@example.invalid/repo.git\n",
+            b"ssh://git%3Asecret@example.invalid/repo.git\n",
+            b"https://example.invalid/repo.git\nhttps://other.invalid/repo.git\n",
+            b"https://example.invalid/repo.git\r\n",
+            b"\n",
+            b"",
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let error = match validate_fetch_requested_url(destination) {
+                Err(error) => error,
+                Ok(()) => panic!("destination case {case} was accepted"),
+            };
+            let diagnostic = format!("{error:?}");
+            assert!(!diagnostic.contains("secret"));
+            assert!(!diagnostic.contains("example.invalid"));
+        }
+    }
+
+    #[test]
+    fn fetch_local_config_rejects_incomplete_or_empty_keys_without_values_in_errors() {
+        use super::validate_fetch_local_config;
+
+        for config in [
+            b"core.bare\nfalse".as_slice(),
+            b"core.bare\nfalse\0\0",
+            b"\nvalue\0",
+            b"core.\tbad\nvalue\0",
+            b"credential.\xff.helper\nprivate-value\0",
+        ] {
+            let error = validate_fetch_local_config(config).unwrap_err();
+            assert!(!format!("{error:?}").contains("value"));
+        }
+        assert!(validate_fetch_local_config(b"arp.flag\0").is_ok());
+        assert!(validate_fetch_local_config(b"arp.repeat\none\0arp.repeat\ntwo\0").is_ok());
+        assert!(validate_fetch_local_config(b"arp.\xc3\xa9quipe.field\nok\0").is_ok());
+        assert!(validate_fetch_local_config(b"arp.multiline\nfirst\nsecond\0").is_ok());
+    }
+
+    #[test]
+    fn fetch_local_config_rejects_unsafe_keys_without_including_values() {
+        use super::validate_fetch_local_config;
+
+        for key in [
+            "include.path",
+            "includeif.gitdir:/tmp/.path",
+            "core.sshcommand",
+            "remote.origin.uploadpack",
+            "remote.origin.proxy",
+            "fetch.bundleuri",
+        ] {
+            let config = format!("{key}\nprivate-value\0");
+            let error = validate_fetch_local_config(config.as_bytes()).unwrap_err();
+            assert!(!format!("{error:?}").contains("private-value"));
+        }
+    }
     use super::*;
+
+    #[test]
+    fn selection_attribute_paths_are_bounded_and_do_not_escape() {
+        let max_path = format!("{}file.txt", "dir/".repeat(31));
+        assert_eq!(selection_attribute_paths(&max_path).unwrap().len(), 32);
+        let too_deep = format!("{}file.txt", "dir/".repeat(32));
+        assert_eq!(
+            selection_attribute_paths(&too_deep).unwrap_err().code,
+            GitErrorCode::LimitExceeded
+        );
+        assert_eq!(
+            selection_attribute_paths("dir/../file.txt")
+                .unwrap_err()
+                .code,
+            GitErrorCode::InvalidInput
+        );
+    }
+
+    #[test]
+    fn internal_selection_candidate_binds_real_revisions_and_remains_read_only() {
+        use crate::services::git_selection::SelectionSessionError;
+
+        let fixture = ConflictRecoveryFixture::new();
+        let repo = fixture.root.join("repo");
+        let path = repo.join("file.txt");
+        fs::write(&path, b"new content\n").unwrap();
+        let index_before = fs::read(repo.join(".git/index")).unwrap();
+        let head_before = fs::read(repo.join(".git/HEAD")).unwrap();
+        let git_metadata = fs::metadata(repo.join(".git")).unwrap();
+        let file_metadata = fs::metadata(&path).unwrap();
+        let response = fixture
+            .service
+            .execute(
+                &fixture.registry,
+                "main",
+                fixture.workspace.id(),
+                GitRequest::PrepareSelectionInternal {
+                    path: "file.txt".into(),
+                    scope: GitComparisonScope::Unstaged,
+                },
+                &AtomicBool::new(false),
+            )
+            .unwrap();
+        assert!(serde_json::to_vec(&response).is_err());
+        assert!(!format!("{response:?}").contains("new content"));
+        let GitResponse::SelectionCandidateInternal { candidate } = response else {
+            panic!("expected internal selection candidate");
+        };
+        let InternalSelectionCandidate {
+            session,
+            owner,
+            view,
+            edits,
+        } = *candidate;
+        assert_eq!(view.git_directory, (git_metadata.dev(), git_metadata.ino()));
+        assert_eq!(
+            view.file_identity,
+            (file_metadata.dev(), file_metadata.ino())
+        );
+        assert_eq!(view.head_reference_digest, sha256(&head_before));
+        assert_eq!(view.index_digest, sha256(&index_before));
+        assert_eq!(view.worktree_digest, sha256(b"new content\n"));
+        assert_eq!(view.policy_digest, None);
+        let ids = edits.iter().map(|edit| edit.id.clone()).collect::<Vec<_>>();
+        let mut sessions = fixture.service.selections.lock().unwrap();
+        let (preview, text) = sessions.prepare(&session, &owner, &view, &ids).unwrap();
+        assert_eq!(text, b"new content\n");
+        assert_eq!(
+            sessions.take_confirmed_preview(&session, &owner, &view, &preview),
+            Err(SelectionSessionError::UnverifiedPolicy)
+        );
+        assert_eq!(fs::read(repo.join(".git/index")).unwrap(), index_before);
+        assert_eq!(fs::read(path).unwrap(), b"new content\n");
+        assert!(
+            serde_json::from_value::<GitRequest>(serde_json::json!({
+                "type": "prepareSelectionInternal", "path": "file.txt", "scope": "unstaged"
+            }))
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn internal_selection_preview_rechecks_real_file_and_is_not_exposed_to_ipc() {
+        let fixture = ConflictRecoveryFixture::new();
+        let repo = fixture.root.join("repo");
+        let path = repo.join("file.txt");
+        fs::write(&path, b"candidate\n").unwrap();
+        let index_before = fs::read(repo.join(".git/index")).unwrap();
+        let request = GitRequest::PrepareSelectionInternal {
+            path: "file.txt".into(),
+            scope: GitComparisonScope::Unstaged,
+        };
+        let candidate = fixture
+            .service
+            .execute(
+                &fixture.registry,
+                "main",
+                fixture.workspace.id(),
+                request,
+                &AtomicBool::new(false),
+            )
+            .unwrap();
+        let GitResponse::SelectionCandidateInternal { candidate } = candidate else {
+            panic!("expected candidate")
+        };
+        let ids = candidate
+            .edits
+            .iter()
+            .map(|edit| edit.id.clone())
+            .collect::<Vec<_>>();
+        let session = candidate.session.clone();
+        let request = || GitRequest::PreviewSelectionInternal {
+            session: session.clone(),
+            selected: ids.clone(),
+        };
+        let preview = fixture
+            .service
+            .execute(
+                &fixture.registry,
+                "main",
+                fixture.workspace.id(),
+                request(),
+                &AtomicBool::new(false),
+            )
+            .unwrap();
+        assert!(serde_json::to_vec(&preview).is_err());
+        let GitResponse::SelectionPreviewInternal { preview } = preview else {
+            panic!("expected preview")
+        };
+        assert_eq!(preview.bytes, b"candidate\n");
+        assert!(!format!("{preview:?}").contains("candidate"));
+        fs::write(&path, b"changed after preview\n").unwrap();
+        assert_eq!(
+            fixture
+                .service
+                .execute(
+                    &fixture.registry,
+                    "main",
+                    fixture.workspace.id(),
+                    request(),
+                    &AtomicBool::new(false)
+                )
+                .unwrap_err()
+                .code,
+            GitErrorCode::Stale
+        );
+        assert_eq!(fs::read(path).unwrap(), b"changed after preview\n");
+        assert_eq!(fs::read(repo.join(".git/index")).unwrap(), index_before);
+        assert!(
+            serde_json::from_value::<GitRequest>(serde_json::json!({
+                "type": "previewSelectionInternal", "session": session, "selected": ids
+            }))
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn internal_selection_preview_rejects_index_or_head_reference_changes() {
+        for change in ["index", "head"] {
+            let fixture = ConflictRecoveryFixture::new();
+            let repo = fixture.root.join("repo");
+            fs::write(repo.join("file.txt"), b"candidate\n").unwrap();
+            let candidate = fixture
+                .service
+                .execute(
+                    &fixture.registry,
+                    "main",
+                    fixture.workspace.id(),
+                    GitRequest::PrepareSelectionInternal {
+                        path: "file.txt".into(),
+                        scope: GitComparisonScope::Unstaged,
+                    },
+                    &AtomicBool::new(false),
+                )
+                .unwrap();
+            let GitResponse::SelectionCandidateInternal { candidate } = candidate else {
+                panic!("expected candidate")
+            };
+            let ids = candidate
+                .edits
+                .iter()
+                .map(|edit| edit.id.clone())
+                .collect::<Vec<_>>();
+            let arguments: &[&str] = if change == "index" {
+                &["add", "--", "file.txt"]
+            } else {
+                &["switch", "-c", "same-commit"]
+            };
+            let output = Command::new("/usr/bin/git")
+                .args(["-C", repo.to_str().unwrap()])
+                .args(arguments)
+                .env("GIT_CONFIG_NOSYSTEM", "1")
+                .env("GIT_CONFIG_GLOBAL", "/dev/null")
+                .output()
+                .unwrap();
+            assert!(output.status.success(), "fixture Git command failed");
+            let index = fs::read(repo.join(".git/index")).unwrap();
+            let file = fs::read(repo.join("file.txt")).unwrap();
+            let error = fixture
+                .service
+                .execute(
+                    &fixture.registry,
+                    "main",
+                    fixture.workspace.id(),
+                    GitRequest::PreviewSelectionInternal {
+                        session: candidate.session,
+                        selected: ids,
+                    },
+                    &AtomicBool::new(false),
+                )
+                .unwrap_err();
+            assert_eq!(error.code, GitErrorCode::Stale, "{change}");
+            assert_eq!(fs::read(repo.join(".git/index")).unwrap(), index);
+            assert_eq!(fs::read(repo.join("file.txt")).unwrap(), file);
+        }
+    }
+
+    #[test]
+    fn internal_selection_preview_rejects_a_new_trust_grant() {
+        let fixture = ConflictRecoveryFixture::new();
+        let repo = fixture.root.join("repo");
+        fs::write(repo.join("file.txt"), b"candidate\n").unwrap();
+        let response = fixture
+            .service
+            .execute(
+                &fixture.registry,
+                "main",
+                fixture.workspace.id(),
+                GitRequest::PrepareSelectionInternal {
+                    path: "file.txt".into(),
+                    scope: GitComparisonScope::Unstaged,
+                },
+                &AtomicBool::new(false),
+            )
+            .unwrap();
+        let GitResponse::SelectionCandidateInternal { candidate } = response else {
+            panic!("expected candidate")
+        };
+        let ids = candidate
+            .edits
+            .iter()
+            .map(|edit| edit.id.clone())
+            .collect::<Vec<_>>();
+        fixture
+            .registry
+            .set_trust("main", fixture.workspace.id(), WorkspaceTrust::Untrusted)
+            .unwrap();
+        fixture
+            .registry
+            .set_trust("main", fixture.workspace.id(), WorkspaceTrust::Trusted)
+            .unwrap();
+        let request = || GitRequest::PreviewSelectionInternal {
+            session: candidate.session.clone(),
+            selected: ids.clone(),
+        };
+        assert_eq!(
+            fixture
+                .service
+                .execute(
+                    &fixture.registry,
+                    "main",
+                    fixture.workspace.id(),
+                    request(),
+                    &AtomicBool::new(false)
+                )
+                .unwrap_err()
+                .code,
+            GitErrorCode::Stale
+        );
+        assert_eq!(
+            fixture
+                .service
+                .execute(
+                    &fixture.registry,
+                    "main",
+                    fixture.workspace.id(),
+                    request(),
+                    &AtomicBool::new(false)
+                )
+                .unwrap_err()
+                .code,
+            GitErrorCode::Unauthorized
+        );
+    }
+
+    #[test]
+    fn internal_selection_for_staged_changes_previews_unstage_without_writing() {
+        let fixture = ConflictRecoveryFixture::new();
+        let repo = fixture.root.join("repo");
+        let path = repo.join("file.txt");
+        fs::write(&path, b"staged content\n").unwrap();
+        let output = Command::new("/usr/bin/git")
+            .args(["-C", repo.to_str().unwrap(), "add", "--", "file.txt"])
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .env("GIT_CONFIG_GLOBAL", "/dev/null")
+            .output()
+            .unwrap();
+        assert!(output.status.success());
+        fs::write(&path, b"unstaged content\n").unwrap();
+        let index_before = fs::read(repo.join(".git/index")).unwrap();
+        let response = fixture
+            .service
+            .execute(
+                &fixture.registry,
+                "main",
+                fixture.workspace.id(),
+                GitRequest::PrepareSelectionInternal {
+                    path: "file.txt".into(),
+                    scope: GitComparisonScope::Staged,
+                },
+                &AtomicBool::new(false),
+            )
+            .unwrap();
+        let GitResponse::SelectionCandidateInternal { candidate } = response else {
+            panic!("expected internal selection candidate");
+        };
+        let InternalSelectionCandidate {
+            session,
+            owner,
+            view,
+            edits,
+        } = *candidate;
+        let ids = edits.iter().map(|edit| edit.id.clone()).collect::<Vec<_>>();
+        let (_, preview) = fixture
+            .service
+            .selections
+            .lock()
+            .unwrap()
+            .prepare(&session, &owner, &view, &ids)
+            .unwrap();
+        assert_eq!(preview, b"old content\n");
+        assert_eq!(fs::read(repo.join(".git/index")).unwrap(), index_before);
+        assert_eq!(fs::read(path).unwrap(), b"unstaged content\n");
+    }
+
+    #[test]
+    fn internal_selection_supports_sha256_fixture_without_writing() {
+        use crate::core::workspace::WorkspaceTarget;
+
+        struct Fixture(PathBuf);
+        impl Drop for Fixture {
+            fn drop(&mut self) {
+                fs::remove_dir_all(&self.0).expect("remove disposable fixture");
+            }
+        }
+        let fixture = Fixture(
+            std::env::temp_dir().join(format!("arp-select-sha256-{}", uuid::Uuid::new_v4())),
+        );
+        fs::create_dir(&fixture.0).unwrap();
+        let git = |args: &[&str]| {
+            let output = Command::new("/usr/bin/git")
+                .args(args)
+                .current_dir(&fixture.0)
+                .env_clear()
+                .env("PATH", "/usr/bin:/bin")
+                .env("HOME", &fixture.0)
+                .env("GIT_CONFIG_NOSYSTEM", "1")
+                .env("GIT_CONFIG_GLOBAL", "/dev/null")
+                .env("GIT_AUTHOR_NAME", "ArP fixture")
+                .env("GIT_AUTHOR_EMAIL", "fixture@example.invalid")
+                .env("GIT_COMMITTER_NAME", "ArP fixture")
+                .env("GIT_COMMITTER_EMAIL", "fixture@example.invalid")
+                .output()
+                .unwrap();
+            assert!(output.status.success(), "fixture Git command failed");
+        };
+        git(&[
+            "init",
+            "--initial-branch=main",
+            "--template=",
+            "--object-format=sha256",
+        ]);
+        fs::write(fixture.0.join("file.txt"), b"old\n").unwrap();
+        git(&["add", "file.txt"]);
+        git(&["commit", "-m", "fixture"]);
+        fs::write(fixture.0.join("file.txt"), b"new\n").unwrap();
+        let index_before = fs::read(fixture.0.join(".git/index")).unwrap();
+        let registry = WorkspaceRegistry::new().unwrap();
+        let workspace = registry
+            .open(
+                "main",
+                fixture.0.clone(),
+                WorkspaceTarget {
+                    php_target: "7.0".into(),
+                    laravel_major: None,
+                },
+            )
+            .unwrap();
+        registry
+            .set_trust("main", workspace.id(), WorkspaceTrust::Trusted)
+            .unwrap();
+        let response = GitService::default()
+            .execute(
+                &registry,
+                "main",
+                workspace.id(),
+                GitRequest::PrepareSelectionInternal {
+                    path: "file.txt".into(),
+                    scope: GitComparisonScope::Unstaged,
+                },
+                &AtomicBool::new(false),
+            )
+            .unwrap();
+        let GitResponse::SelectionCandidateInternal { candidate } = response else {
+            panic!("expected candidate")
+        };
+        assert_eq!(candidate.view.head.as_ref().unwrap().len(), 64);
+        assert_eq!(candidate.view.policy_digest, None);
+        assert_eq!(
+            fs::read(fixture.0.join(".git/index")).unwrap(),
+            index_before
+        );
+        assert_eq!(fs::read(fixture.0.join("file.txt")).unwrap(), b"new\n");
+    }
+
+    #[test]
+    fn internal_selection_refuses_wrong_window_untrusted_workspace_and_symlink() {
+        use crate::core::workspace::WorkspaceTrust;
+        use std::os::unix::fs::symlink;
+
+        let fixture = ConflictRecoveryFixture::new();
+        let repo = fixture.root.join("repo");
+        let request = || GitRequest::PrepareSelectionInternal {
+            path: "file.txt".into(),
+            scope: GitComparisonScope::Unstaged,
+        };
+        assert_eq!(
+            fixture
+                .service
+                .execute(
+                    &fixture.registry,
+                    "other",
+                    fixture.workspace.id(),
+                    request(),
+                    &AtomicBool::new(false)
+                )
+                .unwrap_err()
+                .code,
+            GitErrorCode::Unauthorized
+        );
+        fixture
+            .registry
+            .set_trust("main", fixture.workspace.id(), WorkspaceTrust::Untrusted)
+            .unwrap();
+        assert_eq!(
+            fixture
+                .service
+                .execute(
+                    &fixture.registry,
+                    "main",
+                    fixture.workspace.id(),
+                    request(),
+                    &AtomicBool::new(false)
+                )
+                .unwrap_err()
+                .code,
+            GitErrorCode::Untrusted
+        );
+        fixture
+            .registry
+            .set_trust("main", fixture.workspace.id(), WorkspaceTrust::Trusted)
+            .unwrap();
+        let sentinel = fixture.root.join("selection-outside");
+        fs::write(&sentinel, b"outside fixture").unwrap();
+        fs::remove_file(repo.join("file.txt")).unwrap();
+        symlink(&sentinel, repo.join("file.txt")).unwrap();
+        assert!(
+            fixture
+                .service
+                .execute(
+                    &fixture.registry,
+                    "main",
+                    fixture.workspace.id(),
+                    request(),
+                    &AtomicBool::new(false)
+                )
+                .is_err()
+        );
+        assert_eq!(fs::read(sentinel).unwrap(), b"outside fixture");
+    }
+
+    #[test]
+    fn internal_selection_refuses_oversized_new_or_mode_changed_files_and_cancellation() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let fixture = ConflictRecoveryFixture::new();
+        let repo = fixture.root.join("repo");
+        let request = |path: &str| GitRequest::PrepareSelectionInternal {
+            path: path.into(),
+            scope: GitComparisonScope::Unstaged,
+        };
+        let run = |path: &str, cancelled: &AtomicBool| {
+            fixture.service.execute(
+                &fixture.registry,
+                "main",
+                fixture.workspace.id(),
+                request(path),
+                cancelled,
+            )
+        };
+        let cancelled = AtomicBool::new(true);
+        assert_eq!(
+            run("file.txt", &cancelled).unwrap_err().code,
+            GitErrorCode::Cancelled
+        );
+        let cancelled = AtomicBool::new(false);
+        fs::write(repo.join("file.txt"), vec![b'a'; 128 * 1024 + 1]).unwrap();
+        assert_eq!(
+            run("file.txt", &cancelled).unwrap_err().code,
+            GitErrorCode::LimitExceeded
+        );
+        fs::write(repo.join("file.txt"), b"changed\n").unwrap();
+        fs::set_permissions(repo.join("file.txt"), fs::Permissions::from_mode(0o755)).unwrap();
+        assert_eq!(
+            run("file.txt", &cancelled).unwrap_err().code,
+            GitErrorCode::InvalidInput
+        );
+        fs::write(repo.join("new.txt"), b"new file\n").unwrap();
+        let result = Command::new("/usr/bin/git")
+            .args(["-C", repo.to_str().unwrap(), "add", "--", "new.txt"])
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .env("GIT_CONFIG_GLOBAL", "/dev/null")
+            .output()
+            .unwrap();
+        assert!(result.status.success());
+        assert_eq!(
+            run("new.txt", &cancelled).unwrap_err().code,
+            GitErrorCode::InvalidInput
+        );
+        assert_eq!(fs::read(repo.join("new.txt")).unwrap(), b"new file\n");
+    }
+
+    #[test]
+    fn internal_selection_refuses_special_index_flags() {
+        for flag in ["--assume-unchanged", "--skip-worktree"] {
+            let fixture = ConflictRecoveryFixture::new();
+            let repo = fixture.root.join("repo");
+            fs::write(repo.join("file.txt"), b"candidate\n").unwrap();
+            let output = Command::new("/usr/bin/git")
+                .args([
+                    "-C",
+                    repo.to_str().unwrap(),
+                    "update-index",
+                    flag,
+                    "--",
+                    "file.txt",
+                ])
+                .env("GIT_CONFIG_NOSYSTEM", "1")
+                .env("GIT_CONFIG_GLOBAL", "/dev/null")
+                .output()
+                .unwrap();
+            assert!(output.status.success());
+            let index = fs::read(repo.join(".git/index")).unwrap();
+            let error = fixture
+                .service
+                .execute(
+                    &fixture.registry,
+                    "main",
+                    fixture.workspace.id(),
+                    GitRequest::PrepareSelectionInternal {
+                        path: "file.txt".into(),
+                        scope: GitComparisonScope::Unstaged,
+                    },
+                    &AtomicBool::new(false),
+                )
+                .unwrap_err();
+            assert_eq!(error.code, GitErrorCode::InvalidInput, "{flag}");
+            assert_eq!(fs::read(repo.join(".git/index")).unwrap(), index);
+            assert_eq!(fs::read(repo.join("file.txt")).unwrap(), b"candidate\n");
+        }
+    }
+
+    #[test]
+    fn internal_selection_refuses_worktree_indexed_and_repository_info_attributes() {
+        use std::os::unix::fs::symlink;
+
+        for scenario in ["worktree", "index-only", "head-only", "info", "symlink"] {
+            let fixture = ConflictRecoveryFixture::new();
+            let repo = fixture.root.join("repo");
+            fs::write(repo.join("file.txt"), b"candidate\n").unwrap();
+            let attributes = repo.join(".gitattributes");
+            match scenario {
+                "worktree" => fs::write(&attributes, b"file.txt -text\n").unwrap(),
+                "index-only" => {
+                    fs::write(&attributes, b"file.txt -text\n").unwrap();
+                    let output = Command::new("/usr/bin/git")
+                        .args(["-C", repo.to_str().unwrap(), "add", "--", ".gitattributes"])
+                        .env("GIT_CONFIG_NOSYSTEM", "1")
+                        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+                        .output()
+                        .unwrap();
+                    assert!(output.status.success());
+                    fs::remove_file(&attributes).unwrap();
+                }
+                "head-only" => {
+                    fs::write(&attributes, b"file.txt -text\n").unwrap();
+                    for arguments in [
+                        &["add", "--", ".gitattributes"][..],
+                        &["commit", "-m", "attributes fixture"][..],
+                        &["rm", "--", ".gitattributes"][..],
+                    ] {
+                        let output = Command::new("/usr/bin/git")
+                            .args(["-C", repo.to_str().unwrap()])
+                            .args(arguments)
+                            .env("GIT_CONFIG_NOSYSTEM", "1")
+                            .env("GIT_CONFIG_GLOBAL", "/dev/null")
+                            .output()
+                            .unwrap();
+                        assert!(output.status.success());
+                    }
+                }
+                "info" => {
+                    fs::write(repo.join(".git/info/attributes"), b"file.txt -text\n").unwrap()
+                }
+                "symlink" => {
+                    let outside = fixture.root.join("attribute-sentinel");
+                    fs::write(&outside, b"fixture sentinel").unwrap();
+                    symlink(outside, &attributes).unwrap();
+                }
+                _ => unreachable!(),
+            }
+            let index = fs::read(repo.join(".git/index")).unwrap();
+            let error = fixture
+                .service
+                .execute(
+                    &fixture.registry,
+                    "main",
+                    fixture.workspace.id(),
+                    GitRequest::PrepareSelectionInternal {
+                        path: "file.txt".into(),
+                        scope: GitComparisonScope::Unstaged,
+                    },
+                    &AtomicBool::new(false),
+                )
+                .unwrap_err();
+            assert_eq!(error.code, GitErrorCode::InvalidInput, "{scenario}");
+            assert_eq!(fs::read(repo.join(".git/index")).unwrap(), index);
+            assert_eq!(fs::read(repo.join("file.txt")).unwrap(), b"candidate\n");
+        }
+    }
+
+    #[test]
+    fn internal_selection_refuses_attributes_in_the_selected_files_parent() {
+        for scenario in ["worktree", "index-only", "head-only"] {
+            let fixture = ConflictRecoveryFixture::new();
+            let repo = fixture.root.join("repo");
+            let directory = repo.join("nested");
+            fs::create_dir(&directory).unwrap();
+            let file = directory.join("file.txt");
+            fs::write(&file, b"base\n").unwrap();
+            let git = |args: &[&str]| {
+                let output = Command::new("/usr/bin/git")
+                    .args(["-C", repo.to_str().unwrap()])
+                    .args(args)
+                    .env("GIT_CONFIG_NOSYSTEM", "1")
+                    .env("GIT_CONFIG_GLOBAL", "/dev/null")
+                    .output()
+                    .unwrap();
+                assert!(output.status.success(), "fixture Git command failed");
+            };
+            git(&["add", "--", "nested/file.txt"]);
+            git(&["commit", "-m", "nested fixture"]);
+            fs::write(&file, b"candidate\n").unwrap();
+            let attributes = directory.join(".gitattributes");
+            fs::write(&attributes, b"file.txt -text\n").unwrap();
+            if scenario != "worktree" {
+                git(&["add", "--", "nested/.gitattributes"]);
+                if scenario == "head-only" {
+                    git(&["commit", "-m", "attributes fixture"]);
+                    git(&["rm", "--", "nested/.gitattributes"]);
+                } else {
+                    fs::remove_file(&attributes).unwrap();
+                }
+            }
+            let index = fs::read(repo.join(".git/index")).unwrap();
+            let error = fixture
+                .service
+                .execute(
+                    &fixture.registry,
+                    "main",
+                    fixture.workspace.id(),
+                    GitRequest::PrepareSelectionInternal {
+                        path: "nested/file.txt".into(),
+                        scope: GitComparisonScope::Unstaged,
+                    },
+                    &AtomicBool::new(false),
+                )
+                .unwrap_err();
+            assert_eq!(error.code, GitErrorCode::InvalidInput, "{scenario}");
+            assert_eq!(fs::read(repo.join(".git/index")).unwrap(), index);
+            assert_eq!(fs::read(file).unwrap(), b"candidate\n");
+        }
+    }
+
+    #[test]
+    fn selection_worktree_snapshot_detects_content_mode_and_path_replacement() {
+        use std::os::unix::fs::{PermissionsExt, symlink};
+
+        let fixture = ConflictRecoveryFixture::new();
+        let repo = fixture.root.join("repo");
+        let root = File::open(&repo).unwrap();
+        let path = repo.join("file.txt");
+        let original = read_comparison_worktree(&root, "file.txt")
+            .unwrap()
+            .unwrap();
+        assert_eq!(original.bytes, b"old content\n");
+        fs::write(&path, b"changed content\n").unwrap();
+        let changed = read_comparison_worktree(&root, "file.txt")
+            .unwrap()
+            .unwrap();
+        assert_ne!(original.digest, changed.digest);
+        assert_eq!((original.dev, original.ino), (changed.dev, changed.ino));
+        let revision_before_mode = comparison_disk(&root, "file.txt").unwrap().revision;
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+        let changed_mode = read_comparison_worktree(&root, "file.txt")
+            .unwrap()
+            .unwrap();
+        assert_ne!(changed.mode, changed_mode.mode);
+        assert_ne!(
+            comparison_disk(&root, "file.txt").unwrap().revision,
+            revision_before_mode
+        );
+        let replacement = repo.join("replacement.txt");
+        fs::write(&replacement, b"changed content\n").unwrap();
+        fs::set_permissions(&replacement, fs::Permissions::from_mode(0o755)).unwrap();
+        fs::rename(&replacement, &path).unwrap();
+        let replaced = read_comparison_worktree(&root, "file.txt")
+            .unwrap()
+            .unwrap();
+        assert_eq!(changed_mode.digest, replaced.digest);
+        assert_ne!(
+            (changed_mode.dev, changed_mode.ino),
+            (replaced.dev, replaced.ino)
+        );
+        let sentinel = fixture.root.join("outside-sentinel");
+        fs::write(&sentinel, b"outside fixture").unwrap();
+        fs::remove_file(&path).unwrap();
+        symlink(&sentinel, &path).unwrap();
+        assert!(read_comparison_worktree(&root, "file.txt").is_err());
+        assert_eq!(fs::read(sentinel).unwrap(), b"outside fixture");
+    }
+
+    #[test]
+    fn selection_worktree_snapshot_rejects_path_replaced_during_read() {
+        use std::os::unix::fs::symlink;
+
+        let fixture = ConflictRecoveryFixture::new();
+        let repo = fixture.root.join("repo");
+        let root = File::open(&repo).unwrap();
+        let replacement = repo.join("replacement.txt");
+        let path = repo.join("file.txt");
+        fs::write(&replacement, b"replacement\n").unwrap();
+        let error = read_comparison_worktree_with(&root, "file.txt", || {
+            fs::rename(&replacement, &path).unwrap();
+        })
+        .err()
+        .expect("replaced path must be rejected");
+        assert_eq!(error.code, GitErrorCode::ToolFailed);
+        assert_eq!(fs::read(&path).unwrap(), b"replacement\n");
+        let sentinel = fixture.root.join("outside-sentinel");
+        fs::write(&sentinel, b"private fixture").unwrap();
+        let error = read_comparison_worktree_with(&root, "file.txt", || {
+            fs::remove_file(&path).unwrap();
+            symlink(&sentinel, &path).unwrap();
+        })
+        .err()
+        .expect("replacement symlink must be rejected");
+        assert_eq!(error.code, GitErrorCode::ToolFailed);
+        assert_eq!(fs::read(sentinel).unwrap(), b"private fixture");
+    }
+
+    #[test]
+    fn index_commit_refuses_replaced_lock_and_preserves_the_existing_index() {
+        let fixture = ConflictRecoveryFixture::new();
+        let repo = fixture.root.join("repo");
+        let root = File::open(&repo).unwrap();
+        let index_path = repo.join(".git/index");
+        let lock_path = repo.join(".git/index.lock");
+        let before = fs::read(&index_path).unwrap();
+        let lock = create_index_lock(&root, b"our disposable lock", 0o600).unwrap();
+        fs::remove_file(&lock_path).unwrap();
+        fs::write(&lock_path, b"another process lock").unwrap();
+        assert_eq!(
+            commit_index_lock(&root, lock).unwrap_err().code,
+            GitErrorCode::Stale
+        );
+        assert_eq!(fs::read(&index_path).unwrap(), before);
+        assert_eq!(fs::read(&lock_path).unwrap(), b"another process lock");
+    }
+
+    #[test]
+    fn index_commit_refuses_an_aliased_lock() {
+        let fixture = ConflictRecoveryFixture::new();
+        let repo = fixture.root.join("repo");
+        let root = File::open(&repo).unwrap();
+        let index_path = repo.join(".git/index");
+        let lock_path = repo.join(".git/index.lock");
+        let before = fs::read(&index_path).unwrap();
+        let lock = create_index_lock(&root, b"our disposable lock", 0o600).unwrap();
+        fs::hard_link(&lock_path, repo.join(".git/index.lock-alias")).unwrap();
+        assert_eq!(
+            commit_index_lock(&root, lock).unwrap_err().code,
+            GitErrorCode::Stale
+        );
+        assert_eq!(fs::read(&index_path).unwrap(), before);
+        assert_eq!(fs::read(&lock_path).unwrap(), b"our disposable lock");
+    }
+
+    #[test]
+    fn forgetting_a_workspace_removes_its_partial_selection_sessions() {
+        use crate::services::git_selection::{
+            SelectionOwner, SelectionPlan, SelectionSessionError, SelectionView,
+        };
+        let workspace: WorkspaceId =
+            serde_json::from_value(serde_json::json!(uuid::Uuid::new_v4())).unwrap();
+        let owner = SelectionOwner {
+            window: "main".into(),
+            workspace,
+            trust_generation: 1,
+        };
+        let view = SelectionView {
+            repository: (1, 2),
+            git_directory: (1, 3),
+            path_digest: [1; 32],
+            file_identity: (1, 4),
+            file_mode: 0o100644,
+            file_times: (1, 2, 3, 4),
+            head: Some("a".repeat(40)),
+            head_reference_digest: [2; 32],
+            index_digest: [3; 32],
+            worktree_digest: [4; 32],
+            source_content_digest: [6; 32],
+            target_content_digest: [7; 32],
+            policy_digest: Some([5; 32]),
+            scope: GitComparisonScope::Unstaged,
+        };
+        let service = GitService::default();
+        let token = service
+            .selections
+            .lock()
+            .unwrap()
+            .create(
+                owner.clone(),
+                view.clone(),
+                SelectionPlan::new(b"a", b"b").unwrap(),
+            )
+            .unwrap();
+        service.forget_workspace(workspace).unwrap();
+        assert_eq!(
+            service
+                .selections
+                .lock()
+                .unwrap()
+                .prepare(&token, &owner, &view, &[]),
+            Err(SelectionSessionError::Unauthorized)
+        );
+    }
+
+    #[test]
+    fn fetch_rechecks_branch_after_authorization_before_network() {
+        let fixture = ConflictRecoveryFixture::new();
+        let repo = fixture.root.join("repo");
+        let run = |args: &[&str]| {
+            let output = Command::new("/usr/bin/git")
+                .args(["-C", repo.to_str().unwrap()])
+                .args(args)
+                .env("GIT_CONFIG_NOSYSTEM", "1")
+                .env("GIT_CONFIG_GLOBAL", "/dev/null")
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "{}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+        };
+        run(&[
+            "remote",
+            "add",
+            "origin",
+            fixture.root.join("absent.git").to_str().unwrap(),
+        ]);
+        run(&["config", "branch.main.remote", "origin"]);
+        run(&["config", "branch.main.merge", "refs/heads/main"]);
+        run(&["update-ref", "refs/remotes/origin/main", "HEAD"]);
+        run(&["branch", "other"]);
+        let root = File::open(&repo).unwrap();
+        let cancelled = AtomicBool::new(false);
+        let context = Context {
+            root: &root,
+            cancel: &cancelled,
+            deadline: Instant::now() + Duration::from_secs(10),
+            remote: None,
+        };
+        let error = fetch_upstream(&context, || {
+            run(&["symbolic-ref", "HEAD", "refs/heads/other"]);
+            Ok(())
+        })
+        .unwrap_err();
+        assert_eq!(error.code, GitErrorCode::Stale);
+        assert!(!error.may_have_changed);
+    }
+
+    #[test]
+    fn fetch_rechecks_local_config_after_authorization_before_network() {
+        let fixture = ConflictRecoveryFixture::new();
+        let repo = fixture.root.join("repo");
+        let run = |args: &[&str]| {
+            let output = Command::new("/usr/bin/git")
+                .args(["-C", repo.to_str().unwrap()])
+                .args(args)
+                .env("GIT_CONFIG_NOSYSTEM", "1")
+                .env("GIT_CONFIG_GLOBAL", "/dev/null")
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "{}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+        };
+        run(&[
+            "remote",
+            "add",
+            "origin",
+            fixture.root.join("absent.git").to_str().unwrap(),
+        ]);
+        run(&["config", "branch.main.remote", "origin"]);
+        run(&["config", "branch.main.merge", "refs/heads/main"]);
+        run(&["update-ref", "refs/remotes/origin/main", "HEAD"]);
+        let root = File::open(&repo).unwrap();
+        let cancelled = AtomicBool::new(false);
+        let context = Context {
+            root: &root,
+            cancel: &cancelled,
+            deadline: Instant::now() + Duration::from_secs(10),
+            remote: None,
+        };
+        let changed_url = fixture.root.join("changed.git");
+        let error = fetch_upstream(&context, || {
+            run(&["remote", "set-url", "origin", changed_url.to_str().unwrap()]);
+            Ok(())
+        })
+        .unwrap_err();
+        assert_eq!(error.code, GitErrorCode::Stale);
+        assert!(!error.may_have_changed);
+    }
+
+    #[test]
+    fn fetch_deadline_stops_a_stalled_local_connection() {
+        use std::{net::TcpListener, sync::mpsc};
+
+        let fixture = ConflictRecoveryFixture::new();
+        let repo = fixture.root.join("repo");
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let address = listener.local_addr().unwrap();
+        let run = |args: &[&str]| {
+            let output = Command::new("/usr/bin/git")
+                .args(["-C", repo.to_str().unwrap()])
+                .args(args)
+                .env("GIT_CONFIG_NOSYSTEM", "1")
+                .env("GIT_CONFIG_GLOBAL", "/dev/null")
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "{}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+        };
+        run(&[
+            "remote",
+            "add",
+            "origin",
+            &format!("https://{address}/fixture"),
+        ]);
+        run(&["config", "branch.main.remote", "origin"]);
+        run(&["config", "branch.main.merge", "refs/heads/main"]);
+        run(&["update-ref", "refs/remotes/origin/main", "HEAD"]);
+        let root = File::open(&repo).unwrap();
+        let cancelled = AtomicBool::new(false);
+        let (connected_tx, connected_rx) = mpsc::channel();
+        let (release_tx, release_rx) = mpsc::channel();
+        thread::scope(|scope| {
+            let server = scope.spawn(move || {
+                let end = Instant::now() + Duration::from_secs(8);
+                loop {
+                    match listener.accept() {
+                        Ok((stream, _)) => {
+                            connected_tx.send(()).unwrap();
+                            let _ = release_rx.recv_timeout(Duration::from_secs(8));
+                            drop(stream);
+                            break;
+                        }
+                        Err(error)
+                            if error.kind() == io::ErrorKind::WouldBlock
+                                && Instant::now() < end =>
+                        {
+                            thread::sleep(Duration::from_millis(10))
+                        }
+                        Err(_) => break,
+                    }
+                }
+            });
+            let context = Context {
+                root: &root,
+                cancel: &cancelled,
+                deadline: Instant::now() + Duration::from_secs(2),
+                remote: None,
+            };
+            let result = fetch_upstream(&context, || Ok(()));
+            let connected = connected_rx.try_recv();
+            let _ = release_tx.send(());
+            server.join().unwrap();
+            assert!(
+                connected.is_ok(),
+                "fixture did not receive the local connection"
+            );
+            let error = result.unwrap_err();
+            assert_eq!(error.code, GitErrorCode::Timeout);
+            assert!(error.may_have_changed);
+        });
+    }
+
+    #[test]
+    fn fetch_config_change_after_last_check_cannot_run_alternate_refs_command() {
+        use std::cell::Cell;
+
+        let fixture = ConflictRecoveryFixture::new();
+        let repo = fixture.root.join("repo");
+        let remote = fixture.root.join("remote.git");
+        let run = |args: &[&str]| {
+            let output = Command::new("/usr/bin/git")
+                .args(["-C", repo.to_str().unwrap()])
+                .args(args)
+                .env("GIT_CONFIG_NOSYSTEM", "1")
+                .env("GIT_CONFIG_GLOBAL", "/dev/null")
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "{}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+        };
+        run(&[
+            "init",
+            "--bare",
+            "--initial-branch=main",
+            remote.to_str().unwrap(),
+        ]);
+        run(&["remote", "add", "origin", remote.to_str().unwrap()]);
+        run(&["push", "-u", "origin", "main"]);
+        fs::write(
+            repo.join(".git/objects/info/alternates"),
+            format!("{}\n", remote.join("objects").display()),
+        )
+        .unwrap();
+        let marker = fixture.root.join("late-command-ran");
+        let root = File::open(&repo).unwrap();
+        let cancelled = AtomicBool::new(false);
+        let context = Context {
+            root: &root,
+            cancel: &cancelled,
+            deadline: Instant::now() + Duration::from_secs(20),
+            remote: None,
+        };
+        let calls = Cell::new(0);
+        let result = fetch_upstream(&context, || {
+            calls.set(calls.get() + 1);
+            if calls.get() == 2 {
+                run(&[
+                    "config",
+                    "core.alternateRefsCommand",
+                    &format!("touch {}; echo", marker.display()),
+                ]);
+            }
+            Ok(())
+        });
+        assert!(result.is_ok(), "{result:?}");
+        assert_eq!(calls.get(), 2);
+        assert!(
+            !marker.exists(),
+            "repository command ran after the last configuration check"
+        );
+    }
 
     #[test]
     fn history_batch_checks_length_oid_and_commit_type() {

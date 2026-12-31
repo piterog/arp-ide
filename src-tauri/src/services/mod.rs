@@ -9,6 +9,8 @@ pub mod explorer;
 pub mod filesystem;
 #[cfg(target_os = "linux")]
 pub mod git;
+#[cfg(target_os = "linux")]
+pub mod git_selection;
 pub mod language;
 pub mod recovery;
 #[cfg(target_os = "linux")]

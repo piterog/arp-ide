@@ -29,6 +29,7 @@ it('compara por escopo, distingue ausência de vazio e descarta modelos ao fecha
       args.request.type === 'status'
         ? {
             type: 'status',
+            revision: 'observed-fixture',
             entries: [
               {
                 index: 'A',
@@ -83,6 +84,54 @@ it('compara por escopo, distingue ausência de vazio e descarta modelos ao fecha
     .trigger('click')
   expect(mock.dispose).toHaveBeenCalledOnce()
 })
+it('oferece fetch, pull e push em workspace confiável', async () => {
+  panel = mount(GitPanel, { props: { workspaceId: id, trusted: true } })
+  await flushPromises()
+
+  const fetch = panel.get('[data-testid="git-fetch"]')
+  expect((fetch.element as HTMLButtonElement).disabled).toBe(false)
+
+  await fetch.trigger('click')
+  expect(panel.emitted('sync')).toEqual([['fetch']])
+
+  const pull = panel.get('[data-testid="git-pull"]')
+  const push = panel.get('[data-testid="git-push"]')
+  expect((pull.element as HTMLButtonElement).disabled).toBe(false)
+  expect((push.element as HTMLButtonElement).disabled).toBe(false)
+  await pull.trigger('click')
+  await push.trigger('click')
+  expect(panel.emitted('sync')).toEqual([['fetch'], ['pull'], ['push']])
+})
+it('reflete a sincronização do rodapé e bloqueia ações no painel', async () => {
+  panel = mount(GitPanel, {
+    props: {
+      workspaceId: id,
+      trusted: true,
+      syncFeedback: { kind: 'pull', state: 'loading' },
+    },
+  })
+  await flushPromises()
+  for (const kind of ['fetch', 'pull', 'push'])
+    expect(
+      panel.get(`[data-testid="git-${kind}"]`).attributes('disabled'),
+    ).toBeDefined()
+  expect(
+    panel
+      .get('[data-testid="git-pull"]')
+      .find('[data-testid="git-sync-loading"]')
+      .exists(),
+  ).toBe(true)
+  await panel.setProps({ syncFeedback: { kind: 'pull', state: 'success' } })
+  expect(
+    panel
+      .get('[data-testid="git-pull"]')
+      .find('[data-testid="git-sync-success"]')
+      .exists(),
+  ).toBe(true)
+  expect(
+    panel.get('[data-testid="git-push"]').attributes('disabled'),
+  ).toBeUndefined()
+})
 it('cancela a operação ao trocar de arquivo e ignora resposta anterior', async () => {
   const channels: Array<{ onmessage: (event: unknown) => void }> = []
   let comparisonCount = 0
@@ -96,6 +145,7 @@ it('cancela a operação ao trocar de arquivo e ignora resposta anterior', async
           type: 'response',
           data: {
             type: 'status',
+            revision: 'observed-fixture',
             entries: [
               {
                 index: ' ',
@@ -198,6 +248,7 @@ it('cancela início tardio após revogação de confiança e não apresenta cont
           type: 'response',
           data: {
             type: 'status',
+            revision: 'observed-fixture',
             entries: [
               {
                 index: ' ',
@@ -264,6 +315,7 @@ it('apresenta erro estruturado quando comparação Git é recusada', async () =>
               type: 'response',
               data: {
                 type: 'status',
+                revision: 'observed-fixture',
                 entries: [
                   {
                     index: ' ',
@@ -323,6 +375,7 @@ it('envia caminhos literais para staging e mostra diff como texto', async () => 
         args.request.type === 'status'
           ? {
               type: 'status',
+              revision: 'observed-fixture',
               entries: [
                 {
                   index: ' ',
@@ -355,7 +408,11 @@ it('envia caminhos literais para staging e mostra diff como texto', async () => 
     )!
   await stage.trigger('click')
   await flushPromises()
-  expect(requests).toContainEqual({ type: 'stage', paths: ['src/a.php'] })
+  expect(requests).toContainEqual({
+    type: 'stageObserved',
+    revision: 'observed-fixture',
+    paths: ['src/a.php'],
+  })
   await panel
     .findAll('button')
     .find((button) =>
@@ -395,7 +452,11 @@ it('separa staged, unstaged, não rastreados e conflitos, atualizando após oper
     requests.push(args.request)
     const data =
       args.request.type === 'status'
-        ? { type: 'status', entries: statusSnapshots[statusCount++] }
+        ? {
+            type: 'status',
+            revision: 'observed-fixture',
+            entries: statusSnapshots[statusCount++],
+          }
         : { type: 'completed' }
     args.onResult.onmessage({
       operationId: id,
@@ -419,7 +480,11 @@ it('separa staged, unstaged, não rastreados e conflitos, atualizando após oper
   )
   await panel.get('[data-testid="git-unstaged-files"] button').trigger('click')
   await flushPromises()
-  expect(requests).toContainEqual({ type: 'stage', paths: ['both.php'] })
+  expect(requests).toContainEqual({
+    type: 'stageObserved',
+    revision: 'observed-fixture',
+    paths: ['both.php'],
+  })
   expect(panel.get('[data-testid="git-staged-files"]').text()).toContain(
     'both.php',
   )
@@ -428,7 +493,11 @@ it('separa staged, unstaged, não rastreados e conflitos, atualizando após oper
   )
   await panel.get('[data-testid="git-staged-files"] button').trigger('click')
   await flushPromises()
-  expect(requests).toContainEqual({ type: 'unstage', paths: ['both.php'] })
+  expect(requests).toContainEqual({
+    type: 'unstageObserved',
+    revision: 'observed-fixture',
+    paths: ['both.php'],
+  })
   expect(panel.get('[data-testid="git-unstaged-files"]').text()).toContain(
     'both.php',
   )
@@ -449,6 +518,7 @@ it('marca como desatualizado o status preservado após falha de atualização', 
               type: 'response',
               data: {
                 type: 'status',
+                revision: 'observed-fixture',
                 entries: [
                   {
                     index: ' ',
@@ -497,6 +567,7 @@ it('marca como desatualizado se a atualização após stage falhar', async () =>
               type: 'response',
               data: {
                 type: 'status',
+                revision: 'observed-fixture',
                 entries: [
                   {
                     index: ' ',
@@ -557,6 +628,7 @@ it('preserva o OID e a falha de sincronização no commit e push', async () => {
                 ? { type: 'diff', text: '+alteração selecionada' }
                 : {
                     type: 'status',
+                    revision: 'observed-fixture',
                     entries: [
                       {
                         index: 'M',
@@ -614,6 +686,7 @@ it('abre caminhos presentes no editor e identifica ausências e edições em mem
         type: 'response',
         data: {
           type: 'status',
+          revision: 'observed-fixture',
           entries: [
             {
               index: 'M',
@@ -662,6 +735,7 @@ it('atualiza revisão alterada no disco e exige nova confirmação antes do comm
       args.request.type === 'status'
         ? {
             type: 'status',
+            revision: 'observed-fixture',
             entries: [
               {
                 index: 'M',
@@ -718,7 +792,8 @@ it('atende o pedido de branches do rodapé depois da leitura de status em andame
         reply: { type: 'response', data },
       })
     if (args.request.type === 'status')
-      release = () => reply({ type: 'status', entries: [] })
+      release = () =>
+        reply({ type: 'status', revision: 'observed-fixture', entries: [] })
     else reply({ type: 'completed' })
     return { id }
   })
@@ -734,4 +809,58 @@ it('atende o pedido de branches do rodapé depois da leitura de status em andame
   expect(panel.find('[data-testid="git-branch-comparison"]').exists()).toBe(
     true,
   )
+})
+
+it('envia revisão observada e exige atualização após STALE', async () => {
+  const requests: GitRequest[] = []
+  mock.invoke.mockImplementation(async (command, args) => {
+    if (command !== 'git_start') return
+    requests.push(args.request)
+    const response =
+      args.request.type === 'status'
+        ? {
+            type: 'response',
+            data: {
+              type: 'status',
+              revision: 'observed-revision',
+              entries: [
+                {
+                  path: 'file.php',
+                  index: ' ',
+                  worktree: 'M',
+                  originalPath: null,
+                },
+              ],
+            },
+          }
+        : args.request.type === 'stageObserved'
+          ? {
+              type: 'error',
+              data: {
+                code: 'STALE',
+                message: 'Seleção alterada. Atualize o status.',
+                retryable: false,
+              },
+            }
+          : { type: 'response', data: { type: 'completed' } }
+    args.onResult.onmessage({ operationId: id, reply: response })
+    return { id }
+  })
+  panel = mount(GitPanel, { props: { workspaceId: id, trusted: true } })
+  await flushPromises()
+  await panel
+    .get('[aria-label="Selecionar file.php para commit"]')
+    .trigger('click')
+  await flushPromises()
+  expect(requests).toContainEqual({
+    type: 'stageObserved',
+    paths: ['file.php'],
+    revision: 'observed-revision',
+  })
+  expect(panel.text()).toContain('Seleção alterada')
+  expect(
+    panel
+      .get('[aria-label="Selecionar file.php para commit"]')
+      .attributes('disabled'),
+  ).toBeDefined()
 })

@@ -1,0 +1,31 @@
+{
+  "checkedFiles": [
+    "docs/modules/AI.md",
+    "docs/SECURITY.md",
+    "docs/ROADMAP.md",
+    "docs/decisions/035-versoes-ferramentas-ia.md",
+    "docs/evidence/012-fedora-1-0.md",
+    "specs/009-fedora-git-ia-1-0/us5-mensagens-commit/plan.md",
+    "specs/009-fedora-git-ia-1-0/us5-mensagens-commit/research.md",
+    "specs/009-fedora-git-ia-1-0/us5-mensagens-commit/data-model.md",
+    "specs/009-fedora-git-ia-1-0/us5-mensagens-commit/contracts/interface.md",
+    "specs/009-fedora-git-ia-1-0/us5-mensagens-commit/fixture-desktop.md"
+  ],
+  "missingLinks": [],
+  "ownLoopBackings": [],
+  "extensionHooksPresent": false,
+  "privateFixtureDirectoriesRemaining": [],
+  "priorResearchFilesRetained": [
+    "/tmp/arp-us5-identity-resources.json",
+    "/tmp/arp-us5-identity-measure.log",
+    "/tmp/arp-us5-measure-identity.py",
+    "/tmp/arp-us5-unsupported.json",
+    "/tmp/arp-us5-readonly-negative.json",
+    "/tmp/arp-us5-identity-suite.json",
+    "/tmp/arp-us5-baseline-gate.log",
+    "/tmp/arp-us5-baseline-tests.json",
+    "/tmp/arp-us5-baseline-ai-mock.log",
+    "/tmp/arp-us5-baseline-frontend.log",
+    "/tmp/arp-us5-setup-tasks.json"
+  ]
+}

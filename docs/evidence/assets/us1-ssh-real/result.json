@@ -1,0 +1,131 @@
+{
+  "events": [
+    {
+      "at": "2026-12-30T14:21:33.697Z",
+      "type": "preflight",
+      "base": "e12f0f4e120b12acf60b635619e77e1c7a6175f6"
+    },
+    {
+      "at": "2026-12-30T14:21:35.695Z",
+      "type": "commit-ui",
+      "phase": "principal",
+      "oid": "119a865d9903e879caceadbb245ffbf690c47cd2"
+    },
+    {
+      "at": "2026-12-30T14:21:43.514Z",
+      "type": "sync-ui",
+      "phase": "principal",
+      "kind": "push",
+      "durationMs": 2631,
+      "loading": true,
+      "disabled": true,
+      "success": true,
+      "successCleared": true
+    },
+    {
+      "at": "2026-12-30T14:21:45.472Z",
+      "type": "push-verified",
+      "phase": "principal",
+      "remote": "119a865d9903e879caceadbb245ffbf690c47cd2"
+    },
+    {
+      "at": "2026-12-30T14:21:51.747Z",
+      "type": "sync-ui",
+      "phase": "secundario",
+      "kind": "fetch",
+      "durationMs": 2339,
+      "loading": true,
+      "disabled": true,
+      "success": true,
+      "successCleared": true
+    },
+    {
+      "at": "2026-12-30T14:21:51.757Z",
+      "type": "fetch-preserved",
+      "phase": "secundario",
+      "head": "e12f0f4e120b12acf60b635619e77e1c7a6175f6",
+      "originMain": "119a865d9903e879caceadbb245ffbf690c47cd2"
+    },
+    {
+      "at": "2026-12-30T14:21:57.300Z",
+      "type": "sync-ui",
+      "phase": "secundario",
+      "kind": "pull",
+      "durationMs": 2070,
+      "loading": true,
+      "disabled": true,
+      "success": true,
+      "successCleared": true
+    },
+    {
+      "at": "2026-12-30T14:21:57.316Z",
+      "type": "pull-verified",
+      "phase": "secundario",
+      "head": "119a865d9903e879caceadbb245ffbf690c47cd2"
+    },
+    {
+      "at": "2026-12-30T14:21:58.749Z",
+      "type": "commit-ui",
+      "phase": "secundario",
+      "oid": "041f91094969be34ba369d4ccffd95b375a5a0cb"
+    },
+    {
+      "at": "2026-12-30T14:22:06.542Z",
+      "type": "sync-ui",
+      "phase": "secundario",
+      "kind": "push",
+      "durationMs": 2599,
+      "loading": true,
+      "disabled": true,
+      "success": true,
+      "successCleared": true
+    },
+    {
+      "at": "2026-12-30T14:22:08.403Z",
+      "type": "push-verified",
+      "phase": "secundario",
+      "remote": "041f91094969be34ba369d4ccffd95b375a5a0cb"
+    },
+    {
+      "at": "2026-12-30T14:22:14.665Z",
+      "type": "sync-ui",
+      "phase": "principal",
+      "kind": "fetch",
+      "durationMs": 2324,
+      "loading": true,
+      "disabled": true,
+      "success": true,
+      "successCleared": true
+    },
+    {
+      "at": "2026-12-30T14:22:14.675Z",
+      "type": "fetch-preserved",
+      "phase": "principal",
+      "head": "119a865d9903e879caceadbb245ffbf690c47cd2",
+      "originMain": "041f91094969be34ba369d4ccffd95b375a5a0cb"
+    },
+    {
+      "at": "2026-12-30T14:22:20.315Z",
+      "type": "sync-ui",
+      "phase": "principal",
+      "kind": "pull",
+      "durationMs": 2221,
+      "loading": true,
+      "disabled": true,
+      "success": true,
+      "successCleared": true
+    },
+    {
+      "at": "2026-12-30T14:22:20.327Z",
+      "type": "pull-verified",
+      "phase": "principal",
+      "head": "041f91094969be34ba369d4ccffd95b375a5a0cb"
+    },
+    {
+      "at": "2026-12-30T14:22:22.307Z",
+      "type": "completed",
+      "first": "119a865d9903e879caceadbb245ffbf690c47cd2",
+      "second": "041f91094969be34ba369d4ccffd95b375a5a0cb"
+    }
+  ]
+}

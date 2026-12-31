@@ -1,0 +1,13 @@
+{
+  "status": "failed",
+  "productionChanged": false,
+  "realCliExecuted": false,
+  "imageBytes": 67108864,
+  "cases": [],
+  "passed": 0,
+  "cleanupErrors": [],
+  "reason": "OSError: [Errno 22] Invalid argument",
+  "elapsedSeconds": 3.361,
+  "cleaned": true,
+  "probeSha256": "6e00e199578c53eca26a78d4dcdeb39e495de42934794aa50b3acdd729d19a65"
+}

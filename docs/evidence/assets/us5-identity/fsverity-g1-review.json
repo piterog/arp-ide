@@ -1,0 +1,24 @@
+{
+  "checks": {
+    "allSummaryChecksPassed": true,
+    "sourceHashMatches": true,
+    "testedProbeArchiveMatchesOwnerReport": true,
+    "taskStateT107": true,
+    "taskStateT081": true,
+    "taskStateT082": true,
+    "localLinksValid": true,
+    "noReadableProbeLoopsRemain": true,
+    "noUnreadableLoopMetadata": true,
+    "noTemporaryProbeDirectories": true,
+    "sixRegressionTestsPassed": true
+  },
+  "localLinkErrors": [],
+  "remainingReadableProbeLoops": [],
+  "unreadableLoopMetadata": [],
+  "regressions": {
+    "exitCode": 0,
+    "output": "test_cancel_and_timeout_collect_synthetic_native_child (__main__.FsVerityProbeTests.test_cancel_and_timeout_collect_synthetic_native_child) ... ok\ntest_changed_loop_backing_is_never_unmounted_or_deleted (__main__.FsVerityProbeTests.test_changed_loop_backing_is_never_unmounted_or_deleted) ... ok\ntest_image_block_size_matches_enable_argument (__main__.FsVerityProbeTests.test_image_block_size_matches_enable_argument) ... ok\ntest_input_refusals_never_reach_enable_or_leak_descriptors (__main__.FsVerityProbeTests.test_input_refusals_never_reach_enable_or_leak_descriptors) ... ok\ntest_ioctl_layout_matches_installed_linux_headers (__main__.FsVerityProbeTests.test_ioctl_layout_matches_installed_linux_headers) ... ok\ntest_successful_loop_delete_with_attached_backing_is_cleanup_failure (__main__.FsVerityProbeTests.test_successful_loop_delete_with_attached_backing_is_cleanup_failure) ... ok\n\n----------------------------------------------------------------------\nRan 6 tests in 0.121s\n\nOK\n"
+  },
+  "mountedCleanupRevisionRerun": false,
+  "approvalG1": "pending"
+}

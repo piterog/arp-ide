@@ -1,0 +1,17 @@
+{
+  "status": "passed",
+  "exitCode": 0,
+  "cases": [],
+  "passedCases": 0,
+  "cleanupErrors": [],
+  "cleaned": true,
+  "realCliExecuted": false,
+  "normalReleasePreserved": true,
+  "normalReleaseSha256": "f70c929322d06400b8bde4b45d8c56570d51a8c6fb864ace1b9af968303a2157",
+  "fixtureBinarySha256": null,
+  "seconds": 4.167,
+  "desktopTests": {
+    "passed": 1,
+    "skipped": 2
+  }
+}

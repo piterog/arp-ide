@@ -48,6 +48,16 @@ o erro dela. A lista do Codex foi conferida na 0.174.0 e precisa ser revista a c
 
 ## Capability da PoC
 
+Na IA, G1 da ADR 035 foi aprovado e integrado: arquivo anônimo de disco protegido
+por fs-verity, política de artefato anterior a --version, mesmo descritor e autorização
+opaca por prévia. Registros reais seguem vazios: as opções históricas acima precisam
+de qualificação por versão, não liberam as ferramentas instaladas. Status não executa
+candidato não aprovado. Token consumido/obsoleto exige nova revisão. Descarte,
+revogação e fechamento compartilham o cancelamento da operação. Política sintética
+unitária não compila em apps normais; teste desktop positivo usa variante dedicada
+aprovada T093, com política/bytes embutidos, debug-only e sem override por ambiente/
+projeto/IPC no release. API antiga de geração por pathname agora existe só em cfg(test).
+
 `capabilities/poc.json` limita a criação de janelas à `main`; `capabilities/workspace.json`
 concede comandos de workspace apenas a janelas `workspace-*` criadas pelo backend. Essas janelas
 não podem criar outras janelas. O `build.rs` gera ACL para os comandos próprios tipados, incluindo

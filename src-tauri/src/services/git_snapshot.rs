@@ -50,6 +50,22 @@ pub(super) struct GitSnapshot {
     has_index: bool,
     head_unborn: bool,
     intent_to_add: Vec<Vec<u8>>,
+    selection_revision: SelectionSnapshotRevision,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct SelectionSnapshotRevision {
+    pub git_directory: (u64, u64),
+    pub head_reference_digest: [u8; 32],
+    pub index_digest: Option<[u8; 32]>,
+}
+
+struct RepositoryCapture {
+    has_index: bool,
+    head_unborn: bool,
+    intent_to_add: Vec<Vec<u8>>,
+    head_reference_digest: [u8; 32],
+    index_digest: Option<[u8; 32]>,
 }
 
 impl GitSnapshot {
@@ -76,26 +92,25 @@ impl GitSnapshot {
                 oid_len: 0,
                 budget,
             };
-            let (has_index, head_unborn, intent_to_add) = copy.repository(&git, &destination)?;
+            let captured = copy.repository(&git, &destination)?;
             verify(root, git_revision, &copy.manifest, &copy.budget)?;
-            Ok((
-                copy.manifest,
-                copy.oid_len,
-                has_index,
-                head_unborn,
-                intent_to_add,
-            ))
+            Ok((copy.manifest, copy.oid_len, captured))
         })();
         match result {
-            Ok((manifest, oid_len, has_index, head_unborn, intent_to_add)) => Ok(Self {
+            Ok((manifest, oid_len, captured)) => Ok(Self {
                 temp,
                 git_dir,
                 git_revision,
                 manifest,
                 oid_len,
-                has_index,
-                head_unborn,
-                intent_to_add,
+                has_index: captured.has_index,
+                head_unborn: captured.head_unborn,
+                intent_to_add: captured.intent_to_add,
+                selection_revision: SelectionSnapshotRevision {
+                    git_directory: (git_revision.device, git_revision.inode),
+                    head_reference_digest: captured.head_reference_digest,
+                    index_digest: captured.index_digest,
+                },
             }),
             Err(error) => {
                 temp.close()?;
@@ -114,6 +129,10 @@ impl GitSnapshot {
 
     pub(super) fn has_index(&self) -> bool {
         self.has_index
+    }
+
+    pub(super) fn selection_revision(&self) -> SelectionSnapshotRevision {
+        self.selection_revision
     }
 
     pub(super) fn head_unborn(&self) -> bool {
@@ -161,7 +180,67 @@ impl GitSnapshot {
             cancel,
             deadline: deadline.min(Instant::now() + VERIFY_TIME),
         };
-        verify(root, self.git_revision, &self.manifest, &budget)
+        verify(root, self.git_revision, &self.manifest, &budget)?;
+        let selection = self.selection_revision();
+        if self.private_digest(".git/HEAD", MAX_REF, &budget)?
+            != Some(selection.head_reference_digest)
+            || self.private_digest(".git/index", MAX_INDEX, &budget)? != selection.index_digest
+        {
+            return Err(stale());
+        }
+        budget.check()?;
+        let git = open_git(root).map_err(|_| stale())?;
+        let current = revision(&git).map_err(|_| stale())?;
+        if (current.device, current.inode) != selection.git_directory
+            || current != self.git_revision
+        {
+            return Err(stale());
+        }
+        Ok(())
+    }
+
+    fn private_digest(
+        &self,
+        name: &str,
+        max: u64,
+        budget: &Budget<'_>,
+    ) -> Result<Option<[u8; 32]>, GitError> {
+        budget.check()?;
+        let node = match open_node(&self.temp.directory, Path::new(name)) {
+            Ok(node) => node,
+            Err(Errno::NOENT) => return Ok(None),
+            Err(_) => return Err(stale()),
+        };
+        let metadata = node.metadata().map_err(|_| stale())?;
+        if !metadata.is_file() || metadata.len() > max {
+            return Err(stale());
+        }
+        let before = Revision::from(metadata);
+        let mut file = reopen(&node, OFlags::RDONLY | OFlags::NONBLOCK).map_err(|_| stale())?;
+        let mut digest = Sha256::new();
+        let mut buffer = [0u8; 32 * 1024];
+        let mut count = 0u64;
+        loop {
+            budget.check()?;
+            let size = file.read(&mut buffer).map_err(|_| stale())?;
+            if size == 0 {
+                break;
+            }
+            count += size as u64;
+            if count > max {
+                return Err(stale());
+            }
+            digest.update(&buffer[..size]);
+        }
+        if count != before.bytes
+            || revision(&file).map_err(|_| stale())? != before
+            || revision(&open_node(&self.temp.directory, Path::new(name)).map_err(|_| stale())?)
+                .map_err(|_| stale())?
+                != before
+        {
+            return Err(stale());
+        }
+        Ok(Some(digest.finalize().into()))
     }
 
     pub(super) fn close(self) -> Result<(), GitError> {
@@ -298,7 +377,7 @@ impl RepositoryCopy<'_> {
         &mut self,
         git: &File,
         destination: &File,
-    ) -> Result<(bool, bool, Vec<Vec<u8>>), GitError> {
+    ) -> Result<RepositoryCapture, GitError> {
         for name in ["commondir", "gitdir", "reftable"] {
             match open_node(git, Path::new(name)) {
                 Err(Errno::NOENT) => (),
@@ -325,6 +404,7 @@ impl RepositoryCopy<'_> {
             .small_file(git, "HEAD", MAX_REF)?
             .ok_or_else(|| unsupported("HEAD ausente."))?;
         validate_pointer(&head, self.oid_len)?;
+        let head_reference_digest = Sha256::digest(&head).into();
         write_private(destination, "HEAD", &head)?;
 
         let packed = self.small_file(git, "packed-refs", MAX_PACKED_REFS)?;
@@ -338,6 +418,7 @@ impl RepositoryCopy<'_> {
             write_private(destination, "shallow", &shallow)?;
         }
         let index = self.small_file(git, "index", MAX_INDEX)?;
+        let index_digest = index.as_deref().map(|bytes| Sha256::digest(bytes).into());
         let intent_to_add = if let Some(bytes) = &index {
             let result = inspect_index(bytes, self.oid_len / 2, &self.budget)?;
             write_private(destination, "index", bytes)?;
@@ -359,7 +440,13 @@ impl RepositoryCopy<'_> {
         }
         let head_unborn =
             self.head_unborn(destination, head, packed.as_deref().unwrap_or_default())?;
-        Ok((index.is_some(), head_unborn, intent_to_add))
+        Ok(RepositoryCapture {
+            has_index: index.is_some(),
+            head_unborn,
+            intent_to_add,
+            head_reference_digest,
+            index_digest,
+        })
     }
 
     fn head_unborn(
@@ -1362,6 +1449,38 @@ mod tests {
     }
 
     #[test]
+    fn selection_revision_captures_git_identity_head_and_index_and_detects_tampering() {
+        for format in ["sha1", "sha256"] {
+            let fixture = Fixture::new(format);
+            fixture.commit();
+            let root = fixture.root();
+            let snapshot = fixture.snapshot().unwrap();
+            let head = fs::read(fixture.worktree.join(".git/HEAD")).unwrap();
+            let index = fs::read(fixture.worktree.join(".git/index")).unwrap();
+            let metadata = fs::metadata(fixture.worktree.join(".git")).unwrap();
+            let revision = snapshot.selection_revision();
+            assert_eq!(revision.git_directory, (metadata.dev(), metadata.ino()));
+            assert_eq!(
+                revision.head_reference_digest,
+                <[u8; 32]>::from(Sha256::digest(&head))
+            );
+            assert_eq!(
+                revision.index_digest,
+                Some(<[u8; 32]>::from(Sha256::digest(&index)))
+            );
+            let deadline = Instant::now() + COPY_TIME;
+            fs::write(snapshot.git_dir().join("HEAD"), b"ref: refs/heads/other\n").unwrap();
+            assert!(snapshot.verify(&root, &fixture.cancel, deadline).is_err());
+            fs::write(snapshot.git_dir().join("HEAD"), &head).unwrap();
+            snapshot.verify(&root, &fixture.cancel, deadline).unwrap();
+            fs::write(snapshot.git_dir().join("index"), b"modified index").unwrap();
+            assert!(snapshot.verify(&root, &fixture.cancel, deadline).is_err());
+            snapshot.close().unwrap();
+            fixture.assert_clean();
+        }
+    }
+
+    #[test]
     fn creates_private_copy_of_loose_and_packed_databases() {
         for (format, oid_len) in [("sha1", 40), ("sha256", 64)] {
             let fixture = Fixture::new(format);
@@ -1408,6 +1527,56 @@ mod tests {
                 snapshot.close().unwrap();
                 fixture.assert_clean();
             }
+        }
+    }
+
+    #[test]
+    fn private_copy_can_fetch_from_a_local_fixture_without_changing_original_refs() {
+        for format in ["sha1", "sha256"] {
+            let fixture = Fixture::new(format);
+            fixture.commit();
+            let snapshot = fixture.snapshot().unwrap();
+
+            fs::write(fixture.worktree.join("fixture.txt"), b"new remote data\n").unwrap();
+            fixture.git(["commit", "-am", "remote update"]);
+            let original_head = fixture.git(["rev-parse", "HEAD"]);
+            let original_index = fs::read(fixture.worktree.join(".git/index")).unwrap();
+            run_git(
+                snapshot.git_dir(),
+                [
+                    "fetch",
+                    "--no-tags",
+                    "--no-write-fetch-head",
+                    "--no-recurse-submodules",
+                    "--",
+                    fixture.worktree.to_str().unwrap(),
+                    "+refs/heads/main:refs/remotes/fixture/main",
+                ],
+            );
+            assert_eq!(
+                run_git(
+                    snapshot.git_dir(),
+                    ["rev-parse", "refs/remotes/fixture/main"]
+                ),
+                original_head
+            );
+            assert_eq!(fixture.git(["rev-parse", "HEAD"]), original_head);
+            assert_eq!(
+                fs::read(fixture.worktree.join(".git/index")).unwrap(),
+                original_index
+            );
+            assert!(
+                !fixture
+                    .worktree
+                    .join(".git/refs/remotes/fixture/main")
+                    .exists()
+            );
+            assert_eq!(
+                fs::read(fixture.worktree.join("fixture.txt")).unwrap(),
+                b"new remote data\n"
+            );
+            snapshot.close().unwrap();
+            fixture.assert_clean();
         }
     }
 

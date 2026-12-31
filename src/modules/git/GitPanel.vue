@@ -16,15 +16,19 @@ import GitBranchComparison from './GitBranchComparison.vue'
 import GitHistory from './GitHistory.vue'
 import GitConflictResolution from './GitConflictResolution.vue'
 import GitBranchList from './GitBranchList.vue'
+import GitSyncFeedbackIcon from './GitSyncFeedback.vue'
+import type { GitSyncFeedback } from './syncFeedback'
 const props = defineProps<{
   workspaceId: string
   trusted: boolean
   dirtyPaths?: string[]
+  syncFeedback?: GitSyncFeedback | null
 }>()
 const emit = defineEmits<{
   open: [target: OpenTarget]
-  /** Pull and Push with the upstream run in the footer bar (ADR 022). */
-  sync: [kind: 'pull' | 'push']
+  /** Network operations run in the footer bar (ADRs 022 and 028). */
+  sync: [kind: 'fetch' | 'pull' | 'push']
+  'busy-change': [busy: boolean]
 }>()
 const entries = ref<GitStatusEntry[]>([])
 const isUntracked = (entry: GitStatusEntry) =>
@@ -49,6 +53,7 @@ const unstagedEntries = computed(() =>
 const untrackedEntries = computed(() => entries.value.filter(isUntracked))
 const diff = ref<{ text: string; staged: boolean }>()
 const statusFresh = ref(false)
+const statusRevision = ref<string>()
 const dirty = computed(() => new Set(props.dirtyPaths))
 const dirtyStaged = computed(() =>
   stagedEntries.value.filter((entry) => dirty.value.has(entry.path)),
@@ -58,7 +63,11 @@ const commitMessage = ref('')
 const commitOpen = ref(false)
 const commitInput = ref<globalThis.HTMLTextAreaElement>()
 const review = ref<{ diff: string; staged: string }>()
-const busy = ref(false)
+const localBusy = ref(false)
+const busy = computed(
+  () => localBusy.value || props.syncFeedback?.state === 'loading',
+)
+watch(localBusy, (value) => emit('busy-change', value), { flush: 'sync' })
 const localRemote = ref(false)
 const operationId = ref<string>()
 let operationWorkspace: string | undefined
@@ -296,6 +305,8 @@ function apply(response: GitResponse, request?: GitRequest) {
   if (response.type === 'status') {
     entries.value = response.entries
     statusFresh.value = true
+    statusRevision.value = response.revision ?? undefined
+    if (response.revisionError) message.value = response.revisionError
   }
   if (response.type === 'diff' && request?.type === 'diff')
     diff.value = { text: response.text, staged: request.staged }
@@ -307,15 +318,35 @@ function apply(response: GitResponse, request?: GitRequest) {
 }
 async function action(request: GitRequest) {
   if (busy.value || !props.trusted || disposed) return
+  if (
+    (request.type === 'stage' || request.type === 'unstage') &&
+    !statusRevision.value
+  ) {
+    statusFresh.value = false
+    message.value =
+      'Atualize o status e revise os arquivos antes de selecionar alterações.'
+    return
+  }
   fileComparison.value = undefined
   review.value = undefined
   if (request.type !== 'diff') diff.value = undefined
   if (request.type === 'pull') historyKey.value++
   const epoch = generation
-  busy.value = true
+  localBusy.value = true
   message.value = ''
   try {
-    const response = await perform(request)
+    const observed = request.type === 'stage' || request.type === 'unstage'
+    const outgoing: GitRequest =
+      observed && statusRevision.value
+        ? {
+            type:
+              request.type === 'stage' ? 'stageObserved' : 'unstageObserved',
+            paths: request.paths,
+            revision: statusRevision.value,
+          }
+        : request
+    if (observed) statusRevision.value = undefined
+    const response = await perform(outgoing)
     if (disposed || generation !== epoch) return
     apply(response, request)
     if (request.type !== 'status' && request.type !== 'diff') {
@@ -329,6 +360,7 @@ async function action(request: GitRequest) {
     if (!disposed && generation === epoch) {
       if (
         request.type === 'status' ||
+        (error as GitFailure | undefined)?.code === 'STALE' ||
         ((request.type === 'stage' ||
           request.type === 'unstage' ||
           request.type === 'commit' ||
@@ -343,7 +375,7 @@ async function action(request: GitRequest) {
           ' O estado pode ter mudado; atualize o status. Nenhuma alteração foi desfeita automaticamente.'
     }
   } finally {
-    busy.value = false
+    localBusy.value = false
   }
 }
 
@@ -387,7 +419,7 @@ async function openCommit(draft?: string) {
   diff.value = undefined
   commitOpen.value = true
   tab.value = 'stage'
-  busy.value = true
+  localBusy.value = true
   statusFresh.value = false
   message.value = ''
   try {
@@ -395,7 +427,7 @@ async function openCommit(draft?: string) {
   } catch (error) {
     if (epoch === generation && !disposed) message.value = failure(error)
   } finally {
-    busy.value = false
+    localBusy.value = false
   }
   await nextTick()
   commitInput.value?.focus()
@@ -409,7 +441,7 @@ async function confirmCommit(push: boolean) {
   const epoch = generation
   review.value = undefined
   statusFresh.value = false
-  busy.value = true
+  localBusy.value = true
   message.value = ''
   try {
     const latest = await readReview(epoch)
@@ -442,7 +474,7 @@ async function confirmCommit(push: boolean) {
         .join(' ')
     }
   } finally {
-    busy.value = false
+    localBusy.value = false
   }
 }
 function onBranchMutation() {
@@ -478,7 +510,7 @@ async function cancel() {
 }
 async function selectRemote() {
   if (busy.value || !props.trusted) return
-  busy.value = true
+  localBusy.value = true
   try {
     await invoke('git_remote_select', { workspaceId: props.workspaceId })
     localRemote.value = true
@@ -486,7 +518,7 @@ async function selectRemote() {
   } catch (error) {
     message.value = failure(error)
   } finally {
-    busy.value = false
+    localBusy.value = false
   }
 }
 function reset() {
@@ -522,6 +554,7 @@ watch(
 onBeforeUnmount(() => {
   disposed = true
   generation++
+  emit('busy-change', false)
   void cancel()
 })
 </script>
@@ -546,6 +579,23 @@ onBeforeUnmount(() => {
       </button>
       <button
         type="button"
+        data-testid="git-fetch"
+        class="git-icon"
+        title="Fetch do upstream"
+        aria-label="Fetch do upstream"
+        :disabled="!trusted || busy"
+        @click="emit('sync', 'fetch')"
+      >
+        <GitSyncFeedbackIcon
+          v-if="syncFeedback?.kind === 'fetch'"
+          :state="syncFeedback.state"
+        />
+        <svg v-else aria-hidden="true" viewBox="0 0 24 24">
+          <path d="M12 3v11m-4-4 4 4 4-4M5 18h14M5 21h14" />
+        </svg>
+      </button>
+      <button
+        type="button"
         data-testid="git-pull"
         class="git-icon"
         title="Pull do upstream"
@@ -553,7 +603,11 @@ onBeforeUnmount(() => {
         :disabled="!trusted || busy"
         @click="emit('sync', 'pull')"
       >
-        <svg aria-hidden="true" viewBox="0 0 24 24">
+        <GitSyncFeedbackIcon
+          v-if="syncFeedback?.kind === 'pull'"
+          :state="syncFeedback.state"
+        />
+        <svg v-else aria-hidden="true" viewBox="0 0 24 24">
           <path d="M12 3v12m-5-5 5 5 5-5M5 20h14" />
         </svg>
       </button>
@@ -566,7 +620,11 @@ onBeforeUnmount(() => {
         :disabled="!trusted || busy"
         @click="emit('sync', 'push')"
       >
-        <svg aria-hidden="true" viewBox="0 0 24 24">
+        <GitSyncFeedbackIcon
+          v-if="syncFeedback?.kind === 'push'"
+          :state="syncFeedback.state"
+        />
+        <svg v-else aria-hidden="true" viewBox="0 0 24 24">
           <path d="M12 21V9m-5 5 5-5 5 5M5 4h14" />
         </svg>
       </button>

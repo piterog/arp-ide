@@ -2,7 +2,7 @@
 
 [Plano](../../specs/002-ide-diaria/plan.md) · [Fila](../../specs/002-ide-diaria/tasks.md) · [Atalhos](../modules/EDITOR-WORKSPACE.md) · [Captura do aplicativo](002-workbench.png)
 
-Versão local no Fedora 45 com as ADRs 014, 015 e 016 aprovadas e integradas. A [PoC foi aceita](../poc/decision.md). O piloto pessoal continua pendente.
+Versão local no Fedora 45 com as ADRs 014, 015 e 016 aprovadas e integradas. A [PoC foi aceita](../poc/decision.md). O piloto pessoal começou em 16/12/2026; veja o relato posterior ao final deste documento.
 
 ## O que foi demonstrado
 
@@ -64,6 +64,15 @@ Gerar o executável com `npm run tauri -- build --no-bundle -- --locked`. O arqu
 - Um processo Git externo pode alterar o índice entre revisão e commit. Diagnósticos sem versão podem chegar atrasados. A matriz Laravel completa não foi repetida.
 - Reservar uma demonstração ou cópia com backup autorizada. Trabalhar com uma classe PHP, navegar, editar, rodar o comando habitual no terminal e revisar a alteração no Git. Reabrir a mesma pasta. Interromper se houver perda de texto, escrita fora da pasta ou execução inesperada. Registrar cada motivo de saída, quantidade de ocorrências e impacto. Priorizar os bloqueios e depois os desvios frequentes. Nenhum dia de uso foi contabilizado.
 
+Registro inicial, anterior ao relato de 21/12:
+
 | Bloqueio observado        | Ocorrências no piloto | Impacto | Próximo passo     |
 | ------------------------- | --------------------- | ------- | ----------------- |
 | Piloto ainda não iniciado | —                     | —       | Aguardar uso real |
+
+### Relato do proprietário · 21/12/2026
+
+O proprietário relatou que não encontrou bloqueios no uso e que há pontos de melhoria que
+não precisam impedir a continuidade. Autorizou seguir com a evolução do projeto. Não foram
+informados duração do uso, cenários específicos ou quais melhorias deseja priorizar; este relato
+não comprova, por si só, os demais critérios de aceite do MVP.

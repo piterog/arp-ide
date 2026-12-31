@@ -6,6 +6,7 @@ import {
   isAppError,
   type AiEvent,
   type AiReply,
+  type AiRequest,
   type AiToolsStatus,
   type ContextPreview,
   type Operation,
@@ -18,6 +19,8 @@ const context = ref<ContextPreview>()
 const title = ref('')
 const body = ref('')
 const stale = ref(false)
+const suggestionInvalid = ref(false)
+const hasGeneratedSuggestion = ref(false)
 const busy = ref(false)
 const feedback = ref('')
 const operationId = ref<string>()
@@ -35,9 +38,28 @@ const unavailable = computed(() => {
   if (!tools.value) return 'Lendo as preferências de IA…'
   if (!chosen.value)
     return 'Nenhuma ferramenta de IA configurada. Escolha uma em Editar › Preferências de IA.'
+  const reviewed = context.value?.generation
+  if (reviewed) {
+    return reviewed.provider === chosen.value.provider &&
+      reviewed.model === chosen.value.model
+      ? undefined
+      : 'As preferências mudaram. Prepare e revise um novo contexto.'
+  }
+  if (context.value?.blockedReason === 'notPrepared')
+    return 'Prepare e revise um novo contexto para autorizar outro envio.'
+  if (context.value?.blockedReason === 'unsupported')
+    return 'O filesystem do cache não oferece a proteção necessária. A edição manual continua disponível.'
+  if (context.value?.blockedReason === 'busy')
+    return 'Há outra preparação ou geração de IA em andamento. Aguarde e prepare novamente.'
+  if (context.value?.blockedReason === 'resourceLimit')
+    return 'A preparação excedeu o orçamento de recursos. A edição manual continua disponível.'
+  if (context.value?.blockedReason === 'preparationFailed')
+    return 'A preparação protegida da ferramenta falhou. Prepare novamente ou use a edição manual.'
   if (!chosen.value.tool?.available)
     return `${chosen.value.label} não foi encontrado nesta conta. Instale e faça login pelo terminal.`
-  return undefined
+  if (!chosen.value.tool.validated)
+    return 'Geração indisponível: a versão e a identidade da ferramenta ainda não foram validadas.'
+  return 'Prepare e revise um novo contexto antes de enviar.'
 })
 async function loadTools() {
   try {
@@ -81,17 +103,14 @@ async function cancel() {
 function invalidate() {
   generation++
   stale.value = true
+  if (hasGeneratedSuggestion.value) suggestionInvalid.value = true
   feedback.value =
     'O diff mudou. A sugestão anterior não está validada; prepare novo contexto.'
   stopWatching?.()
   stopWatching = undefined
   void cancel()
 }
-async function request(
-  request:
-    | { type: 'preview' }
-    | { type: 'generate'; contextId: string; provider: string; model: string },
-): Promise<AiReply> {
+async function request(request: AiRequest): Promise<AiReply> {
   const channel = new Channel<AiEvent>()
   let deliver: ((event: AiEvent) => void) | undefined
   const result = new Promise<AiEvent>((resolve) => {
@@ -133,6 +152,8 @@ async function request(
 }
 async function preview() {
   if (!props.trusted || busy.value || disposed) return
+  if (title.value && hasGeneratedSuggestion.value)
+    suggestionInvalid.value = true
   busy.value = true
   const epoch = ++generation
   stopWatching?.()
@@ -162,7 +183,11 @@ async function preview() {
 }
 async function generate() {
   const selected = context.value
-  const target = chosen.value
+  const authorization = selected?.generation
+  const target = authorization && {
+    ...authorization,
+    label: aiProviders[authorization.provider].label,
+  }
   if (
     !selected ||
     !target ||
@@ -176,10 +201,16 @@ async function generate() {
   busy.value = true
   const epoch = generation
   feedback.value = `Aguardando ${target.label}…`
+  context.value = {
+    ...selected,
+    generation: null,
+    blockedReason: 'notPrepared',
+  }
   try {
     const reply = await request({
       type: 'generate',
       contextId: selected.id,
+      permitId: target.permitId,
       provider: target.provider,
       model: target.model,
     })
@@ -192,12 +223,15 @@ async function generate() {
       throw new Error('Sugestão de outro contexto foi descartada.')
     title.value = reply.data.title
     body.value = reply.data.body
+    hasGeneratedSuggestion.value = true
+    suggestionInvalid.value = false
     feedback.value = `Sugestão de ${target.label} pronta. Revise e edite a mensagem.${
       reply.data.usage ? ` Consumo: ${reply.data.usage}.` : ''
     }`
   } catch (error) {
     if (!disposed && epoch === generation) {
       stale.value = true
+      if (hasGeneratedSuggestion.value) suggestionInvalid.value = true
       report(error)
     }
   } finally {
@@ -210,6 +244,7 @@ watch(
     if (!trusted) {
       generation++
       stale.value = true
+      if (hasGeneratedSuggestion.value) suggestionInvalid.value = true
       stopWatching?.()
       stopWatching = undefined
       void cancel()
@@ -270,6 +305,13 @@ onBeforeUnmount(() => {
     </p>
     <p role="status">{{ feedback }}</p>
     <div v-if="context">
+      <p v-if="context.generation" data-testid="ai-generation-review">
+        Preparação: {{ aiProviders[context.generation.provider].label }}, versão
+        {{ context.generation.version }}, modelo
+        {{ context.generation.model || 'padrão da ferramenta' }}, destino
+        {{ context.generation.destination }}. Ao enviar, você autoriza esta
+        preparação.
+      </p>
       <p>{{ context.files.length }} arquivo(s) selecionado(s).</p>
       <ul>
         <li v-for="file in context.files" :key="file">{{ file }}</li>
@@ -297,7 +339,14 @@ onBeforeUnmount(() => {
       </p>
       <button
         data-testid="ai-use"
-        :disabled="busy || !title.trim()"
+        :disabled="busy || !trusted || suggestionInvalid || !title.trim()"
+        :title="
+          !trusted
+            ? 'Confie no workspace para usar a sugestão.'
+            : suggestionInvalid
+              ? 'Prepare o contexto e gere uma nova sugestão antes de usá-la.'
+              : undefined
+        "
         @click="
           emit(
             'use',

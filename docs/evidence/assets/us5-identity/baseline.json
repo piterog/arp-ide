@@ -1,0 +1,62 @@
+{
+  "date": "2026-12-30",
+  "branch": "003-melhorias-piloto",
+  "head": "368e84ae8c6977878b89befd24038ad16694c344",
+  "dirtyEntries": 123,
+  "kernel": "7.3.11-300.fc45.x86_64",
+  "fileSha256": {
+    "src-tauri/src/services/ai_tools.rs": "df0594a6943b533b5ac2df8a2302e65609ec2ef459ccc27dd41dcbf4a5e4a4ad",
+    "src-tauri/src/services/ai_mock.rs": "181f32f44839f5874a6ecec8d311730c955280b20c92a4fdf628ccd60b6a7b18",
+    "src-tauri/src/ipc/mod.rs": "3f9fcc5f1f198989197c2f218e21d13ca1221cf9a54d807de6b5824ed9bb55e5",
+    "src/shared/contracts/poc.ts": "7ffbf177184c95f4688db05292343e64f546f1de6deb3bca9dc2a53e8de2ca97",
+    "src/modules/ai/CommitPanel.vue": "271f3ba72ac0874026299c1f06f82d00ed89f0e8d18f1117efa3c65a86eb3240",
+    "src/modules/settings/AiSettings.vue": "bdf9af681ec59dd252d66e9b2cee82b783879ff8da610b065509be2008b3c6ef",
+    "src-tauri/tests/ai_mock.rs": "9cbaa98a2a5b4442bfeaf59db7e5e2084b78a2f557034ff437f147cb4f654dd0",
+    "tests/unit/commit.spec.ts": "cbe565ba679d7afcd54c386c6beae8ac8cdb5ce830a04edb5668bb659e1898d5",
+    "tests/unit/ai-settings.spec.ts": "05eda5d864ed9d5d1fef68f66b5d40c49490ec5aaad1d0beeedcec6954b80c4d",
+    "tests/desktop/ai-stale.spec.ts": "38bd9cd703108fbe3bb8fd1435a35da95597e75efd8ac40e4c2f3f1a62074a46",
+    "scripts/poc/ai-executable-pin-probe.py": "db12080a1ad744d58af8853ff0bbcbebadba55127d311860f4176161502a398c",
+    "scripts/poc/ai-reflink-exec-probe.py": "5e3ad6ea8b0317db88a42ea187545f318cc58b0c4607f3de24c7a5bdb79f24af"
+  },
+  "programMetadata": [
+    {
+      "provider": "codex",
+      "found": true,
+      "selectedPath": "$HOME/.local/bin/codex",
+      "resolvedPath": "$HOME/.codex/packages/standalone/releases/0.180.0-x86_64-unknown-linux-musl/bin/codex",
+      "isSymlink": true,
+      "regular": true,
+      "bytes": 317412152,
+      "mode": "0o755",
+      "ownerUid": 1000,
+      "installedVersion": "not queried",
+      "validated": false
+    },
+    {
+      "provider": "claude",
+      "found": true,
+      "selectedPath": "$HOME/.local/bin/claude",
+      "resolvedPath": "$HOME/.local/share/claude/versions/2.1.358",
+      "isSymlink": true,
+      "regular": true,
+      "bytes": 326460080,
+      "mode": "0o755",
+      "ownerUid": 1000,
+      "installedVersion": "not queried",
+      "validated": false
+    }
+  ],
+  "filesystem": [
+    "btrfs",
+    "tmpfs"
+  ],
+  "cliExecutionPerformed": false,
+  "aiNetworkCalls": 0,
+  "environmentVersions": {
+    "python": "3.15.3",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25) (Fedora 1.100.1-1.fc45)",
+    "cargo": "cargo 1.100.1 (3acc79c0c 2026-11-05) (Fedora 1.100.1-1.fc45)",
+    "node": "v24.22.3",
+    "npm": "11.8.0"
+  }
+}

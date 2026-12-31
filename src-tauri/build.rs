@@ -1,4 +1,19 @@
 fn main() {
+    println!("cargo:rerun-if-changed=../scripts/poc/us5-desktop-fixture/tool.c");
+    println!("cargo:rerun-if-changed=../scripts/poc/us5-desktop-fixture/build.py");
+    if std::env::var_os("CARGO_FEATURE_US5_DESKTOP_FIXTURE").is_some() {
+        assert_eq!(
+            std::env::var("PROFILE").as_deref(),
+            Ok("debug"),
+            "US5 fixture is debug-only; release is forbidden"
+        );
+        let status = std::process::Command::new("/usr/bin/python3")
+            .args(["../scripts/poc/us5-desktop-fixture/build.py", "--out"])
+            .arg(std::env::var_os("OUT_DIR").expect("OUT_DIR"))
+            .status()
+            .expect("local US5 fixture builder must start");
+        assert!(status.success(), "US5 fixture build failed; no fallback");
+    }
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(
         tauri_build::AppManifest::new().commands(&[
             "workspace_open",

@@ -1,0 +1,7 @@
+{
+  "exitCode": 0,
+  "stdout": "\nrunning 1 test\ntest services::ai_tools::identity::tests::private_filesystem_identity_and_worker_pipeline ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 130 filtered out; finished in 0.27s\n\n",
+  "stderr": "   Compiling arp-poc v0.1.0 (/home/piterortiz/dev/ArP/src-tauri)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.23s\n     Running unittests src/lib.rs (src-tauri/target/debug/build/arp-poc/aaf73b5ec5e9076b/out/arp_poc-aaf73b5ec5e9076b)\n",
+  "fixtureRoot": "/home/piterortiz/.cache/arp-us5-private-fs-79yl5ehs",
+  "scope": "G1-approved private synthetic fixtures only"
+}

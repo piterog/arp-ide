@@ -1,0 +1,32 @@
+{
+  "status": "passed",
+  "productionChanged": false,
+  "realCliExecuted": false,
+  "imageBytes": 67108864,
+  "blockBytes": 4096,
+  "cases": [
+    "unprotected-file-refused",
+    "version-and-generation-same-descriptor",
+    "write-refused",
+    "truncate-refused",
+    "chmod-does-not-remove-verity",
+    "same-version-different-identity",
+    "pathname-replacement-preserves-original",
+    "unlink-preserves-original"
+  ],
+  "passed": 8,
+  "stage": "complete",
+  "cleanupErrors": [],
+  "filesystemBlockBytes": 4096,
+  "originalDigest": "ca8e265e296e5ba47c5beb2996b0123cd13944ed8cfbc619ec0ff3a08abdaeca",
+  "limitations": [
+    "No real AI CLI executed or qualified",
+    "No production policy, resolver or permit implemented",
+    "Trusted OS loader/libraries; mutable bundles not covered",
+    "No corruption injection or resource benchmark in this suite",
+    "No cancellation/timeout guarantee for ENABLE ioctl proved"
+  ],
+  "elapsedSeconds": 2.416,
+  "cleaned": true,
+  "probeSha256": "ac89a721f609fe32acb9ab15c243b76ac4f1221fd329a5c686ae090c563b30a3"
+}

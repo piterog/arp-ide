@@ -30,6 +30,7 @@ import WorkbenchLayout from './layouts/WorkbenchLayout.vue'
 import WorkbenchMenu from './layouts/WorkbenchMenu.vue'
 import AnalysisTarget from './modules/workspace/AnalysisTarget.vue'
 import GitStatusBar from './modules/git/GitStatusBar.vue'
+import type { GitSyncFeedback } from './modules/git/syncFeedback'
 import AboutDialog from './layouts/AboutDialog.vue'
 import {
   canFocusMenu,
@@ -85,6 +86,8 @@ const layout = ref<InstanceType<typeof WorkbenchLayout>>()
 const editor = ref<InstanceType<typeof EditorWorkspace>>()
 const git = ref<InstanceType<typeof GitPanel>>()
 const gitStatus = ref<InstanceType<typeof GitStatusBar>>()
+const gitSyncFeedback = ref<GitSyncFeedback | null>(null)
+const gitPanelBusy = ref(false)
 const terminal = ref<InstanceType<typeof TerminalPanel>>()
 const search = ref<InstanceType<typeof SearchPanel>>()
 const gitRequest = ref<'commit' | 'branches'>()
@@ -721,6 +724,8 @@ onBeforeUnmount(() => {
         :workspace-id="workspace.id"
         :trusted="trusted"
         :dirty-paths="dirtyPaths"
+        :sync-feedback="gitSyncFeedback"
+        @busy-change="gitPanelBusy = $event"
         @open="openTarget"
         @sync="gitStatus?.sync($event)"
     /></template>
@@ -762,6 +767,8 @@ onBeforeUnmount(() => {
           ref="gitStatus"
           :key="workspace.id"
           :workspace-id="workspace.id"
+          :panel-busy="gitPanelBusy"
+          @feedback="gitSyncFeedback = $event"
           @branches="requestBranches"
           @synced="git?.refresh()"
         />

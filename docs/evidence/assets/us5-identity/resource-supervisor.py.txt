@@ -1,0 +1,37 @@
+import importlib.util,json,os,resource,select,signal,subprocess,sys,time
+from pathlib import Path
+root=Path('/home/piterortiz/dev/ArP')
+spec=importlib.util.spec_from_file_location('arp_measure',root/'scripts/poc/measure.py')
+measure=importlib.util.module_from_spec(spec);spec.loader.exec_module(measure)
+results=[]
+baseline=set(root.glob('arp-ai-pin-probe-*'))
+def limits():
+ resource.setrlimit(resource.RLIMIT_AS,(1536*1024*1024,1536*1024*1024))
+ resource.setrlimit(resource.RLIMIT_FSIZE,(512*1024*1024,512*1024*1024))
+ resource.setrlimit(resource.RLIMIT_CPU,(15,20))
+ resource.setrlimit(resource.RLIMIT_NOFILE,(64,64))
+for size in (65536,16*1024*1024,320*1024*1024):
+ for mapped in (False,True):
+  for repetition in range(3):
+   command=[sys.executable,str(root/'scripts/poc/ai-executable-pin-probe.py'),'--directory',str(root),'--memory-bytes',str(size)]
+   if mapped:command.append('--map-for-measurement')
+   started=time.monotonic();samples=[]
+   child=subprocess.Popen(command,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,start_new_session=True,preexec_fn=limits,env={'PATH':'/usr/bin:/bin','HOME':'/nonexistent','LANG':'C.UTF-8'})
+   try:
+    if not select.select([child.stdout],[],[],15)[0]:raise RuntimeError('Synthetic worker readiness timeout')
+    line=child.stdout.readline()
+    if not line:raise RuntimeError('Synthetic worker exited: '+child.stderr.read()[:1000])
+    value=json.loads(line);assert value['ready'] and value['artifactBytes']==size
+    for _ in range(3):
+     samples.append(measure.collect_process_tree(child.pid));time.sleep(0.1)
+    remaining_output,errors=child.communicate(input='\n',timeout=5)
+    if child.returncode or remaining_output or errors:raise RuntimeError('Synthetic worker failed: '+errors[:1000])
+    assert not Path(f'/proc/{child.pid}').exists()
+    record={**value,'repetition':repetition+1,'workerElapsedSeconds':round(time.monotonic()-started,3),'exitCode':child.returncode,'samples':samples,'processReaped':True,'temporaryRootsRemoved':set(root.glob('arp-ai-pin-probe-*'))==baseline}
+    assert record['temporaryRootsRemoved']
+    results.append(record)
+    Path('/tmp/arp-us5-identity-resources.json').write_text(json.dumps({'syntheticOnly':True,'runs':results,'sampling':'three samples after ready per worker; mapped mode deliberately touches the image; source generation excluded from captureMs','experimentalBounds':{'maxArtifactBytes':384*1024*1024,'workerAddressSpaceBytes':1536*1024*1024,'workerCpuSoftSeconds':15,'workerFileBytes':512*1024*1024}},indent=2)+'\n')
+    print(json.dumps({'size':size,'mapped':mapped,'repetition':repetition+1,'captureMs':value['captureMs'],'exit':child.returncode}),flush=True)
+   finally:
+    if child.poll() is None:
+     os.killpg(child.pid,signal.SIGKILL);child.communicate(timeout=5)

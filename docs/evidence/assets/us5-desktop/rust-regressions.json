@@ -1,0 +1,118 @@
+[
+  {
+    "name": "public-ai",
+    "command": [
+      "cargo",
+      "test",
+      "--manifest-path",
+      "src-tauri/Cargo.toml",
+      "--offline",
+      "--locked",
+      "--test",
+      "ai_mock",
+      "--",
+      "--test-threads=1"
+    ],
+    "exitCode": 0,
+    "seconds": 14.89,
+    "stdout": "\nrunning 2 tests\ntest production_policy_and_status_never_authorize_an_installed_tool ... ok\ntest public_review_keeps_manual_context_without_execution_authorization ... ok\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s\n\n",
+    "stderr": "   Compiling arp-poc v0.1.0 (/home/piterortiz/dev/ArP/src-tauri)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 14.74s\n     Running tests/ai_mock.rs (src-tauri/target/debug/build/arp-poc/405bdf1acae707be/out/ai_mock-405bdf1acae707be)\n"
+  },
+  {
+    "name": "ipc-integration",
+    "command": [
+      "cargo",
+      "test",
+      "--manifest-path",
+      "src-tauri/Cargo.toml",
+      "--offline",
+      "--locked",
+      "--test",
+      "ipc",
+      "--",
+      "--test-threads=1"
+    ],
+    "exitCode": 0,
+    "seconds": 8.022,
+    "stdout": "\nrunning 6 tests\ntest cancellation_is_idempotent_and_late_completion_cannot_report_success ... ok\ntest invalid_workspace_target_and_excess_concurrency_fail_explicitly ... ok\ntest operation_ids_cannot_cross_window_or_workspace_boundaries ... ok\ntest service_task_cancellation_waits_for_cleanup_and_delivers_after_terminal_state ... ok\ntest tauri_acl_contains_only_the_window_scoped_typed_command_allowlist ... ok\ntest workspace_teardown_cancels_processes_before_revoking_the_workspace ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s\n\n",
+    "stderr": "   Compiling arp-poc v0.1.0 (/home/piterortiz/dev/ArP/src-tauri)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.81s\n     Running tests/ipc.rs (src-tauri/target/debug/build/arp-poc/e11da1c13aa6966a/out/ipc-e11da1c13aa6966a)\n"
+  },
+  {
+    "name": "operations",
+    "command": [
+      "cargo",
+      "test",
+      "--manifest-path",
+      "src-tauri/Cargo.toml",
+      "--offline",
+      "--locked",
+      "--lib",
+      "core::operation::tests",
+      "--",
+      "--test-threads=1"
+    ],
+    "exitCode": 0,
+    "seconds": 0.598,
+    "stdout": "\nrunning 5 tests\ntest core::operation::tests::budgets_enforce_boundaries_and_kind_timeouts ... ok\ntest core::operation::tests::cancellation_is_idempotent_and_terminal_callbacks_cannot_reopen_operation ... ok\ntest core::operation::tests::cancellation_terminates_and_reaps_the_child_process_group ... ok\ntest core::operation::tests::registry_scopes_ids_and_caps_active_work_per_workspace ... ok\ntest core::operation::tests::shared_cancellation_uses_the_registry_flag_and_collects_task_completion ... ok\n\ntest result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 154 filtered out; finished in 0.13s\n\n",
+    "stderr": "    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.37s\n     Running unittests src/lib.rs (src-tauri/target/debug/build/arp-poc/19a976529dd5b1be/out/arp_poc-19a976529dd5b1be)\n"
+  },
+  {
+    "name": "debug-worker",
+    "command": [
+      "cargo",
+      "build",
+      "--manifest-path",
+      "src-tauri/Cargo.toml",
+      "--offline",
+      "--locked",
+      "--bin",
+      "arp-poc"
+    ],
+    "exitCode": 0,
+    "seconds": 0.287,
+    "stdout": "",
+    "stderr": "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.24s\n"
+  },
+  {
+    "name": "services::ai_tools::identity::tests::private_",
+    "command": [
+      "cargo",
+      "test",
+      "--manifest-path",
+      "src-tauri/Cargo.toml",
+      "--offline",
+      "--locked",
+      "--lib",
+      "services::ai_tools::identity::tests::private_",
+      "--",
+      "--ignored",
+      "--test-threads=1"
+    ],
+    "exitCode": 0,
+    "seconds": 7.152,
+    "stdout": "\nrunning 2 tests\ntest services::ai_tools::identity::tests::private_filesystem_identity_and_worker_pipeline ... ok\ntest services::ai_tools::identity::tests::private_filesystem_version_failures_and_budget_release ... ok\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 157 filtered out; finished in 6.76s\n\n",
+    "stderr": "    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.26s\n     Running unittests src/lib.rs (src-tauri/target/debug/build/arp-poc/19a976529dd5b1be/out/arp_poc-19a976529dd5b1be)\n",
+    "cleaned": true
+  },
+  {
+    "name": "services::ai_mock::permit_tests::private_",
+    "command": [
+      "cargo",
+      "test",
+      "--manifest-path",
+      "src-tauri/Cargo.toml",
+      "--offline",
+      "--locked",
+      "--lib",
+      "services::ai_mock::permit_tests::private_",
+      "--",
+      "--ignored",
+      "--test-threads=1"
+    ],
+    "exitCode": 0,
+    "seconds": 3.205,
+    "stdout": "\nrunning 2 tests\ntest services::ai_mock::permit_tests::private_inflight_discard_revocation_close_and_rules_change ... ok\ntest services::ai_mock::permit_tests::private_permit_owner_reuse_selection_context_and_trust_bindings ... ok\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 157 filtered out; finished in 2.59s\n\n",
+    "stderr": "    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.47s\n     Running unittests src/lib.rs (src-tauri/target/debug/build/arp-poc/19a976529dd5b1be/out/arp_poc-19a976529dd5b1be)\n",
+    "cleaned": true
+  }
+]

@@ -1,0 +1,22 @@
+{
+  "status": "passed",
+  "missingLocalLinks": [],
+  "uniqueTaskIds": true,
+  "closedTasks": [
+    "T085",
+    "T092",
+    "T094",
+    "T095",
+    "T096"
+  ],
+  "pendingGates": [
+    "G3",
+    "G4",
+    "G5"
+  ],
+  "p2StillPending": true,
+  "extensionHooksPresent": false,
+  "diffCheckExitCode": 0,
+  "normalReleaseSha256": "f70c929322d06400b8bde4b45d8c56570d51a8c6fb864ace1b9af968303a2157",
+  "syntheticCliOnly": true
+}

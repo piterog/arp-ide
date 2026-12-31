@@ -1,0 +1,33 @@
+{
+  "status": "passed",
+  "planningOnly": true,
+  "newTaskCount": 13,
+  "taskIds": [
+    "T108",
+    "T109",
+    "T110",
+    "T111",
+    "T112",
+    "T113",
+    "T114",
+    "T115",
+    "T116",
+    "T117",
+    "T118",
+    "T119",
+    "T120"
+  ],
+  "allPending": true,
+  "storyCounts": {
+    "US4": 4,
+    "US5": 7,
+    "foundationAndDocumentation": 2
+  },
+  "uniqueTaskIds": true,
+  "constrainedFieldCount": 18,
+  "missingFieldImplementations": [],
+  "missingLocalLinks": [],
+  "hooksFilePresent": false,
+  "gitBranch": "003-melhorias-piloto",
+  "runtimeTestsExecuted": false
+}

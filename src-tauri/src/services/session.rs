@@ -334,6 +334,235 @@ mod tests {
     };
     use uuid::Uuid;
 
+    #[test]
+    fn private_directory_locks_contend_and_release() {
+        use rustix::fs::{FlockOperation, flock};
+
+        let demo = Demo::new();
+        let registry = WorkspaceRegistry::new().unwrap();
+        let workspace = demo.open(&registry, "main", "a");
+        let identity = registry.recovery_identity("main", workspace).unwrap();
+        let root = private_dir(&demo.state(), identity, true).unwrap().unwrap();
+        let dir = root.directory_handle().unwrap();
+        let open_lock = || {
+            File::from(
+                openat(
+                    &dir,
+                    ".",
+                    OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC,
+                    Mode::empty(),
+                )
+                .unwrap(),
+            )
+        };
+        let first = open_lock();
+        let second = open_lock();
+        flock(&first, FlockOperation::NonBlockingLockExclusive).unwrap();
+        assert_eq!(
+            flock(&second, FlockOperation::NonBlockingLockExclusive),
+            Err(Errno::WOULDBLOCK)
+        );
+        drop(first);
+        flock(&second, FlockOperation::NonBlockingLockExclusive).unwrap();
+    }
+
+    #[test]
+    fn private_directory_lock_contends_with_another_process() {
+        use rustix::fs::{FlockOperation, flock};
+        use std::process::Command;
+
+        if let Some(state) = std::env::var_os("ARP_TEST_LOCK_STATE") {
+            let project =
+                std::path::PathBuf::from(std::env::var_os("ARP_TEST_LOCK_PROJECT").unwrap());
+            let metadata = std::fs::metadata(project).unwrap();
+            let identity = (metadata.dev(), metadata.ino());
+            let root = private_dir(Path::new(&state), identity, false)
+                .unwrap()
+                .unwrap();
+            let dir = root.directory_handle().unwrap();
+            let handle = File::from(
+                openat(
+                    &dir,
+                    ".",
+                    OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC,
+                    Mode::empty(),
+                )
+                .unwrap(),
+            );
+            let result = flock(&handle, FlockOperation::NonBlockingLockExclusive);
+            if std::env::var_os("ARP_TEST_LOCK_EXPECT_BUSY").is_some() {
+                assert_eq!(result, Err(Errno::WOULDBLOCK));
+            } else {
+                result.unwrap();
+            }
+            return;
+        }
+
+        let demo = Demo::new();
+        let registry = WorkspaceRegistry::new().unwrap();
+        let workspace = demo.open(&registry, "main", "a");
+        let identity = registry.recovery_identity("main", workspace).unwrap();
+        let root = private_dir(&demo.state(), identity, true).unwrap().unwrap();
+        let dir = root.directory_handle().unwrap();
+        let handle = File::from(
+            openat(
+                &dir,
+                ".",
+                OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC,
+                Mode::empty(),
+            )
+            .unwrap(),
+        );
+        flock(&handle, FlockOperation::NonBlockingLockExclusive).unwrap();
+        let child = |busy: bool| {
+            let mut command = Command::new(std::env::current_exe().unwrap());
+            command.args(["--exact", "services::session::tests::private_directory_lock_contends_with_another_process"])
+                .env("ARP_TEST_LOCK_STATE", demo.state())
+                .env("ARP_TEST_LOCK_PROJECT", demo.0.join("a"));
+            if busy {
+                command.env("ARP_TEST_LOCK_EXPECT_BUSY", "1");
+            }
+            let output = command.output().unwrap();
+            assert!(
+                output.status.success(),
+                "child: {}",
+                String::from_utf8_lossy(&output.stdout)
+            );
+        };
+        child(true);
+        drop(handle);
+        child(false);
+        let after_child = File::from(
+            openat(
+                &dir,
+                ".",
+                OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC,
+                Mode::empty(),
+            )
+            .unwrap(),
+        );
+        flock(&after_child, FlockOperation::NonBlockingLockExclusive).unwrap();
+    }
+
+    #[test]
+    fn private_directory_lock_released_after_process_termination() {
+        use rustix::fs::{FlockOperation, flock};
+        use std::io::{BufRead, BufReader, Write};
+        use std::process::{Command, Stdio};
+
+        if let Some(state) = std::env::var_os("ARP_TEST_LOCK_HOLDER_STATE") {
+            let project =
+                std::path::PathBuf::from(std::env::var_os("ARP_TEST_LOCK_HOLDER_PROJECT").unwrap());
+            let metadata = std::fs::metadata(project).unwrap();
+            let root = private_dir(Path::new(&state), (metadata.dev(), metadata.ino()), false)
+                .unwrap()
+                .unwrap();
+            let dir = root.directory_handle().unwrap();
+            let handle = File::from(
+                openat(
+                    &dir,
+                    ".",
+                    OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC,
+                    Mode::empty(),
+                )
+                .unwrap(),
+            );
+            flock(&handle, FlockOperation::NonBlockingLockExclusive).unwrap();
+            println!("ARP_LOCK_READY");
+            std::io::stdout().flush().unwrap();
+            let mut line = String::new();
+            std::io::stdin().read_line(&mut line).unwrap();
+            return;
+        }
+
+        let demo = Demo::new();
+        let registry = WorkspaceRegistry::new().unwrap();
+        let workspace = demo.open(&registry, "main", "a");
+        let identity = registry.recovery_identity("main", workspace).unwrap();
+        let root = private_dir(&demo.state(), identity, true).unwrap().unwrap();
+        let dir = root.directory_handle().unwrap();
+        let handle = File::from(
+            openat(
+                &dir,
+                ".",
+                OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC,
+                Mode::empty(),
+            )
+            .unwrap(),
+        );
+        let mut child = Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "services::session::tests::private_directory_lock_released_after_process_termination", "--nocapture"])
+            .env("ARP_TEST_LOCK_HOLDER_STATE", demo.state())
+            .env("ARP_TEST_LOCK_HOLDER_PROJECT", demo.0.join("a"))
+            .stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+        let mut output = BufReader::new(child.stdout.take().unwrap());
+        let mut line = String::new();
+        while output.read_line(&mut line).unwrap() != 0 && !line.contains("ARP_LOCK_READY") {
+            line.clear();
+        }
+        assert!(line.contains("ARP_LOCK_READY"));
+        assert_eq!(
+            flock(&handle, FlockOperation::NonBlockingLockExclusive),
+            Err(Errno::WOULDBLOCK)
+        );
+        child.kill().unwrap();
+        assert!(!child.wait().unwrap().success());
+        flock(&handle, FlockOperation::NonBlockingLockExclusive).unwrap();
+    }
+
+    #[test]
+    fn private_directory_lock_does_not_survive_directory_replacement() {
+        use rustix::fs::{FlockOperation, flock};
+        use std::os::unix::fs::PermissionsExt;
+
+        let demo = Demo::new();
+        let registry = WorkspaceRegistry::new().unwrap();
+        let workspace = demo.open(&registry, "main", "a");
+        let identity = registry.recovery_identity("main", workspace).unwrap();
+        let state = demo.state();
+        let original = private_dir(&state, identity, true).unwrap().unwrap();
+        let original_dir = original.directory_handle().unwrap();
+        let first = File::from(
+            openat(
+                &original_dir,
+                ".",
+                OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC,
+                Mode::empty(),
+            )
+            .unwrap(),
+        );
+        flock(&first, FlockOperation::NonBlockingLockExclusive).unwrap();
+
+        let previous = state.with_file_name("workbench-previous");
+        fs::rename(&state, &previous).unwrap();
+        fs::create_dir(&state).unwrap();
+        fs::set_permissions(&state, fs::Permissions::from_mode(0o700)).unwrap();
+        let replacement = private_dir(&state, identity, false).unwrap().unwrap();
+        let replacement_dir = replacement.directory_handle().unwrap();
+        let second = File::from(
+            openat(
+                &replacement_dir,
+                ".",
+                OFlags::RDONLY | OFlags::DIRECTORY | OFlags::CLOEXEC,
+                Mode::empty(),
+            )
+            .unwrap(),
+        );
+        flock(&second, FlockOperation::NonBlockingLockExclusive).unwrap();
+        assert_ne!(
+            original.identity().unwrap(),
+            replacement.identity().unwrap()
+        );
+        original
+            .atomic_replace_file(Path::new("ai.json"), b"original", 0o600)
+            .unwrap();
+        replacement
+            .atomic_replace_file(Path::new("ai.json"), b"replacement", 0o600)
+            .unwrap();
+        assert_eq!(fs::read(previous.join("ai.json")).unwrap(), b"original");
+        assert_eq!(fs::read(state.join("ai.json")).unwrap(), b"replacement");
+    }
+
     struct Demo(PathBuf);
     impl Demo {
         fn new() -> Self {

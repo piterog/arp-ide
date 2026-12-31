@@ -1184,7 +1184,7 @@ fn service_runs_status_diff_staging_and_commit() {
         "service edit\nstable context\n",
     )
     .unwrap();
-    let GitResponse::Status { entries } = run(GitRequest::Status {}) else {
+    let GitResponse::Status { entries, .. } = run(GitRequest::Status {}) else {
         panic!("status response")
     };
     assert!(
@@ -1218,11 +1218,235 @@ fn service_runs_status_diff_staging_and_commit() {
 }
 
 #[test]
+fn stage_and_unstage_preserve_other_files_and_fail_on_locked_index() {
+    let demo = DemoGit::new();
+    let (registry, workspace) = trusted(&demo);
+    let service = GitService::new(None).unwrap();
+    let cancel = AtomicBool::new(false);
+    let run = |request| service.execute(&registry, "main", workspace.id(), request, &cancel);
+
+    fs::write(demo.repo.join("other.txt"), "other staged\n").unwrap();
+    demo.ok(["add", "--", "other.txt"]);
+    fs::write(demo.repo.join("other.txt"), "other unstaged\n").unwrap();
+    fs::write(demo.repo.join("src/message.txt"), "selected\n").unwrap();
+
+    run(GitRequest::Stage {
+        paths: vec!["src/message.txt".into()],
+    })
+    .unwrap();
+    assert_eq!(demo.ok(["show", ":other.txt"]), "other staged\n");
+    assert_eq!(
+        fs::read(demo.repo.join("other.txt")).unwrap(),
+        b"other unstaged\n"
+    );
+
+    run(GitRequest::Unstage {
+        paths: vec!["src/message.txt".into()],
+    })
+    .unwrap();
+    assert_eq!(demo.ok(["show", ":other.txt"]), "other staged\n");
+    assert_eq!(
+        fs::read(demo.repo.join("other.txt")).unwrap(),
+        b"other unstaged\n"
+    );
+    assert_eq!(
+        fs::read(demo.repo.join("src/message.txt")).unwrap(),
+        b"selected\n"
+    );
+
+    let index_before = fs::read(demo.repo.join(".git/index")).unwrap();
+    fs::write(demo.repo.join(".git/index.lock"), b"fixture lock").unwrap();
+    let error = run(GitRequest::Stage {
+        paths: vec!["src/message.txt".into()],
+    })
+    .unwrap_err();
+    assert_eq!(error.code, GitErrorCode::ToolFailed);
+    assert_eq!(
+        fs::read(demo.repo.join(".git/index")).unwrap(),
+        index_before
+    );
+    assert_eq!(
+        fs::read(demo.repo.join(".git/index.lock")).unwrap(),
+        b"fixture lock"
+    );
+    assert_eq!(
+        fs::read(demo.repo.join("other.txt")).unwrap(),
+        b"other unstaged\n"
+    );
+    assert_eq!(
+        fs::read(demo.repo.join("src/message.txt")).unwrap(),
+        b"selected\n"
+    );
+}
+
+#[test]
+fn commit_identity_uses_local_then_global_without_global_hooks() {
+    const CHILD: &str = "ARP_TEST_COMMIT_IDENTITY_CHILD";
+    if std::env::var_os(CHILD).is_none() {
+        let home = std::env::temp_dir().join(format!("arp-git-home-{}", Uuid::new_v4()));
+        fs::create_dir_all(home.join("hooks")).unwrap();
+        fs::write(
+            home.join("identity"),
+            "[user]\n name = Global Demo\n email = global@example.invalid\n",
+        )
+        .unwrap();
+        fs::write(
+            home.join(".gitconfig"),
+            format!(
+                "[include]\n path = {}\n[core]\n hooksPath = {}\n",
+                home.join("identity").display(),
+                home.join("hooks").display()
+            ),
+        )
+        .unwrap();
+        let hook = home.join("hooks/post-commit");
+        fs::write(
+            &hook,
+            format!("#!/bin/sh\ntouch '{}'\n", home.join("hook-ran").display()),
+        )
+        .unwrap();
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
+        let output = Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "commit_identity_uses_local_then_global_without_global_hooks",
+                "--nocapture",
+            ])
+            .env(CHILD, "1")
+            .env("HOME", &home)
+            .env("XDG_CONFIG_HOME", home.join("xdg"))
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}\n{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(!home.join("hook-ran").exists());
+        fs::remove_dir_all(home).unwrap();
+        return;
+    }
+
+    let demo = DemoGit::new();
+    let (registry, workspace) = trusted(&demo);
+    let service = GitService::new(None).unwrap();
+    let cancel = AtomicBool::new(false);
+    let commit = |text: &str| {
+        fs::write(demo.repo.join("src/message.txt"), text).unwrap();
+        demo.ok(["add", "src/message.txt"]);
+        service
+            .execute(
+                &registry,
+                "main",
+                workspace.id(),
+                GitRequest::Commit {
+                    message: text.into(),
+                    push: false,
+                },
+                &cancel,
+            )
+            .unwrap();
+        demo.ok(["log", "-1", "--format=%an <%ae>|%cn <%ce>"])
+    };
+    assert_eq!(
+        commit("local").trim(),
+        "ArP Demo <arp-demo@example.invalid>|ArP Demo <arp-demo@example.invalid>"
+    );
+    demo.ok(["config", "--unset", "user.name"]);
+    demo.ok(["config", "--unset", "user.email"]);
+    assert_eq!(
+        commit("global").trim(),
+        "Global Demo <global@example.invalid>|Global Demo <global@example.invalid>"
+    );
+    demo.ok(["config", "user.name", "Local Demo"]);
+    assert_eq!(
+        commit("mixed").trim(),
+        "Local Demo <global@example.invalid>|Local Demo <global@example.invalid>"
+    );
+    demo.ok(["config", "author.name", "Author Demo"]);
+    demo.ok(["config", "committer.email", "committer@example.invalid"]);
+    assert_eq!(
+        commit("separate").trim(),
+        "Author Demo <global@example.invalid>|Local Demo <committer@example.invalid>"
+    );
+    demo.ok(["config", "--unset", "user.name"]);
+    demo.ok(["config", "--unset", "author.name"]);
+    demo.ok(["config", "--unset", "committer.email"]);
+    fs::write(
+        PathBuf::from(std::env::var_os("HOME").unwrap()).join("identity"),
+        "[user]\n useConfigOnly = true\n",
+    )
+    .unwrap();
+    let before = demo.ok(["rev-parse", "HEAD"]);
+    fs::write(demo.repo.join("src/message.txt"), "missing identity").unwrap();
+    demo.ok(["add", "src/message.txt"]);
+    let error = service
+        .execute(
+            &registry,
+            "main",
+            workspace.id(),
+            GitRequest::Commit {
+                message: "missing identity".into(),
+                push: false,
+            },
+            &cancel,
+        )
+        .unwrap_err();
+    assert_eq!(error.code, GitErrorCode::ToolFailed);
+    assert_eq!(before, demo.ok(["rev-parse", "HEAD"]));
+}
+
+#[test]
 fn service_denies_untrusted_cross_window_and_unsafe_paths() {
     let demo = DemoGit::new();
     let (registry, workspace) = trusted(&demo);
     let service = GitService::new(Some(demo.remote.clone())).unwrap();
     let cancel = AtomicBool::new(false);
+    let other_demo = DemoGit::new();
+    let other = registry
+        .open(
+            "other",
+            other_demo.repo.clone(),
+            WorkspaceTarget {
+                php_target: "7.0".into(),
+                laravel_major: None,
+            },
+        )
+        .unwrap();
+    let before = fs::read(demo.repo.join(".git/index")).unwrap();
+    let other_before = fs::read(other_demo.repo.join(".git/index")).unwrap();
+    for request in [
+        GitRequest::Status {},
+        GitRequest::Diff { staged: false },
+        GitRequest::Stage {
+            paths: vec!["src/message.txt".into()],
+        },
+        GitRequest::Unstage {
+            paths: vec!["src/message.txt".into()],
+        },
+        GitRequest::Commit {
+            message: "forbidden".into(),
+            push: false,
+        },
+        GitRequest::PullUpstream {},
+        GitRequest::PushUpstream {},
+        GitRequest::FetchUpstream {},
+    ] {
+        assert_eq!(
+            service
+                .execute(&registry, "main", other.id(), request, &cancel)
+                .unwrap_err()
+                .code,
+            GitErrorCode::Unauthorized
+        );
+    }
+    assert_eq!(fs::read(demo.repo.join(".git/index")).unwrap(), before);
+    assert_eq!(
+        fs::read(other_demo.repo.join(".git/index")).unwrap(),
+        other_before
+    );
     assert_eq!(
         service
             .execute(
@@ -1239,6 +1463,31 @@ fn service_denies_untrusted_cross_window_and_unsafe_paths() {
     registry
         .set_trust("main", workspace.id(), WorkspaceTrust::Untrusted)
         .unwrap();
+    for request in [
+        GitRequest::Diff { staged: false },
+        GitRequest::Stage {
+            paths: vec!["src/message.txt".into()],
+        },
+        GitRequest::Unstage {
+            paths: vec!["src/message.txt".into()],
+        },
+        GitRequest::Commit {
+            message: "forbidden".into(),
+            push: false,
+        },
+        GitRequest::PullUpstream {},
+        GitRequest::PushUpstream {},
+        GitRequest::FetchUpstream {},
+    ] {
+        assert_eq!(
+            service
+                .execute(&registry, "main", workspace.id(), request, &cancel)
+                .unwrap_err()
+                .code,
+            GitErrorCode::Untrusted
+        );
+    }
+    assert_eq!(fs::read(demo.repo.join(".git/index")).unwrap(), before);
     assert_eq!(
         service
             .execute(
@@ -1390,93 +1639,126 @@ fn service_cancels_hook_and_serializes_across_windows() {
         thread,
         time::{Duration, Instant},
     };
-    let demo = DemoGit::new();
-    let (registry, workspace) = trusted(&demo);
-    let second = registry
-        .open(
-            "other",
-            demo.repo.clone(),
-            WorkspaceTarget {
-                php_target: "7.0".into(),
-                laravel_major: None,
-            },
-        )
-        .unwrap();
-    registry
-        .set_trust("other", second.id(), WorkspaceTrust::Trusted)
-        .unwrap();
-    let service = GitService::default();
-    let cancel = AtomicBool::new(false);
-    fs::write(demo.repo.join("src/message.txt"), "staged content\n").unwrap();
-    service
-        .execute(
-            &registry,
-            "main",
-            workspace.id(),
-            GitRequest::Stage {
-                paths: vec!["src/message.txt".into()],
-            },
-            &cancel,
-        )
-        .unwrap();
-    let hook = demo.repo.join(".git/hooks/pre-commit");
-    fs::write(&hook, "#!/bin/sh\necho $$ > hook.pid\nsleep 30\n").unwrap();
-    fs::set_permissions(&hook, fs::Permissions::from_mode(0o700)).unwrap();
-    let wait_cancel = AtomicBool::new(false);
-    let wait_done = AtomicBool::new(false);
-    thread::scope(|scope| {
-        let commit = scope.spawn(|| {
-            service.execute(
+    for waiting_request in [
+        GitRequest::Status {},
+        GitRequest::FetchUpstream {},
+        GitRequest::PullUpstream {},
+        GitRequest::PushUpstream {},
+    ] {
+        let demo = DemoGit::new();
+        let (registry, workspace) = trusted(&demo);
+        let second = registry
+            .open(
+                "other",
+                demo.repo.clone(),
+                WorkspaceTarget {
+                    php_target: "7.0".into(),
+                    laravel_major: None,
+                },
+            )
+            .unwrap();
+        registry
+            .set_trust("other", second.id(), WorkspaceTrust::Trusted)
+            .unwrap();
+        let service = GitService::default();
+        let cancel = AtomicBool::new(false);
+        fs::write(demo.repo.join("src/message.txt"), "staged content\n").unwrap();
+        service
+            .execute(
                 &registry,
                 "main",
                 workspace.id(),
-                GitRequest::Commit {
-                    message: "cancelled".into(),
-                    push: false,
+                GitRequest::Stage {
+                    paths: vec!["src/message.txt".into()],
                 },
                 &cancel,
             )
-        });
-        let deadline = Instant::now() + Duration::from_secs(3);
-        while !demo.repo.join("hook.pid").exists() && Instant::now() < deadline {
-            thread::sleep(Duration::from_millis(10));
-        }
-        assert!(demo.repo.join("hook.pid").exists(), "hook started");
-        let waiter = scope.spawn(|| {
-            let result = service.execute(
-                &registry,
-                "other",
-                second.id(),
-                GitRequest::Status {},
-                &wait_cancel,
+            .unwrap();
+        let hook = demo.repo.join(".git/hooks/pre-commit");
+        fs::write(&hook, "#!/bin/sh\necho $$ > hook.pid\nsleep 30\n").unwrap();
+        fs::set_permissions(&hook, fs::Permissions::from_mode(0o700)).unwrap();
+        let wait_cancel = AtomicBool::new(false);
+        let wait_done = AtomicBool::new(false);
+        thread::scope(|scope| {
+            let commit = scope.spawn(|| {
+                service.execute(
+                    &registry,
+                    "main",
+                    workspace.id(),
+                    GitRequest::Commit {
+                        message: "cancelled".into(),
+                        push: false,
+                    },
+                    &cancel,
+                )
+            });
+            let deadline = Instant::now() + Duration::from_secs(3);
+            while !demo.repo.join("hook.pid").exists() && Instant::now() < deadline {
+                thread::sleep(Duration::from_millis(10));
+            }
+            assert!(demo.repo.join("hook.pid").exists(), "hook started");
+            let waiter = scope.spawn(|| {
+                let result = service.execute(
+                    &registry,
+                    "other",
+                    second.id(),
+                    waiting_request,
+                    &wait_cancel,
+                );
+                wait_done.store(true, Ordering::Release);
+                result
+            });
+            thread::sleep(Duration::from_millis(100));
+            assert!(
+                !wait_done.load(Ordering::Acquire),
+                "same-repo operation must wait for mutation"
             );
-            wait_done.store(true, Ordering::Release);
-            result
+            let independent_demo = DemoGit::new();
+            let independent = registry
+                .open(
+                    "independent",
+                    independent_demo.repo.clone(),
+                    WorkspaceTarget {
+                        php_target: "7.0".into(),
+                        laravel_major: None,
+                    },
+                )
+                .unwrap();
+            registry
+                .set_trust("independent", independent.id(), WorkspaceTrust::Trusted)
+                .unwrap();
+            assert!(
+                service
+                    .execute(
+                        &registry,
+                        "independent",
+                        independent.id(),
+                        GitRequest::Head {},
+                        &AtomicBool::new(false)
+                    )
+                    .is_ok(),
+                "another repository must not wait for this hook"
+            );
+            wait_cancel.store(true, Ordering::Release);
+            assert_eq!(
+                waiter.join().unwrap().unwrap_err().code,
+                GitErrorCode::Cancelled
+            );
+            cancel.store(true, Ordering::Release);
+            let error = commit.join().unwrap().unwrap_err();
+            assert_eq!(error.code, GitErrorCode::Cancelled);
+            assert!(error.may_have_changed);
         });
-        thread::sleep(Duration::from_millis(100));
+        let pid = fs::read_to_string(demo.repo.join("hook.pid")).unwrap();
         assert!(
-            !wait_done.load(Ordering::Acquire),
-            "same-repo read must wait for mutation"
+            !Path::new(&format!("/proc/{}", pid.trim())).exists(),
+            "hook collected"
         );
-        wait_cancel.store(true, Ordering::Release);
-        assert_eq!(
-            waiter.join().unwrap().unwrap_err().code,
-            GitErrorCode::Cancelled
+        assert!(
+            demo.ok(["diff", "--cached"]).contains("+staged content"),
+            "cancel is not rollback"
         );
-        cancel.store(true, Ordering::Release);
-        let error = commit.join().unwrap().unwrap_err();
-        assert_eq!(error.code, GitErrorCode::Cancelled);
-        assert!(error.may_have_changed);
-    });
-    let pid = fs::read_to_string(demo.repo.join("hook.pid")).unwrap();
-    assert!(
-        !Path::new(&format!("/proc/{}", pid.trim())).exists(),
-        "hook collected"
-    );
-    assert!(
-        demo.ok(["diff", "--cached"]).contains("+staged content"),
-        "cancel is not rollback"
-    );
+    }
 }
 
 #[test]
@@ -1511,7 +1793,7 @@ fn service_limits_output_and_handles_literal_and_deleted_paths() {
             &cancel,
         )
         .unwrap();
-    let GitResponse::Status { entries } = service
+    let GitResponse::Status { entries, .. } = service
         .execute(
             &registry,
             "main",
@@ -1765,6 +2047,14 @@ fn configured_remote_is_scoped_to_workspace_and_requests_deny_extra_arguments() 
         )
         .is_err()
     );
+    for key in ["remote", "refspec", "args"] {
+        let mut request = serde_json::json!({ "type": "fetchUpstream" });
+        request[key] = serde_json::json!("origin");
+        assert!(
+            serde_json::from_value::<GitRequest>(request).is_err(),
+            "{key}"
+        );
+    }
 }
 
 #[test]
@@ -3684,11 +3974,28 @@ fn upstream_head_pull_and_push_follow_the_branch_upstream_without_force() {
         fs::read_to_string(demo.repo.join("peer.txt")).unwrap(),
         "peer\n"
     );
+    assert_eq!(demo.ok(["show", ":peer.txt"]), "peer\n");
+    assert_eq!(
+        demo.ok(["rev-parse", "HEAD"]),
+        demo.ok(["rev-parse", "origin/main"])
+    );
 
     fs::write(demo.repo.join("local.txt"), "local\n").unwrap();
     demo.ok(["add", "local.txt"]);
     demo.ok(["commit", "-m", "local"]);
+    let head_before_push = demo.ok(["rev-parse", "HEAD"]);
+    let index_before_push = fs::read(demo.repo.join(".git/index")).unwrap();
+    let file_before_push = fs::read(demo.repo.join("local.txt")).unwrap();
     run(GitRequest::PushUpstream {}).unwrap();
+    assert_eq!(demo.ok(["rev-parse", "HEAD"]), head_before_push);
+    assert_eq!(
+        fs::read(demo.repo.join(".git/index")).unwrap(),
+        index_before_push
+    );
+    assert_eq!(
+        fs::read(demo.repo.join("local.txt")).unwrap(),
+        file_before_push
+    );
     let remote_main = |demo: &DemoGit| {
         String::from_utf8_lossy(
             &demo
@@ -3727,6 +4034,50 @@ fn upstream_head_pull_and_push_follow_the_branch_upstream_without_force() {
         error.message
     );
     assert_eq!(remote_main(&demo), peer_head);
+}
+
+#[test]
+fn upstream_pull_reports_conflict_and_preserves_local_commit() {
+    let demo = DemoGit::new();
+    let peer = demo.clone("upstream-conflict-peer");
+    let (registry, workspace) = trusted(&demo);
+    let service = GitService::new(None).unwrap();
+    let cancel = AtomicBool::new(false);
+    fs::write(demo.repo.join("src/message.txt"), "local\n").unwrap();
+    demo.ok(["commit", "-am", "local conflict"]);
+    let local_head = demo.ok(["rev-parse", "HEAD"]);
+    fs::write(peer.join("src/message.txt"), "remote\n").unwrap();
+    assert!(
+        demo.git_at(&peer, ["commit", "-am", "remote conflict"])
+            .status
+            .success()
+    );
+    assert!(
+        demo.git_at(&peer, ["push", "origin", "main"])
+            .status
+            .success()
+    );
+
+    let error = service
+        .execute(
+            &registry,
+            "main",
+            workspace.id(),
+            GitRequest::PullUpstream {},
+            &cancel,
+        )
+        .unwrap_err();
+    assert_eq!(error.code, GitErrorCode::ToolFailed);
+    assert!(error.may_have_changed);
+    assert_eq!(demo.ok(["rev-parse", "HEAD"]), local_head);
+    assert!(
+        demo.ok(["status", "--porcelain=v1"])
+            .contains("UU src/message.txt")
+    );
+    let content = fs::read_to_string(demo.repo.join("src/message.txt")).unwrap();
+    assert!(content.contains("<<<<<<< HEAD"));
+    assert!(content.contains("local"));
+    assert!(content.contains("remote"));
 }
 
 #[test]
@@ -3804,4 +4155,1253 @@ fn upstream_sync_refuses_repository_commands_credentials_and_transports() {
         error.message
     );
     assert!(!marker.exists());
+}
+
+#[test]
+fn fetch_upstream_updates_remote_refs_without_touching_local_work() {
+    let demo = DemoGit::new();
+    let peer = demo.clone("fetch-peer");
+    assert!(
+        demo.git_at(&peer, ["checkout", "-b", "feature"])
+            .status
+            .success()
+    );
+    fs::write(peer.join("feature.txt"), "remote feature\n").unwrap();
+    assert!(demo.git_at(&peer, ["add", "feature.txt"]).status.success());
+    assert!(
+        demo.git_at(&peer, ["commit", "-m", "feature"])
+            .status
+            .success()
+    );
+    assert!(
+        demo.git_at(&peer, ["push", "origin", "feature"])
+            .status
+            .success()
+    );
+    assert!(demo.git_at(&peer, ["tag", "remote-only"]).status.success());
+    assert!(
+        demo.git_at(&peer, ["push", "origin", "refs/tags/remote-only"])
+            .status
+            .success()
+    );
+    demo.ok(["tag", "local-only"]);
+    let local_tag = demo.ok(["rev-parse", "refs/tags/local-only"]);
+    let remote_oid = String::from_utf8_lossy(&demo.git_at(&peer, ["rev-parse", "HEAD"]).stdout)
+        .trim()
+        .to_owned();
+    demo.ok(["config", "--unset-all", "remote.origin.fetch"]);
+    demo.ok([
+        "config",
+        "--add",
+        "remote.origin.fetch",
+        "+refs/heads/*:refs/heads/*",
+    ]);
+    demo.ok(["config", "fetch.prune", "true"]);
+    demo.ok(["config", "fetch.pruneTags", "true"]);
+    demo.ok(["config", "remote.origin.tagOpt", "--tags"]);
+    // Git emits a key without LF for a valueless boolean. Repeated keys and
+    // non-ASCII subsection names are valid local configuration too.
+    demo.ok(["config", "--add", "arp.repeat", "first"]);
+    demo.ok(["config", "--add", "arp.repeat", "second"]);
+    {
+        use std::io::Write;
+        let mut config = fs::OpenOptions::new()
+            .append(true)
+            .open(demo.repo.join(".git/config"))
+            .unwrap();
+        config
+            .write_all(b"\n[arp]\n\tflag\n[arp \"\xc3\xa9quipe\"]\n\tfield = ok\n")
+            .unwrap();
+    }
+    demo.ok(["update-ref", "refs/remotes/origin/old", "HEAD"]);
+    let hook = demo.repo.join(".git/hooks/reference-transaction");
+    fs::write(
+        &hook,
+        format!(
+            "#!/bin/sh\ntouch '{}'\n",
+            demo.root.join("hook-ran").display()
+        ),
+    )
+    .unwrap();
+    use std::os::unix::fs::PermissionsExt;
+    fs::set_permissions(&hook, fs::Permissions::from_mode(0o700)).unwrap();
+    let before_head = demo.ok(["rev-parse", "HEAD"]);
+    let before_index = fs::read(demo.repo.join(".git/index")).unwrap();
+    let before_worktree = fs::read(demo.repo.join("src/message.txt")).unwrap();
+    let (registry, workspace) = trusted(&demo);
+    let service = GitService::new(None).unwrap();
+    let result = service.execute(
+        &registry,
+        "main",
+        workspace.id(),
+        GitRequest::FetchUpstream {},
+        &AtomicBool::new(false),
+    );
+    assert!(
+        matches!(result, Ok(GitResponse::FetchCompleted { forced: false })),
+        "{result:?}"
+    );
+    assert_eq!(
+        demo.ok(["rev-parse", "refs/remotes/origin/feature"]).trim(),
+        remote_oid
+    );
+    assert_eq!(demo.ok(["rev-parse", "HEAD"]), before_head);
+    assert_eq!(demo.ok(["rev-parse", "refs/heads/main"]), before_head);
+    assert_eq!(demo.ok(["rev-parse", "refs/tags/local-only"]), local_tag);
+    assert!(
+        !demo
+            .git(["show-ref", "--verify", "--quiet", "refs/tags/remote-only"])
+            .status
+            .success()
+    );
+    assert!(
+        !demo
+            .git(["show-ref", "--verify", "--quiet", "refs/heads/feature"])
+            .status
+            .success()
+    );
+    assert!(
+        demo.git(["rev-parse", "--verify", "refs/remotes/origin/old"])
+            .status
+            .success()
+    );
+    assert!(!demo.root.join("hook-ran").exists());
+    assert_eq!(
+        fs::read(demo.repo.join(".git/index")).unwrap(),
+        before_index
+    );
+    assert_eq!(
+        fs::read(demo.repo.join("src/message.txt")).unwrap(),
+        before_worktree
+    );
+    assert!(
+        demo.git_at(&peer, ["push", "--force", "origin", "main:feature"])
+            .status
+            .success()
+    );
+    let rewritten = service.execute(
+        &registry,
+        "main",
+        workspace.id(),
+        GitRequest::FetchUpstream {},
+        &AtomicBool::new(false),
+    );
+    assert!(
+        matches!(rewritten, Ok(GitResponse::FetchCompleted { forced: true })),
+        "{rewritten:?}"
+    );
+    assert_eq!(
+        demo.ok(["rev-parse", "refs/remotes/origin/feature"]),
+        before_head
+    );
+    assert_eq!(demo.ok(["rev-parse", "HEAD"]), before_head);
+}
+
+#[test]
+fn fetch_upstream_accepts_local_includes_and_refuses_unsupported_protocol() {
+    let demo = DemoGit::new();
+    let (registry, workspace) = trusted(&demo);
+    let service = GitService::new(None).unwrap();
+    let cancel = AtomicBool::new(false);
+    let run = || {
+        service.execute(
+            &registry,
+            "main",
+            workspace.id(),
+            GitRequest::FetchUpstream {},
+            &cancel,
+        )
+    };
+    let included = demo.root.join("included.gitconfig");
+    fs::write(&included, "[arp]\n\tmarker = benign\n").unwrap();
+    demo.ok(["config", "include.path", included.to_str().unwrap()]);
+    assert!(matches!(run(), Ok(GitResponse::FetchCompleted { .. })));
+    demo.ok(["config", "--unset", "include.path"]);
+    demo.ok([
+        "config",
+        "includeIf.gitdir:/not-the-fixture/.path",
+        included.to_str().unwrap(),
+    ]);
+    assert!(matches!(run(), Ok(GitResponse::FetchCompleted { .. })));
+    demo.ok([
+        "config",
+        "--unset",
+        "includeIf.gitdir:/not-the-fixture/.path",
+    ]);
+    let marker = demo.root.join("fetch-ext-ran");
+    demo.ok([
+        "remote",
+        "set-url",
+        "origin",
+        &format!("ext::sh -c touch% {}", marker.display()),
+    ]);
+    assert!(run().is_err());
+    assert!(!marker.exists());
+}
+
+#[test]
+fn fetch_upstream_rejects_unreviewable_destinations_before_network() {
+    let demo = DemoGit::new();
+    let (registry, workspace) = trusted(&demo);
+    let service = GitService::new(None).unwrap();
+    for destination in [
+        "https://user:fixture-secret@127.0.0.1:9/repo.git",
+        "https://@127.0.0.1:9/repo.git",
+        "https://127.0.0.1:9/repo.git?token=fixture-secret",
+        "https://127.0.0.1:9/repo.git#fixture-secret",
+        "ssh://git:fixture-secret@127.0.0.1:9/repo.git",
+    ] {
+        demo.ok(["remote", "set-url", "origin", destination]);
+        let error = service
+            .execute(
+                &registry,
+                "main",
+                workspace.id(),
+                GitRequest::FetchUpstream {},
+                &AtomicBool::new(false),
+            )
+            .unwrap_err();
+        assert_eq!(error.code, GitErrorCode::InvalidInput);
+        let diagnostic = format!("{error:?}");
+        assert!(!diagnostic.contains("fixture-secret"));
+        assert!(!diagnostic.contains("127.0.0.1"));
+    }
+}
+
+#[test]
+fn fetch_upstream_checks_trust_owner_upstream_and_cancellation() {
+    let demo = DemoGit::new();
+    let (registry, workspace) = trusted(&demo);
+    let service = GitService::new(None).unwrap();
+    let cancel = AtomicBool::new(false);
+    let run = |owner| {
+        service.execute(
+            &registry,
+            owner,
+            workspace.id(),
+            GitRequest::FetchUpstream {},
+            &cancel,
+        )
+    };
+    assert_eq!(run("other").unwrap_err().code, GitErrorCode::Unauthorized);
+    registry
+        .set_trust("main", workspace.id(), WorkspaceTrust::Untrusted)
+        .unwrap();
+    assert_eq!(run("main").unwrap_err().code, GitErrorCode::Untrusted);
+    registry
+        .set_trust("main", workspace.id(), WorkspaceTrust::Trusted)
+        .unwrap();
+    cancel.store(true, Ordering::SeqCst);
+    assert_eq!(run("main").unwrap_err().code, GitErrorCode::Cancelled);
+    cancel.store(false, Ordering::SeqCst);
+    demo.ok(["config", "branch.main.remote", "."]);
+    demo.ok(["config", "branch.main.merge", "refs/heads/main"]);
+    let error = run("main").unwrap_err();
+    assert_eq!(error.code, GitErrorCode::InvalidInput);
+    assert!(!error.may_have_changed);
+    demo.ok(["switch", "-c", "no-upstream"]);
+    assert_eq!(run("main").unwrap_err().code, GitErrorCode::InvalidInput);
+    demo.ok(["switch", "--detach", "main"]);
+    assert_eq!(run("main").unwrap_err().code, GitErrorCode::InvalidInput);
+}
+
+#[test]
+fn fetch_upstream_cancels_a_stalled_local_connection() {
+    use std::{net::TcpListener, sync::mpsc, thread, time::Duration};
+    for request in [
+        GitRequest::FetchUpstream {},
+        GitRequest::PullUpstream {},
+        GitRequest::PushUpstream {},
+    ] {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind local fixture server");
+        listener.set_nonblocking(true).unwrap();
+        let address = listener.local_addr().unwrap();
+        let demo = DemoGit::new();
+        demo.ok([
+            "remote",
+            "set-url",
+            "origin",
+            &format!("https://{address}/fixture"),
+        ]);
+        let (registry, workspace) = trusted(&demo);
+        let service = GitService::new(None).unwrap();
+        let cancel = AtomicBool::new(false);
+        let (connected_tx, connected_rx) = mpsc::channel();
+        let (release_tx, release_rx) = mpsc::channel();
+        thread::scope(|scope| {
+            let server = scope.spawn(move || {
+                let deadline = std::time::Instant::now() + Duration::from_secs(10);
+                loop {
+                    match listener.accept() {
+                        Ok((stream, _)) => {
+                            connected_tx.send(()).unwrap();
+                            let _ = release_rx.recv_timeout(Duration::from_secs(10));
+                            drop(stream);
+                            break;
+                        }
+                        Err(error)
+                            if error.kind() == std::io::ErrorKind::WouldBlock
+                                && std::time::Instant::now() < deadline =>
+                        {
+                            thread::sleep(Duration::from_millis(10))
+                        }
+                        Err(_) => break,
+                    }
+                }
+            });
+            let worker = scope
+                .spawn(|| service.execute(&registry, "main", workspace.id(), request, &cancel));
+            let connected = connected_rx.recv_timeout(Duration::from_secs(10));
+            cancel.store(true, Ordering::SeqCst);
+            let result = worker.join().unwrap();
+            let _ = release_tx.send(());
+            server.join().unwrap();
+            assert!(
+                connected.is_ok(),
+                "fixture did not receive the local connection"
+            );
+            let error = result.unwrap_err();
+            assert_eq!(error.code, GitErrorCode::Cancelled);
+            assert!(error.may_have_changed);
+        });
+    }
+}
+
+#[test]
+fn fetch_upstream_rejects_a_queued_request_after_trust_is_regranted() {
+    use std::{
+        os::unix::fs::PermissionsExt,
+        sync::mpsc,
+        thread,
+        time::{Duration, Instant},
+    };
+    for request in [
+        GitRequest::FetchUpstream {},
+        GitRequest::Status {},
+        GitRequest::PullUpstream {},
+        GitRequest::PushUpstream {},
+    ] {
+        let demo = DemoGit::new();
+        let (registry, workspace) = trusted(&demo);
+        let service = GitService::default();
+        let commit_cancel = AtomicBool::new(false);
+        let fetch_cancel = AtomicBool::new(false);
+        fs::write(demo.repo.join("src/message.txt"), "queued fixture\n").unwrap();
+        demo.ok(["add", "src/message.txt"]);
+        let hook = demo.repo.join(".git/hooks/pre-commit");
+        fs::write(&hook, "#!/bin/sh\necho ready > hook.ready\nsleep 30\n").unwrap();
+        fs::set_permissions(&hook, fs::Permissions::from_mode(0o700)).unwrap();
+        thread::scope(|scope| {
+            let commit = scope.spawn(|| {
+                service.execute(
+                    &registry,
+                    "main",
+                    workspace.id(),
+                    GitRequest::Commit {
+                        message: "fixture".into(),
+                        push: false,
+                    },
+                    &commit_cancel,
+                )
+            });
+            let deadline = Instant::now() + Duration::from_secs(5);
+            while !demo.repo.join("hook.ready").exists() && Instant::now() < deadline {
+                thread::sleep(Duration::from_millis(10));
+            }
+            assert!(
+                demo.repo.join("hook.ready").exists(),
+                "fixture commit did not start"
+            );
+            let (started_tx, started_rx) = mpsc::channel();
+            let service_ref = &service;
+            let registry_ref = &registry;
+            let fetch_cancel_ref = &fetch_cancel;
+            let workspace_id = workspace.id();
+            let fetch = scope.spawn(move || {
+                started_tx.send(()).unwrap();
+                service_ref.execute(
+                    registry_ref,
+                    "main",
+                    workspace_id,
+                    request,
+                    fetch_cancel_ref,
+                )
+            });
+            started_rx.recv_timeout(Duration::from_secs(2)).unwrap();
+            thread::sleep(Duration::from_millis(200));
+            registry
+                .set_trust("main", workspace.id(), WorkspaceTrust::Untrusted)
+                .unwrap();
+            registry
+                .set_trust("main", workspace.id(), WorkspaceTrust::Trusted)
+                .unwrap();
+            commit_cancel.store(true, Ordering::SeqCst);
+            assert_eq!(
+                commit.join().unwrap().unwrap_err().code,
+                GitErrorCode::Cancelled
+            );
+            assert_eq!(fetch.join().unwrap().unwrap_err().code, GitErrorCode::Stale);
+        });
+    }
+}
+
+#[test]
+#[ignore = "requires explicit authorization and isolated loopback SSH/HTTPS fixtures"]
+fn fetch_upstream_authorized_loopback_transport() {
+    assert_eq!(
+        std::env::var("ARP_FETCH_LOOPBACK_APPROVED").as_deref(),
+        Ok("1")
+    );
+    let url = std::env::var("ARP_FETCH_LOOPBACK_URL").expect("fixture URL");
+    let (scheme, remainder) = url.split_once("://").expect("fixture URL scheme");
+    assert!(matches!(scheme, "ssh" | "https"));
+    let (authority, path) = remainder.split_once('/').expect("fixture URL path");
+    let endpoint = authority
+        .rsplit_once('@')
+        .map_or(authority, |(_, host)| host);
+    let (host, port) = endpoint.split_once(':').expect("fixture port");
+    assert_eq!(host, "127.0.0.1");
+    assert!(port.parse::<u16>().is_ok_and(|port| port > 1024));
+    assert!(!path.is_empty() && !path.contains(['?', '#', '\n', '\r']));
+    let expectation = std::env::var("ARP_FETCH_LOOPBACK_EXPECT").expect("fixture expectation");
+    assert!(matches!(
+        expectation.as_str(),
+        "ok" | "unknown-host" | "auth-denied"
+    ));
+    let demo = DemoGit::new();
+    demo.ok(["remote", "set-url", "origin", &url]);
+    if let Ok(command) = std::env::var("ARP_FETCH_FIXTURE_LOCAL_SSH_COMMAND") {
+        assert_eq!(scheme, "ssh");
+        demo.ok(["config", "--local", "core.sshCommand", &command]);
+    }
+    let initial_head = demo.ok(["rev-parse", "HEAD"]);
+    let initial_index = fs::read(demo.repo.join(".git/index")).unwrap();
+    let initial_file = fs::read(demo.repo.join("src/message.txt")).unwrap();
+    let (registry, workspace) = trusted(&demo);
+    let service = GitService::new(None).unwrap();
+    let result = service.execute(
+        &registry,
+        "main",
+        workspace.id(),
+        GitRequest::FetchUpstream {},
+        &AtomicBool::new(false),
+    );
+    if expectation == "ok" {
+        assert!(
+            matches!(result, Ok(GitResponse::FetchCompleted { .. })),
+            "{result:?}"
+        );
+        let expected = std::env::var("ARP_FETCH_LOOPBACK_EXPECT_OID").expect("fixture object id");
+        assert!(
+            matches!(expected.len(), 40 | 64)
+                && expected.bytes().all(|byte| byte.is_ascii_hexdigit())
+        );
+        assert_eq!(
+            demo.ok(["rev-parse", "refs/remotes/origin/main"]).trim(),
+            expected
+        );
+    } else {
+        let error = result.unwrap_err();
+        assert_eq!(error.code, GitErrorCode::ToolFailed);
+        if expectation == "unknown-host" {
+            assert!(
+                error.message.contains("Host SSH ainda não confirmado"),
+                "{}",
+                error.message
+            );
+        } else {
+            assert!(
+                error.message.contains("O remoto recusou a autenticação"),
+                "{}",
+                error.message
+            );
+        }
+        assert!(!error.message.contains("ArP-Demo-Secret-Not-Real"));
+    }
+    assert_eq!(demo.ok(["rev-parse", "HEAD"]), initial_head);
+    assert_eq!(
+        fs::read(demo.repo.join(".git/index")).unwrap(),
+        initial_index
+    );
+    assert_eq!(
+        fs::read(demo.repo.join("src/message.txt")).unwrap(),
+        initial_file
+    );
+}
+
+#[test]
+#[ignore = "requires authorized isolated loopback Pull/Push fixture; see scripts/poc/sync-loopback"]
+fn sync_upstream_authorized_loopback_transport() {
+    use std::os::unix::fs::PermissionsExt;
+
+    assert_eq!(std::env::var("ARP_SYNC_APPROVED").as_deref(), Ok("1"));
+    let root = PathBuf::from(std::env::var("ARP_SYNC_ROOT").expect("fixture root"));
+    assert_eq!(root.canonicalize().unwrap(), root);
+    assert_eq!(root.parent(), Some(std::env::temp_dir().as_path()));
+    assert!(
+        root.file_name()
+            .unwrap()
+            .to_str()
+            .unwrap()
+            .starts_with("arp-sync-loopback-")
+    );
+    assert_eq!(
+        fs::metadata(&root).unwrap().permissions().mode() & 0o777,
+        0o700
+    );
+    assert_eq!(
+        fs::read_to_string(root.join("fixture-id")).unwrap(),
+        "arp-sync-fixture-v1\n"
+    );
+    let net = fs::read_link("/proc/self/ns/net").unwrap();
+    assert_ne!(
+        net.to_str().unwrap(),
+        std::env::var("ARP_SYNC_ORIGINAL_NET").unwrap()
+    );
+    let interfaces = fs::read_to_string("/proc/net/dev").unwrap();
+    let names: Vec<_> = interfaces
+        .lines()
+        .skip(2)
+        .map(|line| line.split(':').next().unwrap().trim())
+        .collect();
+    assert_eq!(names, ["lo"]);
+
+    let remote = PathBuf::from(std::env::var("ARP_SYNC_REMOTE").expect("fixture remote"));
+    assert_eq!(remote.canonicalize().unwrap(), remote);
+    assert_eq!(remote.file_name().unwrap(), "remote.git");
+    assert_eq!(remote.parent().unwrap().parent(), Some(root.as_path()));
+    let url = std::env::var("ARP_SYNC_URL").expect("fixture URL");
+    let (scheme, remainder) = url.split_once("://").unwrap();
+    assert!(matches!(scheme, "ssh" | "https"));
+    let (authority, path) = remainder.split_once('/').unwrap();
+    let endpoint = if scheme == "ssh" {
+        authority.rsplit_once('@').unwrap().1
+    } else {
+        authority
+    };
+    let (host, port) = endpoint.split_once(':').unwrap();
+    assert_eq!(host, "127.0.0.1");
+    assert!(port.parse::<u16>().is_ok_and(|port| port > 1024));
+    if scheme == "ssh" {
+        assert_eq!(format!("/{path}"), remote.to_str().unwrap());
+    } else {
+        assert_eq!(root.join(path), remote);
+    }
+    let operation = std::env::var("ARP_SYNC_OPERATION").unwrap();
+    assert!(matches!(operation.as_str(), "pull" | "push"));
+    let case = std::env::var("ARP_SYNC_EXPECT").unwrap();
+    assert!(matches!(
+        case.as_str(),
+        "ok" | "conflict" | "rejected" | "unknown-host" | "auth-denied" | "tls-invalid"
+    ));
+    assert!(case != "conflict" || operation == "pull");
+    assert!(case != "rejected" || operation == "push");
+
+    let demo = DemoGit::new();
+    demo.ok(["push", remote.to_str().unwrap(), "main"]);
+    let peer = demo.clone("transport-peer");
+    let initial = demo.ok(["rev-parse", "HEAD"]);
+    if operation == "push" || case == "conflict" {
+        let path = if case == "conflict" {
+            "src/message.txt"
+        } else {
+            "local.txt"
+        };
+        fs::write(demo.repo.join(path), "local synthetic change\n").unwrap();
+        demo.ok(["add", path]);
+        demo.ok(["commit", "-m", "local synthetic commit"]);
+    }
+    let advance_remote = operation == "pull" || case == "rejected";
+    let remote_path = if case == "conflict" {
+        "src/message.txt"
+    } else {
+        "peer.txt"
+    };
+    if advance_remote {
+        fs::write(peer.join(remote_path), "remote synthetic change\n").unwrap();
+        for args in [
+            vec!["add", remote_path],
+            vec!["commit", "-m", "remote synthetic commit"],
+            vec!["push", remote.to_str().unwrap(), "main"],
+        ] {
+            let output = Command::new("git")
+                .arg("-C")
+                .arg(&peer)
+                .args(args)
+                .env("GIT_CONFIG_NOSYSTEM", "1")
+                .env("GIT_CONFIG_GLOBAL", "/dev/null")
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "{}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+        }
+    }
+    demo.ok(["remote", "set-url", "origin", &url]);
+    demo.ok(["status", "--porcelain=v1"]);
+    let head_before = demo.ok(["rev-parse", "HEAD"]);
+    let index_before = fs::read(demo.repo.join(".git/index")).unwrap();
+    let file_before = fs::read(demo.repo.join("src/message.txt")).unwrap();
+    let remote_oid = || {
+        let output = demo.git_at(&remote, ["rev-parse", "refs/heads/main"]);
+        assert!(output.status.success());
+        String::from_utf8(output.stdout).unwrap()
+    };
+    let remote_before = remote_oid();
+    assert_eq!(initial, demo.ok(["rev-parse", "refs/remotes/origin/main"]));
+    let (registry, workspace) = trusted(&demo);
+    let result = GitService::new(None).unwrap().execute(
+        &registry,
+        "main",
+        workspace.id(),
+        if operation == "pull" {
+            GitRequest::PullUpstream {}
+        } else {
+            GitRequest::PushUpstream {}
+        },
+        &AtomicBool::new(false),
+    );
+    if case == "ok" {
+        assert!(matches!(result, Ok(GitResponse::Completed)), "{result:?}");
+        if operation == "pull" {
+            assert_eq!(demo.ok(["rev-parse", "HEAD"]), remote_before);
+            assert_eq!(demo.ok(["show", ":peer.txt"]), "remote synthetic change\n");
+            assert_eq!(
+                fs::read_to_string(demo.repo.join("peer.txt")).unwrap(),
+                "remote synthetic change\n"
+            );
+            assert!(demo.ok(["status", "--porcelain=v1"]).is_empty());
+        } else {
+            assert_eq!(remote_oid(), head_before);
+        }
+    } else {
+        let error = result.unwrap_err();
+        assert_eq!(error.code, GitErrorCode::ToolFailed);
+        assert!(error.may_have_changed);
+        let hint = match case.as_str() {
+            "conflict" => "O Pull terminou com conflitos",
+            "rejected" => "Push rejeitado",
+            "unknown-host" => "Host SSH ainda não confirmado",
+            "auth-denied" => "O remoto recusou a autenticação",
+            "tls-invalid" => "certificate",
+            _ => unreachable!(),
+        };
+        assert!(error.message.contains(hint), "{}", error.message);
+        assert!(!error.message.contains("ArP-Sync-Secret-Not-Real"));
+        assert!(!error.message.contains("ArP-Sync-Wrong-Not-Real"));
+    }
+    if case == "conflict" {
+        assert_eq!(demo.ok(["rev-parse", "HEAD"]), head_before);
+        assert_eq!(demo.ok(["rev-parse", "MERGE_HEAD"]), remote_before);
+        assert!(
+            demo.ok(["status", "--porcelain=v1"])
+                .contains("UU src/message.txt")
+        );
+        assert_eq!(demo.ok(["ls-files", "--unmerged"]).lines().count(), 3);
+        let text = fs::read_to_string(demo.repo.join("src/message.txt")).unwrap();
+        assert!(
+            text.contains("<<<<<<< HEAD")
+                && text.contains("local synthetic change")
+                && text.contains("remote synthetic change")
+        );
+    } else if operation == "push" || case != "ok" {
+        assert_eq!(demo.ok(["rev-parse", "HEAD"]), head_before);
+        assert_eq!(
+            fs::read(demo.repo.join(".git/index")).unwrap(),
+            index_before
+        );
+        assert_eq!(
+            fs::read(demo.repo.join("src/message.txt")).unwrap(),
+            file_before
+        );
+        if operation == "push" {
+            assert_eq!(
+                fs::read_to_string(demo.repo.join("local.txt")).unwrap(),
+                "local synthetic change\n"
+            );
+        }
+        assert!(!demo.repo.join("peer.txt").exists());
+    }
+    if !(operation == "push" && case == "ok") {
+        assert_eq!(remote_oid(), remote_before);
+    }
+}
+
+#[test]
+fn fetch_upstream_collects_network_process_when_trust_is_revoked() {
+    use std::{
+        io::Read,
+        net::TcpListener,
+        sync::mpsc,
+        thread,
+        time::{Duration, Instant},
+    };
+    for request in [
+        GitRequest::FetchUpstream {},
+        GitRequest::PullUpstream {},
+        GitRequest::PushUpstream {},
+    ] {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let address = listener.local_addr().unwrap();
+        let demo = DemoGit::new();
+        demo.ok([
+            "remote",
+            "set-url",
+            "origin",
+            &format!("https://{address}/fixture"),
+        ]);
+        let (registry, workspace) = trusted(&demo);
+        let service = GitService::new(None).unwrap();
+        let cancel = AtomicBool::new(false);
+        let (connected_tx, connected_rx) = mpsc::channel();
+        thread::scope(|scope| {
+            let server = scope.spawn(move || {
+                let deadline = Instant::now() + Duration::from_secs(10);
+                loop {
+                    match listener.accept() {
+                        Ok((stream, _)) => {
+                            let _ = connected_tx.send(stream);
+                            break;
+                        }
+                        Err(error)
+                            if error.kind() == std::io::ErrorKind::WouldBlock
+                                && Instant::now() < deadline =>
+                        {
+                            thread::sleep(Duration::from_millis(10))
+                        }
+                        Err(_) => break,
+                    }
+                }
+            });
+            let worker = scope
+                .spawn(|| service.execute(&registry, "main", workspace.id(), request, &cancel));
+            let connected = connected_rx.recv_timeout(Duration::from_secs(10));
+            registry
+                .set_trust("main", workspace.id(), WorkspaceTrust::Untrusted)
+                .unwrap();
+            cancel.store(true, Ordering::SeqCst);
+            let result = worker.join().unwrap();
+            server.join().unwrap();
+            let mut stream = connected.expect("fixture did not receive the local connection");
+            let error = result.unwrap_err();
+            assert_eq!(error.code, GitErrorCode::Cancelled);
+            assert!(error.may_have_changed);
+            stream
+                .set_read_timeout(Some(Duration::from_secs(3)))
+                .unwrap();
+            let mut buf = [0; 4096];
+            loop {
+                match stream.read(&mut buf) {
+                    Ok(0) => break,
+                    Ok(_) => continue,
+                    Err(error) => panic!("client connection remained open: {error}"),
+                }
+            }
+            assert_eq!(
+                registry.get("main", workspace.id()).unwrap().trust(),
+                WorkspaceTrust::Untrusted
+            );
+        });
+    }
+}
+
+#[test]
+fn fetch_upstream_registry_cancels_and_collects_after_trust_revocation() {
+    use arp_poc::core::operation::{OperationKind, OperationRegistry, OperationState};
+    use std::{
+        io::Read,
+        net::TcpListener,
+        sync::{Arc, mpsc},
+        thread,
+        time::{Duration, Instant},
+    };
+
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let demo = DemoGit::new();
+    demo.ok([
+        "remote",
+        "set-url",
+        "origin",
+        &format!("https://{}/fixture", listener.local_addr().unwrap()),
+    ]);
+    let (registry, workspace) = trusted(&demo);
+    let registry = Arc::new(registry);
+    let worker_registry = Arc::clone(&registry);
+    let workspace_id = workspace.id();
+    let operations = OperationRegistry::new();
+    let (completed_tx, completed_rx) = mpsc::channel();
+    let operation = operations
+        .spawn_task_for(
+            OperationKind::Startup,
+            &registry,
+            "main",
+            workspace_id,
+            move |cancel| {
+                let service = GitService::new(None).unwrap();
+                let result = service.execute(
+                    &worker_registry,
+                    "main",
+                    workspace_id,
+                    GitRequest::FetchUpstream {},
+                    cancel,
+                );
+                let state = match &result {
+                    Err(error) if error.code == GitErrorCode::Cancelled => {
+                        OperationState::Cancelled
+                    }
+                    Ok(_) => OperationState::Succeeded,
+                    Err(_) => OperationState::Failed,
+                };
+                (state, result)
+            },
+            move |_, result| completed_tx.send(result).unwrap(),
+        )
+        .unwrap();
+
+    let deadline = Instant::now() + Duration::from_secs(10);
+    let mut stream = loop {
+        match listener.accept() {
+            Ok((stream, _)) => break stream,
+            Err(error)
+                if error.kind() == std::io::ErrorKind::WouldBlock && Instant::now() < deadline =>
+            {
+                thread::sleep(Duration::from_millis(10));
+            }
+            Err(error) => {
+                operations.cancel_workspace("main", workspace_id).unwrap();
+                panic!("fixture did not receive the local connection: {error}");
+            }
+        }
+    };
+    registry
+        .set_trust("main", workspace_id, WorkspaceTrust::Untrusted)
+        .unwrap();
+    operations.cancel_workspace("main", workspace_id).unwrap();
+    assert_eq!(
+        operations
+            .get("main", workspace_id, operation.id)
+            .unwrap()
+            .state,
+        OperationState::Cancelled
+    );
+    let result = completed_rx
+        .recv_timeout(Duration::from_secs(3))
+        .unwrap()
+        .unwrap();
+    let error = result.unwrap_err();
+    assert_eq!(error.code, GitErrorCode::Cancelled);
+    assert!(error.may_have_changed);
+    stream
+        .set_read_timeout(Some(Duration::from_secs(3)))
+        .unwrap();
+    let mut buf = [0; 4096];
+    loop {
+        match stream.read(&mut buf) {
+            Ok(0) => break,
+            Ok(_) => continue,
+            Err(error) => panic!("client connection remained open: {error}"),
+        }
+    }
+    assert_eq!(
+        registry.get("main", workspace_id).unwrap().trust(),
+        WorkspaceTrust::Untrusted
+    );
+}
+
+#[test]
+fn fetch_operation_cancel_is_scoped_to_its_window_and_workspace() {
+    use arp_poc::core::operation::{
+        OperationError, OperationKind, OperationRegistry, OperationState,
+    };
+    use std::{
+        io::Read,
+        net::TcpListener,
+        sync::{Arc, mpsc},
+        thread,
+        time::{Duration, Instant},
+    };
+
+    struct CancelOwnedOperationOnDrop {
+        operations: Arc<OperationRegistry>,
+        workspace_id: arp_poc::core::workspace::WorkspaceId,
+        operation_id: arp_poc::core::operation::OperationId,
+    }
+
+    impl Drop for CancelOwnedOperationOnDrop {
+        fn drop(&mut self) {
+            if let Err(error) = self
+                .operations
+                .cancel("main", self.workspace_id, self.operation_id)
+            {
+                eprintln!("failed to clean up fetch test operation: {error}");
+            }
+        }
+    }
+
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let demo = DemoGit::new();
+    demo.ok([
+        "remote",
+        "set-url",
+        "origin",
+        &format!("https://{}/fixture", listener.local_addr().unwrap()),
+    ]);
+    let (workspaces, workspace) = trusted(&demo);
+    let other_workspace = workspaces
+        .open(
+            "other",
+            demo.repo.clone(),
+            WorkspaceTarget {
+                php_target: "7.0".into(),
+                laravel_major: None,
+            },
+        )
+        .unwrap();
+    let workspaces = Arc::new(workspaces);
+    let worker_workspaces = Arc::clone(&workspaces);
+    let workspace_id = workspace.id();
+    let operations = Arc::new(OperationRegistry::new());
+    let (completed_tx, completed_rx) = mpsc::channel();
+    let operation = operations
+        .spawn_task_for(
+            OperationKind::Startup,
+            &workspaces,
+            "main",
+            workspace_id,
+            move |cancel| {
+                let service = GitService::new(None).unwrap();
+                let result = service.execute(
+                    &worker_workspaces,
+                    "main",
+                    workspace_id,
+                    GitRequest::FetchUpstream {},
+                    cancel,
+                );
+                let state = match &result {
+                    Err(error) if error.code == GitErrorCode::Cancelled => {
+                        OperationState::Cancelled
+                    }
+                    Ok(_) => OperationState::Succeeded,
+                    Err(_) => OperationState::Failed,
+                };
+                (state, result)
+            },
+            move |_, result| completed_tx.send(result).unwrap(),
+        )
+        .unwrap();
+    let _cleanup = CancelOwnedOperationOnDrop {
+        operations: Arc::clone(&operations),
+        workspace_id,
+        operation_id: operation.id,
+    };
+
+    let deadline = Instant::now() + Duration::from_secs(10);
+    let mut stream = loop {
+        match listener.accept() {
+            Ok((stream, _)) => break stream,
+            Err(error)
+                if error.kind() == std::io::ErrorKind::WouldBlock && Instant::now() < deadline =>
+            {
+                thread::sleep(Duration::from_millis(10));
+            }
+            Err(error) => {
+                panic!("fixture did not receive the local connection: {error}");
+            }
+        }
+    };
+
+    assert_eq!(
+        operations.cancel("other", workspace_id, operation.id),
+        Err(OperationError::Unauthorized)
+    );
+    assert_eq!(
+        operations.cancel("main", other_workspace.id(), operation.id),
+        Err(OperationError::Unauthorized)
+    );
+
+    let cancelled = operations
+        .cancel("main", workspace_id, operation.id)
+        .unwrap();
+    assert_eq!(cancelled.state, OperationState::Cancelled);
+    let error = completed_rx
+        .recv_timeout(Duration::from_secs(3))
+        .unwrap()
+        .unwrap()
+        .unwrap_err();
+    assert_eq!(error.code, GitErrorCode::Cancelled);
+    assert!(error.may_have_changed);
+    stream
+        .set_read_timeout(Some(Duration::from_secs(3)))
+        .unwrap();
+    let mut buf = [0; 4096];
+    loop {
+        match stream.read(&mut buf) {
+            Ok(0) => break,
+            Ok(_) => continue,
+            Err(error) => panic!("client connection remained open: {error}"),
+        }
+    }
+    assert_eq!(
+        workspaces.get("main", workspace_id).unwrap().trust(),
+        WorkspaceTrust::Trusted
+    );
+}
+
+#[test]
+#[ignore = "observes the full production 120-second timeout on a local stalled fixture"]
+fn fetch_upstream_full_production_deadline_collects_process() {
+    std::thread::scope(|scope| {
+        let workers: Vec<_> = [
+            GitRequest::FetchUpstream {},
+            GitRequest::PullUpstream {},
+            GitRequest::PushUpstream {},
+        ]
+        .into_iter()
+        .map(|request| scope.spawn(move || exercise_upstream_production_deadline(request)))
+        .collect();
+        for worker in workers {
+            worker.join().unwrap();
+        }
+    });
+}
+
+fn exercise_upstream_production_deadline(request: GitRequest) {
+    use std::{
+        io::Read,
+        net::TcpListener,
+        sync::mpsc,
+        thread,
+        time::{Duration, Instant},
+    };
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let address = listener.local_addr().unwrap();
+    let demo = DemoGit::new();
+    demo.ok([
+        "remote",
+        "set-url",
+        "origin",
+        &format!("https://{address}/fixture"),
+    ]);
+    let (registry, workspace) = trusted(&demo);
+    let service = GitService::new(None).unwrap();
+    let cancel = AtomicBool::new(false);
+    let (connected_tx, connected_rx) = mpsc::channel();
+    thread::scope(|scope| {
+        let server = scope.spawn(move || {
+            let deadline = Instant::now() + Duration::from_secs(15);
+            loop {
+                match listener.accept() {
+                    Ok((stream, _)) => {
+                        let _ = connected_tx.send(stream);
+                        break;
+                    }
+                    Err(error)
+                        if error.kind() == std::io::ErrorKind::WouldBlock
+                            && Instant::now() < deadline =>
+                    {
+                        thread::sleep(Duration::from_millis(10))
+                    }
+                    Err(_) => break,
+                }
+            }
+        });
+        let started = Instant::now();
+        let worker =
+            scope.spawn(|| service.execute(&registry, "main", workspace.id(), request, &cancel));
+        let connected = connected_rx.recv_timeout(Duration::from_secs(15));
+        if connected.is_err() {
+            cancel.store(true, Ordering::SeqCst);
+        }
+        let result = worker.join().unwrap();
+        let elapsed = started.elapsed();
+        server.join().unwrap();
+        let mut stream = connected.expect("fixture did not receive the local connection");
+        let error = result.unwrap_err();
+        assert_eq!(error.code, GitErrorCode::Timeout);
+        assert!(error.may_have_changed);
+        assert!(
+            elapsed >= Duration::from_secs(115) && elapsed < Duration::from_secs(135),
+            "elapsed: {elapsed:?}"
+        );
+        stream
+            .set_read_timeout(Some(Duration::from_secs(3)))
+            .unwrap();
+        let mut buf = [0; 4096];
+        loop {
+            match stream.read(&mut buf) {
+                Ok(0) => break,
+                Ok(_) => continue,
+                Err(error) => panic!("client connection remained open: {error}"),
+            }
+        }
+    });
+}
+
+#[test]
+fn fetch_upstream_disables_repository_alternate_ref_commands() {
+    let demo = DemoGit::new();
+    let alternates = demo.repo.join(".git/objects/info/alternates");
+    fs::write(
+        &alternates,
+        format!("{}\n", demo.remote.join("objects").display()),
+    )
+    .unwrap();
+    let marker = demo.root.join("alternate-command-ran");
+    demo.ok([
+        "config",
+        "core.alternateRefsCommand",
+        &format!("touch {}; echo", marker.display()),
+    ]);
+    let (registry, workspace) = trusted(&demo);
+    let service = GitService::new(None).unwrap();
+    let result = service.execute(
+        &registry,
+        "main",
+        workspace.id(),
+        GitRequest::FetchUpstream {},
+        &AtomicBool::new(false),
+    );
+    assert!(matches!(result, Ok(GitResponse::FetchCompleted { .. })));
+    assert!(!marker.exists(), "repository command must not execute");
+}
+
+#[test]
+fn whole_file_stage_uses_live_content_after_status_snapshot() {
+    let demo = DemoGit::new();
+    let (registry, workspace) = trusted(&demo);
+    let service = GitService::new(None).unwrap();
+    let cancel = AtomicBool::new(false);
+    fs::write(demo.repo.join("src/message.txt"), "viewed version\n").unwrap();
+    service
+        .execute(
+            &registry,
+            "main",
+            workspace.id(),
+            GitRequest::Status {},
+            &cancel,
+        )
+        .unwrap();
+    fs::write(demo.repo.join("src/message.txt"), "external version\n").unwrap();
+    service
+        .execute(
+            &registry,
+            "main",
+            workspace.id(),
+            GitRequest::Stage {
+                paths: vec!["src/message.txt".into()],
+            },
+            &cancel,
+        )
+        .unwrap();
+    assert_eq!(demo.ok(["show", ":src/message.txt"]), "external version\n");
+}
+
+#[test]
+fn observed_stage_rejects_external_changes_and_consumes_revision() {
+    let demo = DemoGit::new();
+    let (registry, workspace) = trusted(&demo);
+    let service = GitService::new(None).unwrap();
+    let cancel = AtomicBool::new(false);
+    let run = |request| service.execute(&registry, "main", workspace.id(), request, &cancel);
+    let revision = || match run(GitRequest::Status {}).unwrap() {
+        GitResponse::Status {
+            revision: Some(token),
+            ..
+        } => token,
+        other => panic!("missing revision: {other:?}"),
+    };
+    fs::write(demo.repo.join("src/message.txt"), "viewed\n").unwrap();
+    let token = revision();
+    let index = fs::read(demo.repo.join(".git/index")).unwrap();
+    fs::write(demo.repo.join("src/message.txt"), "external\n").unwrap();
+    let request = |token| GitRequest::StageObserved {
+        paths: vec!["src/message.txt".into()],
+        revision: token,
+    };
+    assert_eq!(run(request(token)).unwrap_err().code, GitErrorCode::Stale);
+    assert_eq!(fs::read(demo.repo.join(".git/index")).unwrap(), index);
+    let token = revision();
+    run(request(token.clone())).unwrap();
+    assert_eq!(demo.ok(["show", ":src/message.txt"]), "external\n");
+    assert_eq!(run(request(token)).unwrap_err().code, GitErrorCode::Stale);
+    let token = revision();
+    demo.ok(["switch", "-c", "changed-head"]);
+    assert_eq!(
+        run(GitRequest::UnstageObserved {
+            paths: vec!["src/message.txt".into()],
+            revision: token
+        })
+        .unwrap_err()
+        .code,
+        GitErrorCode::Stale
+    );
+    let token = revision();
+    run(GitRequest::UnstageObserved {
+        paths: vec!["src/message.txt".into()],
+        revision: token,
+    })
+    .unwrap();
+    assert_eq!(
+        demo.ok(["show", ":src/message.txt"]),
+        demo.ok(["show", "HEAD:src/message.txt"])
+    );
+    let token = revision();
+    demo.ok(["add", "src/message.txt"]);
+    assert_eq!(run(request(token)).unwrap_err().code, GitErrorCode::Stale);
+    let token = revision();
+    registry
+        .set_trust("main", workspace.id(), WorkspaceTrust::Untrusted)
+        .unwrap();
+    registry
+        .set_trust("main", workspace.id(), WorkspaceTrust::Trusted)
+        .unwrap();
+    assert_eq!(run(request(token)).unwrap_err().code, GitErrorCode::Stale);
+    let token = revision();
+    service.forget_workspace(workspace.id()).unwrap();
+    assert_eq!(run(request(token)).unwrap_err().code, GitErrorCode::Stale);
+}
+
+#[test]
+fn legacy_stage_is_not_an_ipc_request() {
+    for kind in ["stage", "unstage"] {
+        assert!(
+            serde_json::from_value::<GitRequest>(serde_json::json!({"type":kind,"paths":["file"]}))
+                .is_err()
+        );
+    }
+}
+
+#[test]
+fn observed_status_reports_capture_limit_without_legacy_fallback() {
+    let demo = DemoGit::new();
+    let (registry, workspace) = trusted(&demo);
+    let service = GitService::new(None).unwrap();
+    fs::write(demo.repo.join("large.txt"), vec![b'x'; 1024 * 1024 + 1]).unwrap();
+    match service
+        .execute(
+            &registry,
+            "main",
+            workspace.id(),
+            GitRequest::Status {},
+            &AtomicBool::new(false),
+        )
+        .unwrap()
+    {
+        GitResponse::Status {
+            entries,
+            revision,
+            revision_error,
+        } => {
+            assert!(entries.iter().any(|entry| entry.path == "large.txt"));
+            assert!(revision.is_none());
+            assert!(revision_error.is_some());
+        }
+        other => panic!("unexpected {other:?}"),
+    }
 }

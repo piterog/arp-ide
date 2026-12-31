@@ -78,14 +78,29 @@ async function save() {
           :value="item.provider"
         >
           {{ aiProviders[item.provider].label
-          }}{{ item.available ? '' : ' (não encontrado)' }}
+          }}{{
+            !item.available
+              ? ' (não encontrado)'
+              : !item.validated
+                ? ' (não validado)'
+                : ''
+          }}
         </option>
       </select>
     </label>
     <p v-if="tool" data-testid="ai-tool-status">
       <template v-if="tool.available">
-        Encontrado{{ tool.version ? `: ${tool.version}` : '' }}. O contexto vai
-        para a {{ aiProviders[tool.provider].destination }}.
+        Encontrado{{ tool.version ? `: ${tool.version}` : '' }}.
+        <template v-if="tool.validated">
+          O contexto vai para a {{ aiProviders[tool.provider].destination }}.
+        </template>
+        <template v-else-if="tool.blockedReason === 'notPrepared'">
+          Prepare e revise o contexto para autorizar uma geração.
+        </template>
+        <template v-else>
+          Geração indisponível: a versão e a identidade da ferramenta ainda não
+          foram validadas.
+        </template>
       </template>
       <template v-else>
         Não encontrado no PATH nem em ~/.local/bin. Instale e faça login pelo

@@ -1,0 +1,497 @@
+{
+  "status": "passed",
+  "productionChanged": false,
+  "realCliExecuted": false,
+  "imageBytes": 536870912,
+  "blockBytes": 4096,
+  "cases": [
+    "unprotected-file-refused",
+    "version-and-generation-same-descriptor",
+    "write-refused",
+    "truncate-refused",
+    "chmod-does-not-remove-verity",
+    "same-version-different-identity",
+    "pathname-replacement-preserves-original",
+    "unlink-preserves-original",
+    "cancel-child",
+    "timeout-child",
+    "symlink-refused",
+    "directory-refused",
+    "fifo-refused-without-blocking",
+    "group-writable-refused",
+    "size-budget-refused",
+    "cancel-before-open",
+    "cancel-before-enable",
+    "open-writer-prevents-enable",
+    "parent-replacement-preserves-original",
+    "descriptors-released"
+  ],
+  "passed": 20,
+  "stage": "complete",
+  "cleanupErrors": [],
+  "limits": {
+    "addressSpaceBytes": 1610612736,
+    "fileSizeBytes": 536870912,
+    "descriptors": 128,
+    "cpuSeconds": 45,
+    "note": "Upper ceilings; inherited lower limits are preserved"
+  },
+  "filesystemBlockBytes": 4096,
+  "originalDigest": "9e6249e8b71d014038387f36130a8001a88f4f0d02c23f678c60051ec03d12eb",
+  "limitations": [
+    "Nine paired trials in one Python supervisor; not isolated CLI RSS or total system RAM",
+    "No memfd image; page cache and verity kernel metadata not accounted by process PSS alone",
+    "Loop image may add host cache; cache state uncontrolled and eviction is only a hint",
+    "Mapping/touch intentionally faults all file pages; memory can rise with file size",
+    "st_blocks is allocation metadata, not exclusive physical storage",
+    "Preparation cancellation checkpoints do not prove interruption inside ENABLE",
+    "No real AI CLI, production resolver, approved artifact policy or runtime qualification",
+    "No corruption injection performed"
+  ],
+  "resourceTrials": [
+    {
+      "sizeBytes": 65536,
+      "repetition": 1,
+      "before": {
+        "RssBytes": 21442560,
+        "PssBytes": 11701248,
+        "Pss_AnonBytes": 9715712,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 4
+      },
+      "enableAndMeasureMs": 0.149,
+      "afterEnable": {
+        "RssBytes": 21458944,
+        "PssBytes": 11717632,
+        "Pss_AnonBytes": 9732096,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 5
+      },
+      "fileAllocatedBytes": 73728,
+      "verityDigest": "7281aec96cf0e797a83e57feac74f497655a59d802171829c043be924f1ebebb",
+      "touchChecksum": 848,
+      "mappedAndTouched": {
+        "RssBytes": 21528576,
+        "PssBytes": 11787264,
+        "Pss_AnonBytes": 9736192,
+        "Pss_FileBytes": 2051072,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 6
+      },
+      "afterUnmap": {
+        "RssBytes": 21463040,
+        "PssBytes": 11721728,
+        "Pss_AnonBytes": 9736192,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 5
+      },
+      "afterRelease": {
+        "RssBytes": 21463040,
+        "PssBytes": 11721728,
+        "Pss_AnonBytes": 9736192,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 4
+      }
+    },
+    {
+      "sizeBytes": 65536,
+      "repetition": 2,
+      "before": {
+        "RssBytes": 21499904,
+        "PssBytes": 11758592,
+        "Pss_AnonBytes": 9773056,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 4
+      },
+      "enableAndMeasureMs": 0.146,
+      "afterEnable": {
+        "RssBytes": 21499904,
+        "PssBytes": 11758592,
+        "Pss_AnonBytes": 9773056,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 5
+      },
+      "fileAllocatedBytes": 73728,
+      "verityDigest": "7281aec96cf0e797a83e57feac74f497655a59d802171829c043be924f1ebebb",
+      "touchChecksum": 848,
+      "mappedAndTouched": {
+        "RssBytes": 21565440,
+        "PssBytes": 11824128,
+        "Pss_AnonBytes": 9773056,
+        "Pss_FileBytes": 2051072,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 6
+      },
+      "afterUnmap": {
+        "RssBytes": 21499904,
+        "PssBytes": 11758592,
+        "Pss_AnonBytes": 9773056,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 5
+      },
+      "afterRelease": {
+        "RssBytes": 21499904,
+        "PssBytes": 11758592,
+        "Pss_AnonBytes": 9773056,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 4
+      }
+    },
+    {
+      "sizeBytes": 65536,
+      "repetition": 3,
+      "before": {
+        "RssBytes": 21544960,
+        "PssBytes": 11803648,
+        "Pss_AnonBytes": 9818112,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 4
+      },
+      "enableAndMeasureMs": 0.169,
+      "afterEnable": {
+        "RssBytes": 21544960,
+        "PssBytes": 11803648,
+        "Pss_AnonBytes": 9818112,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 5
+      },
+      "fileAllocatedBytes": 73728,
+      "verityDigest": "7281aec96cf0e797a83e57feac74f497655a59d802171829c043be924f1ebebb",
+      "touchChecksum": 848,
+      "mappedAndTouched": {
+        "RssBytes": 21614592,
+        "PssBytes": 11873280,
+        "Pss_AnonBytes": 9822208,
+        "Pss_FileBytes": 2051072,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 6
+      },
+      "afterUnmap": {
+        "RssBytes": 21549056,
+        "PssBytes": 11807744,
+        "Pss_AnonBytes": 9822208,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 5
+      },
+      "afterRelease": {
+        "RssBytes": 21549056,
+        "PssBytes": 11807744,
+        "Pss_AnonBytes": 9822208,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 4
+      }
+    },
+    {
+      "sizeBytes": 16777216,
+      "repetition": 1,
+      "before": {
+        "RssBytes": 23588864,
+        "PssBytes": 13847552,
+        "Pss_AnonBytes": 11862016,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 4
+      },
+      "enableAndMeasureMs": 10.864,
+      "afterEnable": {
+        "RssBytes": 23588864,
+        "PssBytes": 13847552,
+        "Pss_AnonBytes": 11862016,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 5
+      },
+      "fileAllocatedBytes": 16916480,
+      "verityDigest": "03b0cec02854c7687951ef6323e62e26644e39dc996cd9b2e789e03f3b8522e5",
+      "touchChecksum": 143648,
+      "mappedAndTouched": {
+        "RssBytes": 40370176,
+        "PssBytes": 30628864,
+        "Pss_AnonBytes": 11866112,
+        "Pss_FileBytes": 18762752,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 6
+      },
+      "afterUnmap": {
+        "RssBytes": 23592960,
+        "PssBytes": 13851648,
+        "Pss_AnonBytes": 11866112,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 5
+      },
+      "afterRelease": {
+        "RssBytes": 23597056,
+        "PssBytes": 13855744,
+        "Pss_AnonBytes": 11870208,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 4
+      }
+    },
+    {
+      "sizeBytes": 16777216,
+      "repetition": 2,
+      "before": {
+        "RssBytes": 23601152,
+        "PssBytes": 13859840,
+        "Pss_AnonBytes": 11874304,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 4
+      },
+      "enableAndMeasureMs": 14.216,
+      "afterEnable": {
+        "RssBytes": 23601152,
+        "PssBytes": 13859840,
+        "Pss_AnonBytes": 11874304,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 5
+      },
+      "fileAllocatedBytes": 16916480,
+      "verityDigest": "03b0cec02854c7687951ef6323e62e26644e39dc996cd9b2e789e03f3b8522e5",
+      "touchChecksum": 143648,
+      "mappedAndTouched": {
+        "RssBytes": 40382464,
+        "PssBytes": 30641152,
+        "Pss_AnonBytes": 11878400,
+        "Pss_FileBytes": 18762752,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 6
+      },
+      "afterUnmap": {
+        "RssBytes": 23605248,
+        "PssBytes": 13863936,
+        "Pss_AnonBytes": 11878400,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 5
+      },
+      "afterRelease": {
+        "RssBytes": 23605248,
+        "PssBytes": 13863936,
+        "Pss_AnonBytes": 11878400,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 4
+      }
+    },
+    {
+      "sizeBytes": 16777216,
+      "repetition": 3,
+      "before": {
+        "RssBytes": 23609344,
+        "PssBytes": 13868032,
+        "Pss_AnonBytes": 11882496,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 4
+      },
+      "enableAndMeasureMs": 10.984,
+      "afterEnable": {
+        "RssBytes": 23609344,
+        "PssBytes": 13868032,
+        "Pss_AnonBytes": 11882496,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 5
+      },
+      "fileAllocatedBytes": 16916480,
+      "verityDigest": "03b0cec02854c7687951ef6323e62e26644e39dc996cd9b2e789e03f3b8522e5",
+      "touchChecksum": 143648,
+      "mappedAndTouched": {
+        "RssBytes": 40386560,
+        "PssBytes": 30645248,
+        "Pss_AnonBytes": 11882496,
+        "Pss_FileBytes": 18762752,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 6
+      },
+      "afterUnmap": {
+        "RssBytes": 23609344,
+        "PssBytes": 13868032,
+        "Pss_AnonBytes": 11882496,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 5
+      },
+      "afterRelease": {
+        "RssBytes": 23609344,
+        "PssBytes": 13868032,
+        "Pss_AnonBytes": 11882496,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 4
+      }
+    },
+    {
+      "sizeBytes": 335544320,
+      "repetition": 1,
+      "before": {
+        "RssBytes": 23609344,
+        "PssBytes": 13868032,
+        "Pss_AnonBytes": 11882496,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 4
+      },
+      "enableAndMeasureMs": 268.637,
+      "afterEnable": {
+        "RssBytes": 23609344,
+        "PssBytes": 13868032,
+        "Pss_AnonBytes": 11882496,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 5
+      },
+      "fileAllocatedBytes": 338194432,
+      "verityDigest": "d396c1f2aab91733882e91bf620cf4f21228d5bfeb25868151b3c479874e61ad",
+      "touchChecksum": 2867488,
+      "mappedAndTouched": {
+        "RssBytes": 359157760,
+        "PssBytes": 349172736,
+        "Pss_AnonBytes": 11886592,
+        "Pss_FileBytes": 337286144,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 6
+      },
+      "afterUnmap": {
+        "RssBytes": 23613440,
+        "PssBytes": 13621248,
+        "Pss_AnonBytes": 11886592,
+        "Pss_FileBytes": 1734656,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 5
+      },
+      "afterRelease": {
+        "RssBytes": 23613440,
+        "PssBytes": 13621248,
+        "Pss_AnonBytes": 11886592,
+        "Pss_FileBytes": 1734656,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 4
+      }
+    },
+    {
+      "sizeBytes": 335544320,
+      "repetition": 2,
+      "before": {
+        "RssBytes": 23613440,
+        "PssBytes": 13872128,
+        "Pss_AnonBytes": 11886592,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 4
+      },
+      "enableAndMeasureMs": 281.448,
+      "afterEnable": {
+        "RssBytes": 23613440,
+        "PssBytes": 13872128,
+        "Pss_AnonBytes": 11886592,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 5
+      },
+      "fileAllocatedBytes": 338198528,
+      "verityDigest": "d396c1f2aab91733882e91bf620cf4f21228d5bfeb25868151b3c479874e61ad",
+      "touchChecksum": 2867488,
+      "mappedAndTouched": {
+        "RssBytes": 359157760,
+        "PssBytes": 349416448,
+        "Pss_AnonBytes": 11886592,
+        "Pss_FileBytes": 337529856,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 6
+      },
+      "afterUnmap": {
+        "RssBytes": 23613440,
+        "PssBytes": 13872128,
+        "Pss_AnonBytes": 11886592,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 5
+      },
+      "afterRelease": {
+        "RssBytes": 23617536,
+        "PssBytes": 13876224,
+        "Pss_AnonBytes": 11890688,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 4
+      }
+    },
+    {
+      "sizeBytes": 335544320,
+      "repetition": 3,
+      "before": {
+        "RssBytes": 23621632,
+        "PssBytes": 13880320,
+        "Pss_AnonBytes": 11894784,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 4
+      },
+      "enableAndMeasureMs": 219.026,
+      "afterEnable": {
+        "RssBytes": 23621632,
+        "PssBytes": 13880320,
+        "Pss_AnonBytes": 11894784,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 5
+      },
+      "fileAllocatedBytes": 338198528,
+      "verityDigest": "d396c1f2aab91733882e91bf620cf4f21228d5bfeb25868151b3c479874e61ad",
+      "touchChecksum": 2867488,
+      "mappedAndTouched": {
+        "RssBytes": 358838272,
+        "PssBytes": 349096960,
+        "Pss_AnonBytes": 11894784,
+        "Pss_FileBytes": 337202176,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 6
+      },
+      "afterUnmap": {
+        "RssBytes": 23621632,
+        "PssBytes": 13880320,
+        "Pss_AnonBytes": 11894784,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 5
+      },
+      "afterRelease": {
+        "RssBytes": 23621632,
+        "PssBytes": 13880320,
+        "Pss_AnonBytes": 11894784,
+        "Pss_FileBytes": 1985536,
+        "Pss_ShmemBytes": 0,
+        "descriptorCount": 4
+      }
+    }
+  ],
+  "resourceNotes": [
+    "Nine paired trials in one Python supervisor; not isolated CLI RSS or total system RAM",
+    "No memfd image; page cache and verity kernel metadata not accounted by process PSS alone",
+    "Loop image may add host cache; cache state uncontrolled and eviction is only a hint",
+    "Mapping/touch intentionally faults all file pages; memory can rise with file size",
+    "st_blocks is allocation metadata, not exclusive physical storage",
+    "Preparation cancellation checkpoints do not prove interruption inside ENABLE",
+    "No real AI CLI, production resolver, approved artifact policy or runtime qualification"
+  ],
+  "elapsedSeconds": 4.506,
+  "cleaned": true,
+  "probeSha256": "5b51410ab395e96c394c8ffa81d57fae13167cd5bc049990fd761763c378a6f6"
+}

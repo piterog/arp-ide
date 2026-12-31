@@ -1,0 +1,38 @@
+[
+  {
+    "name": "frontend",
+    "command": [
+      "npm",
+      "run",
+      "test:unit"
+    ],
+    "exitCode": 0,
+    "seconds": 10.505,
+    "stdout": "\n> arp-poc@0.1.0 test:unit\n> vitest run\n\n\n RUN  v5.1.2 /home/piterortiz/dev/ArP\n\n\n Test Files  26 passed (26)\n      Tests  166 passed | 1 todo (167)\n   Start at  09:18:45\n   Duration  9.98s (environment 52%, transform 19%, tests 14%, import 14%, setup 1%, worker 1%)\n\nEnvironment  jsdom was created 26 times \u00b7 32.31s total, 52% of tracked time\n             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)\n             learn more: https://vitest.dev/guide/improving-performance#test-environments\n\n",
+    "stderr": "Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package\n"
+  },
+  {
+    "name": "lint",
+    "command": [
+      "npm",
+      "run",
+      "lint"
+    ],
+    "exitCode": 0,
+    "seconds": 6.685,
+    "stdout": "\n> arp-poc@0.1.0 lint\n> eslint . --max-warnings 0\n\n",
+    "stderr": ""
+  },
+  {
+    "name": "format",
+    "command": [
+      "npm",
+      "run",
+      "format:check"
+    ],
+    "exitCode": 0,
+    "seconds": 4.163,
+    "stdout": "\n> arp-poc@0.1.0 format:check\n> prettier --check package.json tsconfig.json .prettierrc.json \"*.config.*\" index.html src tests src-tauri/tauri.conf.json\n\nChecking formatting...\nAll matched files use Prettier code style!\n",
+    "stderr": ""
+  }
+]

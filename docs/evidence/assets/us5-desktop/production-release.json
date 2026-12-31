@@ -1,0 +1,25 @@
+{
+  "command": [
+    "npm",
+    "run",
+    "tauri",
+    "--",
+    "build",
+    "--no-bundle",
+    "--",
+    "--offline",
+    "--locked",
+    "-j",
+    "2"
+  ],
+  "exitCode": 0,
+  "seconds": 162.746,
+  "previousReleaseSha256": "f6a03aad0e6a60d3bdf9730c3977a8174a998e4722269ecd87fa501a89b02c6f",
+  "releaseSha256": "f70c929322d06400b8bde4b45d8c56570d51a8c6fb864ace1b9af968303a2157",
+  "fixtureNeedlesPresent": [],
+  "stdout": "\n> arp-poc@0.1.0 tauri\n> tauri build --no-bundle -- --offline --locked -j 2\n\n\n> arp-poc@0.1.0 build\n> npm run typecheck && vite build\n\n\n> arp-poc@0.1.0 typecheck\n> vue-tsc --noEmit\n\nvite v8.4.0 building client environment for production...\ntransforming...\n\u2713 1256 modules transformed.\nrendering chunks...\ncomputing gzip size...\ndist/index.html                                   0.40 kB \u2502 gzip:   0.28 kB\ndist/assets/editorconfig-pGlPAdhs.svg             8.09 kB \u2502 gzip:   3.44 kB\ndist/assets/codicon-MIjLT6Vj.ttf                154.52 kB\ndist/assets/editor.worker-DoNI_QNq.js           341.31 kB\ndist/assets/json.worker-COGJz-hj.js             470.31 kB\ndist/assets/html.worker-CHggCk0R.js             780.54 kB\ndist/assets/css.worker-KL3oQz8o.js            1,115.26 kB\ndist/assets/SearchPanel-CQf7pbAb.css              0.13 kB \u2502 gzip:   0.12 kB\ndist/assets/FileComparison-Cmc48lYm.css           0.17 kB \u2502 gzip:   0.15 kB\ndist/assets/CommitPanel-CCmlzZeU.css              0.36 kB \u2502 gzip:   0.22 kB\ndist/assets/EditorPanel-DjlY065Z.css              0.67 kB \u2502 gzip:   0.34 kB\ndist/assets/QuickOpen-BgNdMp9D.css                2.35 kB \u2502 gzip:   0.89 kB\ndist/assets/TerminalPanel-e1flPLTH.css            5.04 kB \u2502 gzip:   1.34 kB\ndist/assets/GitPanel-CWjx25Qj.css                 6.64 kB \u2502 gzip:   1.81 kB\ndist/assets/index-DTTdeqw1.css                   17.31 kB \u2502 gzip:   4.05 kB\ndist/assets/lspLanguageFeatures-MWSQnOE1.css     30.46 kB \u2502 gzip:   5.67 kB\ndist/assets/monaco-2rJPikxg.css                 160.28 kB \u2502 gzip:  23.05 kB\ndist/assets/javascript-BsLFg8g2.js                0.68 kB \u2502 gzip:   0.41 kB\ndist/assets/FileComparison-C_J8PlkV.js            2.22 kB \u2502 gzip:   1.17 kB\ndist/assets/cssMode-BsW5YOnW.js                   2.91 kB \u2502 gzip:   1.12 kB\ndist/assets/SearchPanel-BcF2nswo.js               3.22 kB \u2502 gzip:   1.57 kB\ndist/assets/htmlMode-DU5e52Dw.js                  3.37 kB \u2502 gzip:   1.23 kB\ndist/assets/css-DIMkf-bt.js                       4.36 kB \u2502 gzip:   1.33 kB\ndist/assets/html-CdwZRDhh.js                      4.51 kB \u2502 gzip:   1.15 kB\ndist/assets/typescript-VsWCYCaT.js                4.67 kB \u2502 gzip:   1.93 kB\ndist/assets/QuickOpen-NmVXPhGn.js                 5.84 kB \u2502 gzip:   2.66 kB\ndist/assets/CommitPanel-DoAMO7Cj.js               7.50 kB \u2502 gzip:   3.05 kB\ndist/assets/php-nr791fC2.js                       7.74 kB \u2502 gzip:   2.03 kB\ndist/assets/sql-NEE52Syq.js                       8.84 kB \u2502 gzip:   3.73 kB\ndist/assets/EditorPanel-EICohKCO.js               8.90 kB \u2502 gzip:   3.50 kB\ndist/assets/jsonMode-BHtejr5o.js                 12.14 kB \u2502 gzip:   4.43 kB\ndist/assets/GitPanel-xMmJeS2v.js                 52.63 kB \u2502 gzip:  14.26 kB\ndist/assets/index-CCStGoBL.js                   208.04 kB \u2502 gzip:  71.00 kB\ndist/assets/TerminalPanel-OTiT1dEX.js           340.58 kB \u2502 gzip:  86.60 kB\ndist/assets/lspLanguageFeatures-DmBEJN1c.js     746.17 kB \u2502 gzip: 191.15 kB\ndist/assets/monaco-B9axbHFd.js                3,337.23 kB \u2502 gzip: 857.00 kB\n\n\u2713 built in 2.60s\n",
+  "stderr": "        Info Looking up installed tauri packages to check mismatched versions...\n     Running beforeBuildCommand `npm run build`\n[plugin builtin:vite-reporter] \n(!) Some chunks are larger than 500 kB after minification. Consider:\n- Using dynamic import() to code-split the application\n- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting\n- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\n   Compiling arp-poc v0.1.0 (/home/piterortiz/dev/ArP/src-tauri)\n    Finished `release` profile [optimized] target(s) in 2m 30s\n       Built application at: /home/piterortiz/dev/ArP/src-tauri/target/release/arp-poc\n",
+  "fixtureInfoRefused": true,
+  "fixtureInfoExitCode": 1,
+  "fixtureInfoStderr": "Error: \"Uso: arpi [pasta]  (exemplo: arpi .)\"\n"
+}

@@ -1,0 +1,19 @@
+{
+  "productName": "ArP US5 Fixture",
+  "identifier": "local.arp.us5fixture",
+  "build": {
+    "devUrl": null,
+    "frontendDist": "target/us5-desktop-fixture/frontend",
+    "beforeBuildCommand": "npm run build && python3 scripts/poc/us5-desktop-fixture/prepare-frontend.py"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "ArP · FIXTURE US5 · offline",
+        "width": 1280,
+        "height": 900
+      }
+    ]
+  }
+}

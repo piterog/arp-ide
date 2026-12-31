@@ -1,0 +1,24 @@
+{
+  "command": [
+    "cargo",
+    "clippy",
+    "--manifest-path",
+    "src-tauri/Cargo.toml",
+    "--offline",
+    "--locked",
+    "--features",
+    "us5-desktop-fixture",
+    "--target-dir",
+    "src-tauri/target/us5-desktop-fixture",
+    "-j",
+    "2",
+    "--all-targets",
+    "--",
+    "-D",
+    "warnings"
+  ],
+  "exitCode": 0,
+  "seconds": 4.827,
+  "stdout": "",
+  "stderr": "    Checking arp-poc v0.1.0 (/home/piterortiz/dev/ArP/src-tauri)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.76s\n"
+}

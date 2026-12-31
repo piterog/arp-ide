@@ -37,6 +37,14 @@ de documento obsoletos e converte o cancelamento do Monaco em `$/cancelRequest`.
 inicial. Eloquent e a definição através de Facades ainda têm limitações exploratórias, registradas
 em [evidence/us2.md](../poc/evidence/us2.md). Não afirmar cobertura dinâmica completa.
 
+## Pesquisa inicial de ferramentas macOS · T017
+
+O Phpactor atualmente previsto na PoC é o PHAR `2026.11.22.0`. Os [metadados dessa versão](https://root.packagist.org/packages/phpactor/phpactor) declaram PHP `^8.2` e extensões `mbstring`, `posix` e `tokenizer`, além de dependências PHP; a [instalação oficial](https://phpactor.readthedocs.io/en/master/usage/standalone.html) descreve o PHAR e recomenda Composer e Git para melhores resultados. A versão do runtime para o piloto ainda não foi fixada ou construída para ARM64, e não se deve supor que o PHP do sistema esteja disponível. O PHP executa o analisador; a versão analisada do projeto é configuração separada.
+
+O [projeto Phpactor](https://github.com/phpactor/phpactor) declara licença MIT; o PHAR completo ainda exige inventário e licenças dos componentes incluídos. A [licença oficial do PHP](https://www.php.net/license/index.php) alerta que arquivos específicos podem ter licenças adicionais. Uma distribuição compilada também exige examinar licenças e dependências efetivamente incluídas, extensões, bibliotecas dinâmicas e avisos de redistribuição. Isso não constitui parecer jurídico.
+
+A direção a investigar é empacotar runtime PHP ARM64 e PHAR de origem e versões fixadas, com integridade verificada, manifesto de dependências/licenças e atualização explícita; ainda não há decisão aprovada, nem prova de funcionamento após realocação e assinatura no pacote. Verificar também Composer, dados de CA e recursos auxiliares conforme as funcionalidades realmente incluídas, sem baixar ferramentas silenciosamente. A escolha de versão, integridade, builds e teste em Mac continuam pendentes.
+
 ## Alvo da pasta
 
 A CLI e o seletor consultam o Composer da raiz, com limite de 256 KiB e dois segundos para a detecção. Uma plataforma compatível tem precedência sobre o requisito declarado. O rodapé mostra origem e versão ou permite escolher manualmente. A análise requer alvo definido e confiança explícita. Uma troca encerra o analisador anterior e reanexa os modelos PHP com o texto atual. Reabrir a pasta reavalia o manifesto. Consulte a [tabela de restrições](../../specs/003-melhorias-piloto/research.md).

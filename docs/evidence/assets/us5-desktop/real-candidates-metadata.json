@@ -1,0 +1,45 @@
+{
+  "status": "metadata-only",
+  "realCliExecuted": false,
+  "records": [
+    {
+      "provider": "claude",
+      "found": true,
+      "discoveredPath": "/home/piterortiz/.local/bin/claude",
+      "resolvedPath": "/home/piterortiz/.local/share/claude/versions/2.1.358",
+      "sizeBytes": 326460080,
+      "uid": 1000,
+      "mode": "0o755",
+      "sha256": "b4867406bbf4053e627d466a46dde08b509962e4f0cd240deefc08ed440617d5",
+      "versionExecuted": false,
+      "versionQualified": false,
+      "originAuthenticated": false,
+      "readelfExitCode": 0,
+      "interpreterLines": [
+        "[Requesting program interpreter: /lib64/ld-linux-x86-64.so.2]",
+        "0x0000000000000001 (NEEDED)             Shared library: [librt.so.1]",
+        "0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]",
+        "0x0000000000000001 (NEEDED)             Shared library: [ld-linux-x86-64.so.2]",
+        "0x0000000000000001 (NEEDED)             Shared library: [libpthread.so.0]",
+        "0x0000000000000001 (NEEDED)             Shared library: [libdl.so.2]",
+        "0x0000000000000001 (NEEDED)             Shared library: [libm.so.6]"
+      ]
+    },
+    {
+      "provider": "codex",
+      "found": true,
+      "discoveredPath": "/home/piterortiz/.local/bin/codex",
+      "resolvedPath": "/home/piterortiz/.codex/packages/standalone/releases/0.180.0-x86_64-unknown-linux-musl/bin/codex",
+      "sizeBytes": 317412152,
+      "uid": 1000,
+      "mode": "0o755",
+      "sha256": "046cfe6da4cb02263537141873d63f8a7b457062aabc4a47d99a08c37ccec51b",
+      "versionExecuted": false,
+      "versionQualified": false,
+      "originAuthenticated": false,
+      "readelfExitCode": 0,
+      "interpreterLines": []
+    }
+  ],
+  "limitation": "Path names and SHA-256 do not authenticate upstream origin or qualify runtime; no --version/--help executed."
+}

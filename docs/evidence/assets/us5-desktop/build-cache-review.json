@@ -1,0 +1,23 @@
+{
+  "removedUnusedFirstBuildRoots": [
+    "/home/piterortiz/.cache/arp-us5-desktop-0vp5k0mz"
+  ],
+  "buildRoots": [
+    {
+      "path": "/home/piterortiz/.cache/arp-us5-desktop-5_8kwbtd",
+      "activeManifest": true,
+      "profileExists": false,
+      "controlFiles": [],
+      "artifactBytes": 26432
+    },
+    {
+      "path": "/home/piterortiz/.cache/arp-us5-desktop-z7l0ak8f",
+      "activeManifest": false,
+      "profileExists": false,
+      "controlFiles": [],
+      "artifactBytes": 0
+    }
+  ],
+  "temporaryMountsCreated": false,
+  "removedUnusedCheckProfile": "/home/piterortiz/.cache/arp-us5-desktop-z7l0ak8f/profile"
+}

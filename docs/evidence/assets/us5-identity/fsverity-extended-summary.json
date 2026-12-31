@@ -1,0 +1,461 @@
+{
+  "source": "owner-run report in shared workspace",
+  "sourcePath": "docs/evidence/assets/us5-identity/fsverity-extended-owner.json",
+  "sourceSha256": "a0c19dcffa7656ed8ae4181c7933fccf0784dcb9e9b5a0765469f2bf6d6fd714",
+  "probeSha256": "5b51410ab395e96c394c8ffa81d57fae13167cd5bc049990fd761763c378a6f6",
+  "checks": {
+    "reportedStatusPassed": true,
+    "twentyDistinctCases": true,
+    "nineTrials": true,
+    "cleaned": true,
+    "noRealCliOrProductionChangeReported": true,
+    "noTemporaryDirectories": true,
+    "65536Repetitions": true,
+    "65536StableDigest": true,
+    "65536ReleasedDescriptors": true,
+    "16777216Repetitions": true,
+    "16777216StableDigest": true,
+    "16777216ReleasedDescriptors": true,
+    "335544320Repetitions": true,
+    "335544320StableDigest": true,
+    "335544320ReleasedDescriptors": true,
+    "baselineSourcesUnchanged": true,
+    "probeHashMatchesArchivedExecutedRevision": true
+  },
+  "sizes": [
+    {
+      "sizeBytes": 65536,
+      "enableAndMeasureMs": {
+        "min": 0.146,
+        "max": 0.169,
+        "median": 0.149
+      },
+      "metrics": {
+        "before": {
+          "PssBytes": {
+            "min": 11701248,
+            "max": 11803648
+          },
+          "RssBytes": {
+            "min": 21442560,
+            "max": 21544960
+          },
+          "Pss_AnonBytes": {
+            "min": 9715712,
+            "max": 9818112
+          },
+          "Pss_FileBytes": {
+            "min": 1985536,
+            "max": 1985536
+          },
+          "Pss_ShmemBytes": {
+            "min": 0,
+            "max": 0
+          },
+          "descriptorCount": {
+            "min": 4,
+            "max": 4
+          }
+        },
+        "afterEnable": {
+          "PssBytes": {
+            "min": 11717632,
+            "max": 11803648
+          },
+          "RssBytes": {
+            "min": 21458944,
+            "max": 21544960
+          },
+          "Pss_AnonBytes": {
+            "min": 9732096,
+            "max": 9818112
+          },
+          "Pss_FileBytes": {
+            "min": 1985536,
+            "max": 1985536
+          },
+          "Pss_ShmemBytes": {
+            "min": 0,
+            "max": 0
+          },
+          "descriptorCount": {
+            "min": 5,
+            "max": 5
+          }
+        },
+        "mappedAndTouched": {
+          "PssBytes": {
+            "min": 11787264,
+            "max": 11873280
+          },
+          "RssBytes": {
+            "min": 21528576,
+            "max": 21614592
+          },
+          "Pss_AnonBytes": {
+            "min": 9736192,
+            "max": 9822208
+          },
+          "Pss_FileBytes": {
+            "min": 2051072,
+            "max": 2051072
+          },
+          "Pss_ShmemBytes": {
+            "min": 0,
+            "max": 0
+          },
+          "descriptorCount": {
+            "min": 6,
+            "max": 6
+          }
+        },
+        "afterUnmap": {
+          "PssBytes": {
+            "min": 11721728,
+            "max": 11807744
+          },
+          "RssBytes": {
+            "min": 21463040,
+            "max": 21549056
+          },
+          "Pss_AnonBytes": {
+            "min": 9736192,
+            "max": 9822208
+          },
+          "Pss_FileBytes": {
+            "min": 1985536,
+            "max": 1985536
+          },
+          "Pss_ShmemBytes": {
+            "min": 0,
+            "max": 0
+          },
+          "descriptorCount": {
+            "min": 5,
+            "max": 5
+          }
+        },
+        "afterRelease": {
+          "PssBytes": {
+            "min": 11721728,
+            "max": 11807744
+          },
+          "RssBytes": {
+            "min": 21463040,
+            "max": 21549056
+          },
+          "Pss_AnonBytes": {
+            "min": 9736192,
+            "max": 9822208
+          },
+          "Pss_FileBytes": {
+            "min": 1985536,
+            "max": 1985536
+          },
+          "Pss_ShmemBytes": {
+            "min": 0,
+            "max": 0
+          },
+          "descriptorCount": {
+            "min": 4,
+            "max": 4
+          }
+        }
+      },
+      "fileAllocatedBytes": {
+        "min": 73728,
+        "max": 73728
+      }
+    },
+    {
+      "sizeBytes": 16777216,
+      "enableAndMeasureMs": {
+        "min": 10.864,
+        "max": 14.216,
+        "median": 10.984
+      },
+      "metrics": {
+        "before": {
+          "PssBytes": {
+            "min": 13847552,
+            "max": 13868032
+          },
+          "RssBytes": {
+            "min": 23588864,
+            "max": 23609344
+          },
+          "Pss_AnonBytes": {
+            "min": 11862016,
+            "max": 11882496
+          },
+          "Pss_FileBytes": {
+            "min": 1985536,
+            "max": 1985536
+          },
+          "Pss_ShmemBytes": {
+            "min": 0,
+            "max": 0
+          },
+          "descriptorCount": {
+            "min": 4,
+            "max": 4
+          }
+        },
+        "afterEnable": {
+          "PssBytes": {
+            "min": 13847552,
+            "max": 13868032
+          },
+          "RssBytes": {
+            "min": 23588864,
+            "max": 23609344
+          },
+          "Pss_AnonBytes": {
+            "min": 11862016,
+            "max": 11882496
+          },
+          "Pss_FileBytes": {
+            "min": 1985536,
+            "max": 1985536
+          },
+          "Pss_ShmemBytes": {
+            "min": 0,
+            "max": 0
+          },
+          "descriptorCount": {
+            "min": 5,
+            "max": 5
+          }
+        },
+        "mappedAndTouched": {
+          "PssBytes": {
+            "min": 30628864,
+            "max": 30645248
+          },
+          "RssBytes": {
+            "min": 40370176,
+            "max": 40386560
+          },
+          "Pss_AnonBytes": {
+            "min": 11866112,
+            "max": 11882496
+          },
+          "Pss_FileBytes": {
+            "min": 18762752,
+            "max": 18762752
+          },
+          "Pss_ShmemBytes": {
+            "min": 0,
+            "max": 0
+          },
+          "descriptorCount": {
+            "min": 6,
+            "max": 6
+          }
+        },
+        "afterUnmap": {
+          "PssBytes": {
+            "min": 13851648,
+            "max": 13868032
+          },
+          "RssBytes": {
+            "min": 23592960,
+            "max": 23609344
+          },
+          "Pss_AnonBytes": {
+            "min": 11866112,
+            "max": 11882496
+          },
+          "Pss_FileBytes": {
+            "min": 1985536,
+            "max": 1985536
+          },
+          "Pss_ShmemBytes": {
+            "min": 0,
+            "max": 0
+          },
+          "descriptorCount": {
+            "min": 5,
+            "max": 5
+          }
+        },
+        "afterRelease": {
+          "PssBytes": {
+            "min": 13855744,
+            "max": 13868032
+          },
+          "RssBytes": {
+            "min": 23597056,
+            "max": 23609344
+          },
+          "Pss_AnonBytes": {
+            "min": 11870208,
+            "max": 11882496
+          },
+          "Pss_FileBytes": {
+            "min": 1985536,
+            "max": 1985536
+          },
+          "Pss_ShmemBytes": {
+            "min": 0,
+            "max": 0
+          },
+          "descriptorCount": {
+            "min": 4,
+            "max": 4
+          }
+        }
+      },
+      "fileAllocatedBytes": {
+        "min": 16916480,
+        "max": 16916480
+      }
+    },
+    {
+      "sizeBytes": 335544320,
+      "enableAndMeasureMs": {
+        "min": 219.026,
+        "max": 281.448,
+        "median": 268.637
+      },
+      "metrics": {
+        "before": {
+          "PssBytes": {
+            "min": 13868032,
+            "max": 13880320
+          },
+          "RssBytes": {
+            "min": 23609344,
+            "max": 23621632
+          },
+          "Pss_AnonBytes": {
+            "min": 11882496,
+            "max": 11894784
+          },
+          "Pss_FileBytes": {
+            "min": 1985536,
+            "max": 1985536
+          },
+          "Pss_ShmemBytes": {
+            "min": 0,
+            "max": 0
+          },
+          "descriptorCount": {
+            "min": 4,
+            "max": 4
+          }
+        },
+        "afterEnable": {
+          "PssBytes": {
+            "min": 13868032,
+            "max": 13880320
+          },
+          "RssBytes": {
+            "min": 23609344,
+            "max": 23621632
+          },
+          "Pss_AnonBytes": {
+            "min": 11882496,
+            "max": 11894784
+          },
+          "Pss_FileBytes": {
+            "min": 1985536,
+            "max": 1985536
+          },
+          "Pss_ShmemBytes": {
+            "min": 0,
+            "max": 0
+          },
+          "descriptorCount": {
+            "min": 5,
+            "max": 5
+          }
+        },
+        "mappedAndTouched": {
+          "PssBytes": {
+            "min": 349096960,
+            "max": 349416448
+          },
+          "RssBytes": {
+            "min": 358838272,
+            "max": 359157760
+          },
+          "Pss_AnonBytes": {
+            "min": 11886592,
+            "max": 11894784
+          },
+          "Pss_FileBytes": {
+            "min": 337202176,
+            "max": 337529856
+          },
+          "Pss_ShmemBytes": {
+            "min": 0,
+            "max": 0
+          },
+          "descriptorCount": {
+            "min": 6,
+            "max": 6
+          }
+        },
+        "afterUnmap": {
+          "PssBytes": {
+            "min": 13621248,
+            "max": 13880320
+          },
+          "RssBytes": {
+            "min": 23613440,
+            "max": 23621632
+          },
+          "Pss_AnonBytes": {
+            "min": 11886592,
+            "max": 11894784
+          },
+          "Pss_FileBytes": {
+            "min": 1734656,
+            "max": 1985536
+          },
+          "Pss_ShmemBytes": {
+            "min": 0,
+            "max": 0
+          },
+          "descriptorCount": {
+            "min": 5,
+            "max": 5
+          }
+        },
+        "afterRelease": {
+          "PssBytes": {
+            "min": 13621248,
+            "max": 13880320
+          },
+          "RssBytes": {
+            "min": 23613440,
+            "max": 23621632
+          },
+          "Pss_AnonBytes": {
+            "min": 11886592,
+            "max": 11894784
+          },
+          "Pss_FileBytes": {
+            "min": 1734656,
+            "max": 1985536
+          },
+          "Pss_ShmemBytes": {
+            "min": 0,
+            "max": 0
+          },
+          "descriptorCount": {
+            "min": 4,
+            "max": 4
+          }
+        }
+      },
+      "fileAllocatedBytes": {
+        "min": 338194432,
+        "max": 338198528
+      }
+    }
+  ],
+  "productionGenerationEnabled": false,
+  "currentProbeSha256AfterCleanupFix": "45d3be18e882cedcd0f9328a576020a0ec311f983d6cda923cd310a007cb1db6"
+}

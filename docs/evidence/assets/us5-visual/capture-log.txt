@@ -1,0 +1,7 @@
+Portal de teste pronto
+
+(arp-poc:3929185): Gdk-WARNING **: 09:24:16.390: Failed to read portal settings: GDBus.Error:org.freedesktop.DBus.Error.UnknownMethod: No such interface “org.freedesktop.portal.Settings” on object at path /org/freedesktop/portal/desktop
+
+(arp-poc:3929185): atspi-WARNING **: 09:24:16.413: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.Spawn.ExecFailed: Failed to execute program org.a11y.Bus: Permission denied
+Can't find a11y bus: GDBus.Error:org.freedesktop.DBus.Error.Spawn.ExecFailed: Failed to execute program org.a11y.Bus: Permission denied
+Seleção simulada: /tmp/arp-poc-validation-KZoqwm/repo

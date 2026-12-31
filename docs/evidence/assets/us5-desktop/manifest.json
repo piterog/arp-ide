@@ -1,0 +1,7 @@
+{
+  "variant": "us5-desktop-fixture-debug-v1",
+  "binary": "/home/piterortiz/dev/ArP/src-tauri/target/us5-desktop-fixture/debug/arp-us5-fixture",
+  "binarySha256": "117dac96051d46f2f281c1f9f55e6aa37b8d8773011859907a155bd57f5bd741",
+  "root": "/home/piterortiz/.cache/arp-us5-desktop-5_8kwbtd",
+  "buildId": "0404012b771f490c9ef9b1218d4ecf5c"
+}

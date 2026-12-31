@@ -1,0 +1,23 @@
+{
+  "variant": "normal-release",
+  "syntheticGeneration": false,
+  "manualExample": true,
+  "screenshots": [
+    "01-preferencias-ia.png",
+    "02-previa-contexto.png",
+    "03-rascunho-manual.png",
+    "04-formulario-commit.png"
+  ],
+  "status": "captured",
+  "generateEnabled": false,
+  "context": "diff --git a/src/Saudacao.php b/src/Saudacao.php\nindex 80e34cd..006d208 100644\n--- a/src/Saudacao.php\n+++ b/src/Saudacao.php\n@@ -2,5 +2,5 @@\n \n function saudacao(string $nome): string\n {\n-    return \"Ol\u00e1, \" . $nome;\n+    return \"Ol\u00e1, \" . trim($nome) . \"!\";\n }",
+  "privateProfileCleaned": true,
+  "releaseSha256": "f6a03aad0e6a60d3bdf9730c3977a8174a998e4722269ecd87fa501a89b02c6f",
+  "screenshotSha256": {
+    "01-preferencias-ia.png": "b2d26e0ec6b98890818d369d051436ff22f12c98749e091ac1a441623415226d",
+    "02-previa-contexto.png": "c8a5adc19ccf951f7d29c3c32d0251a4488c94764583deb90a2391dbd26a31d4",
+    "03-rascunho-manual.png": "9f0d13372330809fc2b66e4b9881588fc5117ad74862451c2a2f2b1727c93ada",
+    "04-formulario-commit.png": "1bab8a036e83d0e05e95d402129dda704782229880d390679f7df13d7a68eca9"
+  },
+  "scope": "Actual normal Tauri release, isolated demo/profile, manual text transfer; no generated answer, no final commit, no real CLI call"
+}

@@ -1,4 +1,10 @@
-import { answerTrust, chooseMenu, openLocalRemote, openPath } from './menu'
+import {
+  answerTrust,
+  chooseMenu,
+  gitTab,
+  openLocalRemote,
+  openPath,
+} from './menu'
 import { $, browser } from '@wdio/globals'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
@@ -64,7 +70,43 @@ nativeTest(
       { timeout: 15000 },
     )
     await $('[data-testid="workspace-trust"]').click()
+    await writeFile(join(session.repo, 'src/observed.php'), '<?php // viewed\n')
     await $('[data-tool="git"]').click()
+    await gitTab('Alterações')
+    const selectObserved = $(
+      '[aria-label="Selecionar src/observed.php para commit"]',
+    )
+    await selectObserved.waitForEnabled({ timeout: 30000 })
+    const indexBefore = await readFile(join(session.repo, '.git/index'))
+    await writeFile(
+      join(session.repo, 'src/observed.php'),
+      '<?php // external\n',
+    )
+    await selectObserved.click()
+    await browser.waitUntil(
+      async () =>
+        (await selectObserved.getAttribute('disabled')) === 'true' &&
+        (await $('.git-message').getText()).length > 0,
+      { timeout: 30000 },
+    )
+    assert.deepEqual(
+      await readFile(join(session.repo, '.git/index')),
+      indexBefore,
+    )
+    assert.ok((await $('.git-message').getText()).length > 0)
+    await $('[data-testid="git-status"]').click()
+    await selectObserved.waitForEnabled({ timeout: 30000 })
+    await selectObserved.click()
+    const unselectObserved = $(
+      '[aria-label="Retirar src/observed.php do commit"]',
+    )
+    await unselectObserved.waitForEnabled({ timeout: 30000 })
+    assert.equal(
+      await git('-C', session.repo, 'show', ':src/observed.php'),
+      '<?php // external',
+    )
+    await unselectObserved.click()
+    await selectObserved.waitForEnabled({ timeout: 30000 })
     await openLocalRemote()
     await $('button=Selecionar remoto bare local…').waitForEnabled()
     await $('button=Selecionar remoto bare local…').click()

@@ -7,12 +7,23 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
+import { execFile } from 'node:child_process'
+import { promisify } from 'node:util'
+import { mkdir } from 'node:fs/promises'
+import { loadUs5Fixture } from './us5Fixture'
 
 const hostname = '127.0.0.1'
 const port = 4444
 const nativePort = 4445
 const target = new URL('../../src-tauri/target/', import.meta.url)
-const application = fileURLToPath(new URL('release/arp-poc', target))
+const fixture = process.env.ARP_US5_DESKTOP_MANIFEST
+  ? await loadUs5Fixture(
+      process.env.ARP_US5_DESKTOP_MANIFEST,
+      fileURLToPath(target),
+    )
+  : undefined
+const application =
+  fixture?.binary ?? fileURLToPath(new URL('release/arp-poc', target))
 const driverPath = fileURLToPath(new URL('poc-tools/bin/tauri-driver', target))
 const startupDemo = process.env.ARP_STARTUP_DEMO
 if (
@@ -101,7 +112,27 @@ export const config = {
       })
     })
     await Promise.all([checkPort(port), checkPort(nativePort)])
-    profile = await mkdtemp(join(tmpdir(), 'arp-poc-webdriver-'))
+    if (fixture) {
+      const { stdout } = await promisify(execFile)(application, [
+        '--internal-us5-fixture-info',
+      ])
+      const info = JSON.parse(stdout) as {
+        marker: string
+        root: string
+        buildId: string
+      }
+      if (
+        info.marker !== 'ARP_US5_DESKTOP_FIXTURE_V1' ||
+        info.root !== fixture.root ||
+        info.buildId !== fixture.buildId
+      )
+        throw new Error('Manifesto e variante US5 não correspondem.')
+      profile = join(fixture.root, 'profile')
+      for (const folder of ['home', 'cache', 'config', 'data', 'state'])
+        await mkdir(join(profile, folder), { mode: 0o700, recursive: true })
+    } else {
+      profile = await mkdtemp(join(tmpdir(), 'arp-poc-webdriver-'))
+    }
     try {
       driver = spawn(
         driverPath,
@@ -117,7 +148,18 @@ export const config = {
           cwd: startupDemo,
           stdio: 'inherit',
           env: {
-            ...process.env,
+            ...Object.fromEntries(
+              Object.entries(process.env).filter(
+                ([name]) =>
+                  !fixture ||
+                  ![
+                    'ARP_US5_DESKTOP_MANIFEST',
+                    'ARP_TEST_PRIVATE_FS',
+                    'ARP_TEST_SUPERVISOR',
+                  ].includes(name),
+              ),
+            ),
+            ...(fixture ? { HOME: join(profile, 'home') } : {}),
             XDG_CACHE_HOME: join(profile, 'cache'),
             XDG_CONFIG_HOME: join(profile, 'config'),
             XDG_DATA_HOME: join(profile, 'data'),

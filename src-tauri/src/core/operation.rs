@@ -154,7 +154,7 @@ struct Entry {
     owner_window: String,
     operation: Mutex<Operation>,
     changed: Condvar,
-    cancel_requested: AtomicBool,
+    cancel_requested: Arc<AtomicBool>,
     process_running: AtomicBool,
     started: Instant,
 }
@@ -226,7 +226,7 @@ impl OperationRegistry {
             owner_window: window.to_owned(),
             operation: Mutex::new(operation.clone()),
             changed: Condvar::new(),
-            cancel_requested: AtomicBool::new(false),
+            cancel_requested: Arc::new(AtomicBool::new(false)),
             process_running: AtomicBool::new(false),
             started: Instant::now(),
         });
@@ -342,6 +342,26 @@ impl OperationRegistry {
         task: impl FnOnce(&AtomicBool) -> (OperationState, T) + Send + 'static,
         complete: impl FnOnce(OperationId, Option<T>) + Send + 'static,
     ) -> Result<Operation, OperationError> {
+        self.spawn_task_for_shared_cancel(
+            kind,
+            workspaces,
+            window,
+            workspace_id,
+            move |cancel| task(&cancel),
+            complete,
+        )
+    }
+
+    /// Share the operation flag with its context owner, including Git/CLI stages.
+    pub fn spawn_task_for_shared_cancel<T: Send + 'static>(
+        &self,
+        kind: OperationKind,
+        workspaces: &WorkspaceRegistry,
+        window: &str,
+        workspace_id: WorkspaceId,
+        task: impl FnOnce(Arc<AtomicBool>) -> (OperationState, T) + Send + 'static,
+        complete: impl FnOnce(OperationId, Option<T>) + Send + 'static,
+    ) -> Result<Operation, OperationError> {
         let operation = self.start_inner(workspaces, window, workspace_id, kind, true)?;
         let entry = self.entry_for(window, workspace_id, operation.id)?;
         entry.process_running.store(true, Ordering::Release);
@@ -351,7 +371,7 @@ impl OperationRegistry {
             .name("arp-service-operation".into())
             .spawn(move || {
                 match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    task(&worker_entry.cancel_requested)
+                    task(Arc::clone(&worker_entry.cancel_requested))
                 })) {
                     Ok((state, value)) => {
                         let state = if state.is_terminal() {
@@ -706,6 +726,51 @@ mod tests {
         assert!(point.check_chunk(STREAM_CHUNK_LIMIT).is_ok());
         assert!(point.check_queue(OPERATION_QUEUE_LIMIT).is_ok());
         assert!(point.check_search_results(SEARCH_RESULT_LIMIT).is_ok());
+    }
+
+    #[test]
+    fn shared_cancellation_uses_the_registry_flag_and_collects_task_completion() {
+        let project = DemoProject::new();
+        let workspaces = WorkspaceRegistry::new().unwrap();
+        let workspace = workspace(&workspaces, &project);
+        let operations = OperationRegistry::new();
+        let (send, receive) = std::sync::mpsc::channel();
+        let (done, completed) = std::sync::mpsc::channel();
+        let operation = operations
+            .spawn_task_for_shared_cancel(
+                OperationKind::Point,
+                &workspaces,
+                "main",
+                workspace.id(),
+                move |cancel| {
+                    send.send(Arc::clone(&cancel)).unwrap();
+                    while !cancel.load(Ordering::Acquire) {
+                        thread::sleep(Duration::from_millis(1));
+                    }
+                    (OperationState::Cancelled, ())
+                },
+                move |_, result| {
+                    done.send(result.is_some()).unwrap();
+                },
+            )
+            .unwrap();
+        let shared = receive.recv_timeout(Duration::from_secs(2)).unwrap();
+        assert!(Arc::ptr_eq(
+            &shared,
+            &operations
+                .entry_for("main", workspace.id(), operation.id)
+                .unwrap()
+                .cancel_requested
+        ));
+        shared.store(true, Ordering::Release);
+        assert!(completed.recv_timeout(Duration::from_secs(2)).unwrap());
+        assert_eq!(
+            operations
+                .get("main", workspace.id(), operation.id)
+                .unwrap()
+                .state,
+            OperationState::Cancelled
+        );
     }
 
     #[test]

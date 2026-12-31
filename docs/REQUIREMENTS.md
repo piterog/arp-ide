@@ -1,5 +1,8 @@
 # Requisitos
-## MVP
+## Catálogo original R01–R10
+
+O proprietário encerrou o marco MVP em 22/12/2026 ([ADR 027](decisions/027-encerramento-marco-mvp.md)). Esta lista preserva os requisitos originais como referência de produto; sua presença não indica implementação ou validação. Os itens ainda não demonstrados continuam pendentes para priorização futura. A 1.0 Fedora é planejada no [escopo 009](../specs/009-fedora-git-ia-1-0/spec.md).
+
 - R01: abrir diretório como projeto; recentes/favoritos, árvore hierárquica, menu de contexto, criar/copiar/mover/excluir com confirmação, arquivos ignorados, status Git, atualização externa.
 - R02: Monaco com abas, múltiplos cursores, syntax highlighting, minimap, divisão de editor, salvar/autosave configurável, indentação, busca/substituição, restauração de sessão, cursor, rolagem e layout; recuperação de não salvos e tratamento de conflitos externos.
 - R03: PHP LSP: autocomplete de classes/métodos, Ctrl+Click, definição, referências/usos, hover, diagnósticos, símbolos, estrutura do arquivo, implementações e formatação quando suportadas.

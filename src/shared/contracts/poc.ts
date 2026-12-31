@@ -241,7 +241,13 @@ export interface GitStatusEntry {
 export type GitRequest =
   | {
       type:
-        'status' | 'pull' | 'push' | 'head' | 'pullUpstream' | 'pushUpstream'
+        | 'status'
+        | 'pull'
+        | 'push'
+        | 'head'
+        | 'fetchUpstream'
+        | 'pullUpstream'
+        | 'pushUpstream'
     }
   | { type: 'diff'; staged: boolean }
   | { type: 'fileComparison'; path: string; scope: 'staged' | 'unstaged' }
@@ -303,6 +309,11 @@ export type GitRequest =
   | { type: 'listConflictRecoveries' }
   | { type: 'recoverConflict'; recoveryId: string }
   | { type: 'stage' | 'unstage'; paths: string[] }
+  | {
+      type: 'stageObserved' | 'unstageObserved'
+      paths: string[]
+      revision: string
+    }
   | { type: 'commit'; message: string; push: boolean }
 export type GitComparisonSide =
   | { state: 'present'; text: string; revision: string }
@@ -407,6 +418,7 @@ export interface GitCommitFileComparison {
   readonly right: GitComparisonSide
 }
 export type GitResponse =
+  | { type: 'fetchCompleted'; forced: boolean }
   | GitHistoryPage
   | GitBranchesPage
   | GitBranchComparisonPage
@@ -418,7 +430,12 @@ export type GitResponse =
   | GitConflictResolutionPreview
   | GitConflictRecoveries
   | { type: 'conflictResolutionResult'; path: string }
-  | { type: 'status'; entries: GitStatusEntry[] }
+  | {
+      type: 'status'
+      entries: GitStatusEntry[]
+      revision?: string | null
+      revisionError?: string | null
+    }
   | { type: 'diff'; text: string }
   | {
       type: 'fileComparison'
@@ -466,6 +483,32 @@ export interface SearchEvent {
   readonly payload: SearchPayload
 }
 
+export type ToolBlockedReason =
+  | 'missing'
+  | 'notValidated'
+  | 'notPrepared'
+  | 'unsupported'
+  | 'resourceLimit'
+  | 'busy'
+  | 'preparationFailed'
+export interface GenerationReview {
+  readonly permitId: string
+  readonly provider: Exclude<AiProvider, 'none'>
+  readonly model: string
+  readonly destination: 'Anthropic' | 'OpenAI'
+  readonly version: string
+  readonly policyRevision: string
+  readonly expiresInMs: number
+}
+export type AiRequest =
+  | { type: 'preview' }
+  | {
+      type: 'generate'
+      contextId: string
+      permitId: string
+      provider: Exclude<AiProvider, 'none'>
+      model: string
+    }
 export interface ContextPreview {
   readonly id: string
   readonly diffDigest: string
@@ -473,6 +516,8 @@ export interface ContextPreview {
   readonly text: string
   readonly prompt: string
   readonly promptTrusted: boolean
+  readonly generation: GenerationReview | null
+  readonly blockedReason: ToolBlockedReason | null
   readonly state:
     'preview' | 'generating' | 'ready' | 'stale' | 'cancelled' | 'failed'
 }
@@ -499,6 +544,8 @@ export interface AiToolsStatus {
     readonly provider: Exclude<AiProvider, 'none'>
     readonly available: boolean
     readonly version: string | null
+    readonly validated: boolean
+    readonly blockedReason: ToolBlockedReason | null
   }[]
 }
 export const aiProviders: Record<

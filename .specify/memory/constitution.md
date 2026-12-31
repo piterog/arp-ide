@@ -1,21 +1,3 @@
-<!--
-Sync Impact Report — material temporário de revisão; remover antes do commit.
-Version change: template sem versão → 1.0.0 (primeira constituição do ArP).
-Modified principles: os cinco princípios genéricos do template foram substituídos por:
-  I. Identidade e escopo incremental;
-  II. Arquitetura modular e componentes maduros;
-  III. Segurança e integridade por padrão;
-  IV. IA subordinada ao controle do usuário;
-  V. Confiabilidade demonstrada por testes;
-  VI. Desempenho medido e recursos limitados;
-  VII. Execução transparente e decisões rastreáveis.
-Added sections: Restrições técnicas e de produto; Fluxo de desenvolvimento e critérios de aceite;
-  regras concretas de Governance.
-Removed sections: nenhuma seção de governança existente; removidos exemplos do template.
-Deferred TODOs: nenhum campo pendente. Compatibilidades, versões e metas propostas continuam
-  sujeitas à PoC, conforme docs/decisions/000-initial.md e docs/tasks/000-poc.md.
-Scope: apenas este arquivo; templates e comandos dependentes não foram alterados.
--->
 # ArP (Artisan PHP) Constitution
 
 ## Core Principles
@@ -26,8 +8,10 @@ O ArP DEVE ser uma IDE desktop pessoal com foco inicial em PHP e Fedora Linux. O
 define prioridades. Cada entrega DEVE atender somente à tarefa corrente, com critérios de aceite
 explícitos e evidências; implementar o MVP inteiro em uma etapa é proibido. Recursos de V2/V3,
 incluindo plugins externos e suporte validado a Windows/macOS, NÃO DEVEM ser antecipados sem
-decisão registrada e aprovação do proprietário. O MVP completo corresponde a R01–R10 de
-`docs/REQUIREMENTS.md`; a PoC não equivale à conclusão desses requisitos.
+decisão registrada e aprovação do proprietário. O marco MVP foi encerrado por decisão do
+proprietário em 2026-12-22 (ADR 027). R01–R10 de `docs/REQUIREMENTS.md` permanecem como
+catálogo de requisitos: itens não demonstrados continuam pendentes e DEVEM ser priorizados
+em marcos posteriores; o encerramento NÃO comprova sua implementação ou validação.
 
 Essa delimitação permite validar riscos antes de ampliar o produto e evita reproduzir funções
 do PhpStorm sem necessidade demonstrada.
@@ -74,6 +58,8 @@ Sugestões de commit DEVEM usar o diff staged por padrão, permitir edição e v
 mudou antes da confirmação. Chamadas DEVEM ter timeout, limites e cancelamento; consumo DEVE
 ser registrado quando mensurável, sem inventar custos ou equivalências entre assinaturas e APIs.
 Políticas de segurança globais NÃO PODEM ser enfraquecidas por preferências do projeto.
+
+Excepcionalmente, um agente externo de testes autorizado pelo proprietário PODE operar a interface do ArP em cenários de demonstração previamente delimitados que alterem arquivos ou estado de projetos e repositórios de fixture descartáveis. Isso depende de controles de isolamento, identificação do alvo, cancelamento, tratamento de falhas e proteção de evidências definidos em ADR aprovada e demonstrados para o ambiente de teste antes da execução. A autorização não se estende a dados reais, código do ArP, credenciais, execução de comandos arbitrários, commit ou push automáticos, nem modifica as restrições da IA integrada ao ArP. Se os controles não puderem ser garantidos, o teste dependente DEVE permanecer indisponível. Envio a provedores externos continua sujeito a autorização explícita e prévia visualização do conteúdo, conforme este princípio.
 
 ### V. Confiabilidade demonstrada por testes
 
@@ -179,4 +165,4 @@ constituição, incluindo escopo, segurança, testes e desempenho. Pendências e
 permanecer explícitos; não podem ser ocultados para aprovar uma etapa. Templates e comandos
 dependentes leem a constituição em tempo de execução e não são alterados por este fluxo.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-01
+**Version**: 3.0.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-24

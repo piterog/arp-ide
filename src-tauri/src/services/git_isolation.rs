@@ -21,15 +21,41 @@ pub(super) const HISTORY_OBJECT_FRAME_BYTES: usize = 100;
 
 pub(super) enum Query<'a> {
     Head,
-    Tree { commit: &'a str, path: &'a str },
-    Index { path: &'a str },
-    Blob { oid: &'a str },
+    Tree {
+        commit: &'a str,
+        path: &'a str,
+    },
+    Index {
+        path: &'a str,
+    },
+    IndexFlags {
+        path: &'a str,
+    },
+    IndexAttributes {
+        paths: &'a [String],
+    },
+    TreeAttributes {
+        commit: &'a str,
+        paths: &'a [String],
+    },
+    Blob {
+        oid: &'a str,
+    },
     StagedStatus,
-    HistoryOrder { head: &'a str },
-    HistoryObjects { oids: &'a [&'a str] },
+    HistoryOrder {
+        head: &'a str,
+    },
+    HistoryObjects {
+        oids: &'a [&'a str],
+    },
     LocalBranches,
-    CommitObjectTypes { oids: &'a [&'a str] },
-    CommitChanges { left: &'a str, right: &'a str },
+    CommitObjectTypes {
+        oids: &'a [&'a str],
+    },
+    CommitChanges {
+        left: &'a str,
+        right: &'a str,
+    },
 }
 
 impl Query<'_> {
@@ -51,6 +77,23 @@ impl Query<'_> {
             Self::Index { path } => {
                 validate_path(path)?;
                 command.args(["ls-files", "--stage", "-z", "--", path])
+            }
+            Self::IndexFlags { path } => {
+                validate_path(path)?;
+                command.args(["ls-files", "-v", "-z", "--", path])
+            }
+            Self::IndexAttributes { paths } => {
+                validate_attribute_paths(paths)?;
+                command
+                    .args(["ls-files", "--stage", "-z", "--"])
+                    .args(paths)
+            }
+            Self::TreeAttributes { commit, paths } => {
+                validate_oid(commit)?;
+                validate_attribute_paths(paths)?;
+                command
+                    .args(["ls-tree", "-r", "--full-tree", "-z", commit, "--"])
+                    .args(paths)
             }
             Self::Blob { oid } => {
                 validate_oid(oid)?;
@@ -151,6 +194,19 @@ fn validate_oid(oid: &str) -> Result<(), GitError> {
     } else {
         Err(GitError::new(GitErrorCode::InvalidInput))
     }
+}
+
+fn validate_attribute_paths(paths: &[String]) -> Result<(), GitError> {
+    if paths.is_empty() || paths.len() > 32 {
+        return Err(GitError::new(GitErrorCode::LimitExceeded));
+    }
+    for path in paths {
+        validate_path(path)?;
+        if Path::new(path).file_name().and_then(|name| name.to_str()) != Some(".gitattributes") {
+            return Err(GitError::new(GitErrorCode::InvalidInput));
+        }
+    }
+    Ok(())
 }
 
 fn validate_path(path: &str) -> Result<(), GitError> {
@@ -831,6 +887,31 @@ mod tests {
         },
         path::PathBuf,
     };
+
+    #[test]
+    fn attribute_queries_reject_unrelated_paths_and_excessive_lists() {
+        let invalid = vec!["file.txt".to_owned()];
+        let mut command = Command::new(GIT);
+        assert_eq!(
+            Query::IndexAttributes { paths: &invalid }
+                .add_args(&mut command)
+                .unwrap_err()
+                .code,
+            GitErrorCode::InvalidInput
+        );
+        let too_many = vec![".gitattributes".to_owned(); 33];
+        let mut command = Command::new(GIT);
+        assert_eq!(
+            Query::TreeAttributes {
+                commit: &"a".repeat(40),
+                paths: &too_many
+            }
+            .add_args(&mut command)
+            .unwrap_err()
+            .code,
+            GitErrorCode::LimitExceeded
+        );
+    }
 
     pub(super) struct Fixture {
         pub(super) root: PathBuf,

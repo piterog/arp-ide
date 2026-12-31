@@ -1,0 +1,7 @@
+{
+  "exitCode": 0,
+  "seconds": 8.455,
+  "stdout": "\nrunning 4 tests\ntest services::ai_mock::permit_tests::private_inflight_discard_revocation_close_and_rules_change ... ok\ntest services::ai_mock::permit_tests::private_permit_owner_reuse_selection_context_and_trust_bindings ... ok\ntest services::ai_tools::identity::tests::private_filesystem_identity_and_worker_pipeline ... ok\ntest services::ai_tools::identity::tests::private_filesystem_version_failures_and_budget_release ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 132 filtered out; finished in 8.02s\n\n",
+  "stderr": "    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.30s\n     Running unittests src/lib.rs (src-tauri/target/debug/build/arp-poc/aaf73b5ec5e9076b/out/arp_poc-aaf73b5ec5e9076b)\n",
+  "scope": "G1 private native fixtures; cfg(test) scoped policy; production records empty"
+}

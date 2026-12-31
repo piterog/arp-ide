@@ -8,6 +8,262 @@
 
 # Changelog
 
+## Pipeline desktop offline de IA · US5/G2 · 31/12/2026
+
+- Implementado build dedicado de fixture com ferramentas/política sintéticas embutidas, bloqueio de release, badge e manifesto/hash verificados pelo executor. Política normal segue vazia.
+- Rota antiga de geração por pathname restrita a cfg(test), preservando 19 regressões. T085/T092/T094–T096 concluídas: dois cenários desktop e 32 verificações IPC com ambos os provedores falsos; release bloqueado/manual passou separadamente.
+- Regressões Rust, 170 testes frontend, builds e análise estática aprovados; tentativas e limites registrados. CLIs reais não executadas e preferências P2 não implementadas.
+
+## Planejamento de modelos e preferências de commit · P2 · 31/12/2026
+
+- Registrado plano complementar e 13 tarefas T108–T120 com Spec Kit para modelo selecionável, coautoria de IA, idioma, branch/tarefa e estilo. Nenhuma implementação nesta rodada.
+- Retiradas, por orientação do proprietário, as opções de referência a títulos/conteúdo de commits anteriores. Preservados staged atual, prioridades vigentes e portões de chamadas reais.
+
+## Integração de identidade e autorização de IA · US5 · 31/12/2026
+
+- G1 aprovado: captura supervisionada em arquivo anônimo fs-verity, política de identidade anterior à consulta de versão e custódia até coleta. Registros reais permanecem vazios.
+- Prévia com token de uso único, seleção e confiança revalidadas; interface mostra os metadados preparados e preserva texto manual. Cancelamento compartilhado com operações; falhas de pipes/cleanup explícitas.
+- Regressões Rust, quatro pipelines privados com executáveis sintéticos e 166 testes frontend aprovados. Testes do comando completo/desktop aguardam aceite da separação T093; G2 e qualificação de provedores permanecem pendentes.
+
+## Prova ampliada de identidade concluída · US5/T107 · 30/12/2026
+
+- Conferido relatório executado pelo proprietário: 20 casos fs-verity, nove medições até 320 MiB e limpeza aprovados. T107 concluída no recorte sintético; dados e resumo preservados.
+- Revisada proposta G1 na ADR 035 para cache privado em disco e orçamento explícito. Aceite do mecanismo pendente; sem alteração do contrato/produção ou liberação de geração.
+- Desmontadas duas fixtures antigas ainda ativas com backing apagado. Probe agora confere liberação de loop/montagem; seis regressões locais passaram, com revisão da prova preservada separadamente.
+
+## Prova básica fs-verity confirmada · US5/T107 · 30/12/2026
+
+- Registrado retorno do proprietário com oito casos e limpeza aprovados na fixture ext4.
+- Preparada rodada ampliada com 20 casos e nove medições até 320 MiB, limites de processo e relatório em arquivo. Quatro regressões locais passaram; execução ampliada e decisão G1 continuam pendentes, sem habilitar geração.
+
+## Correção do experimento fs-verity · US5/T107 · 30/12/2026
+
+- Alinhado o bloco ext4 ao solicitado por fs-verity: a imagem pequena recebia 1 KiB por padrão, enquanto o probe pedia 4 KiB. Acrescentados etapa, errno e preservação do progresso nos erros.
+- Duas regressões offline passaram; validação montada continua pendente de autorização local, sem liberação de geração.
+
+## Alternativa de identidade com menor custo de RAM · US5/T107 · 30/12/2026
+
+- Preparado experimento fs-verity com executável sintético e imagem ext4 descartável; modo automático sem autenticação e roteiro separado para autorização local.
+- Tentativa bloqueada pelo Polkit antes da montagem, com imagem limpa e zero casos de integridade executados. Pesquisa/fila atualizadas; integração e geração continuam aguardando prova e G1.
+
+## Início da entrega de identidade da IA · T076–T080 · 30/12/2026
+
+- Registrados baseline e ameaça da US5; ampliados probes sintéticos de imagem selada e controle negativo de descritor somente leitura, com 18 cenários, suporte ausente e limpeza.
+- Medidos tempo, memória e backing de imagens sintéticas até 320 MiB; proposta de mecanismo/orçamento na ADR 035 aguarda G1. Sem alteração de produção, execução de CLI real ou liberação da geração.
+
+## Plano de execução de mensagens de commit · US5/T026 · 30/12/2026
+
+- Gerados plano, pesquisa, modelo lógico, contrato proposto e roteiro de validação da US5 com speckit-plan; subfila T076–T106 criada com speckit-tasks na fila 009.
+- Separados prova/aprovação de identidade e orçamento, integração com mocks, qualificação por provedor e aceite final. Bloqueio de geração preservado; nenhuma CLI real, instalação ou envio executado neste planejamento.
+
+## Prioridade de mensagens de commit com IA · 30/12/2026
+
+- US5 priorizada pelo proprietário após o aceite da US1; próximos trabalhos concentrados na T026 e nos portões de identidade/versão da ADR 035. Geração permanece bloqueada até validação, sem alteração funcional.
+
+## Aceite do Git diário · T064 · 30/12/2026
+
+- Reunidos escopo, matriz de evidências, revisão candidata, verificações e limites em `us1-git-diario/aceite.md`; roadmap e evidências atualizados.
+- O proprietário confirmou “Sim” ao encerramento da US1 no Fedora com o escopo e limites apresentados. T064 e T006–T008 concluídas; limitações e demais histórias preservadas, sem publicação ou novo envio remoto.
+
+## Verificações finais do Git diário · T063
+
+- Consolidados testes frontend/Rust pertinentes, segurança, análise estática, build e quatro casos desktop da revisão candidata, com evidências e hashes.
+- Registrados desempenho amostral, limpeza, falhas iniciais do roteiro e limite de namespaces da comparação; provas remotas preservadas sem novos envios. Aceite US1 permanece na T064.
+
+## Reconciliação documental de Fetch · T062
+
+- Atualizados módulo Git, contrato 009 e README de loopback para descrever Fetch disponível sob ADR 045, preservando o histórico das alternativas anteriores.
+- Explicitados contrato, limites, permissões de configuração e diferenças entre produto, fixtures e política de Pull/Push, sem alteração funcional.
+
+## Revisão de lacunas Git diário · T061
+
+- Conferidas as falhas demonstradas em T051–T060 e as correções já existentes, com repetição de 36 testes frontend, duas regressões de revisão observada e quatro testes do filtro IPC.
+- Nenhuma correção adicional de produção necessária no recorte revisado; divergências documentais e consolidação final permanecem em T062–T064.
+
+## Validação SSH real pela interface · T060
+
+- Executados dois commits/Push, dois Fetch e dois Pull pelo ArP no repositório de testes autorizado, com conteúdo sintético e conferência de refs, índice e arquivos.
+- Confirmados loading, bloqueio das ações e check temporário; adicionados teste desktop opt-in, evidências e suporte restrito da fixture no portal de testes.
+
+## Preparação da validação SSH real · T059
+
+- Conferidos conta e estado remoto do repositório de testes autorizado, com consultas somente de leitura.
+- Preparados dois clones independentes e roteiro com conteúdo exato, ações pelo ArP, verificações e limpeza. Nenhum novo commit ou envio; execução da interface segue na T060.
+
+## Validação de transporte Pull/Push · T058
+
+- Criada fixture local de escrita SSH/HTTPS, com remotos independentes, TLS e autenticação sintéticos, limites e verificação de limpeza.
+- Validados 18 cenários do serviço segundo ADR 022: sucesso, conflitos, rejeição sem force, host desconhecido e falhas de autenticação/TLS. Política de produção preservada; validação real segue separada.
+
+## Validação de transporte Fetch · T057
+
+- Atualizado o roteiro de loopback para o modelo vigente da ADR 045, distinguindo provas históricas de configuração montada.
+- Validados dez cenários sintéticos do serviço Fetch: sete SSH e três HTTPS, sem uso de credenciais reais ou serviços externos. Pull/Push permanecem na T058.
+
+## Feedback e teclado Git · T056
+
+- Mantido o aviso de possível alteração também nas falhas de Pull e Push; falha ao solicitar cancelamento agora aparece como alerta.
+- Melhorado o diagnóstico de interrupção sem causa confirmada e ampliadas as provas de teclado, cancelamento, obsolescência e resposta tardia.
+
+## Validação do ciclo de vida Git · T055
+
+- Ampliadas as provas locais de cancelamento, revogação, serialização e prazo real de 120 s para Fetch, Pull e Push, incluindo liberação de conexão e uso independente de outro repositório.
+
+
+## Revisão observada de seleção Git
+
+- Aprovada a ADR 046 e implementada a primeira fatia de stage/unstage por revisão opaca, com recusa de estado divergente e atualização exigida na interface.
+
+
+## Isolamento Git · T054
+
+- Estendida a revalidação da geração de confiança às requisições comuns na fila e às respostas de sucesso IPC; adicionadas regressões de propriedade e erros de autorização na interface.
+- Documentada a lacuna de stage sobre estado vivo após consulta de status e proposta a ADR 046 para revisão observada nas mutações.
+
+## Interface de sincronização Git
+
+- Fetch, Pull e Push mostram carregamento no botão e um check verde temporário após sucesso, com bloqueio compartilhado entre painel e rodapé; erros e avisos importantes permanecem visíveis.
+
+## Planejamento de Git diário e remoto
+
+- Detalhada a T054 em tarefas de isolamento por janela/workspace, confiança, estado obsoleto e evidências; testes ainda não foram executados por esse planejamento.
+- Registrado relato do proprietário de sucesso do roteiro manual de sincronização SSH pelo ArP, com progresso e sucesso no Push; limitações da observação documentadas.
+- Publicada por solicitação explícita do proprietário a branch inicial de fixture no repositório de testes; envio foi feito pela CLI Git e não representa validação do ArP.
+- Registrado o alvo de testes GitHub indicado pelo proprietário e preparada fixture local sintética; consulta SSH não retornou refs e nenhum commit ou push foi feito.
+- Inventariada a cobertura SSH/HTTPS de Pull/Push e preparado roteiro revisável para fixtures e validação externa; nenhum transporte ou envio foi executado nesta etapa.
+- Adicionada regressão de stage/unstage para preservar outro arquivo e recusar índice bloqueado; inventário US1 ampliado com suíte Git, IPC e testes de componentes executados em fixtures locais.
+- Acrescentada regressão para conflito no Pull do upstream e verificações de HEAD, índice e disco na sincronização local.
+- Repetido o fluxo desktop de Push, Fetch, Pull e revogação com build atualizado e fixture isolada; avisos de GVfs e acessibilidade registrados.
+- Acrescentada subfila US1 e inventário inicial de evidências; nove regressões de Fetch passaram com fixtures locais, enquanto dois testes permaneceram ignorados.
+- Detalhado o plano Spec Kit da US1, com matriz de validação, estado das evidências e condições para o aceite; nenhuma funcionalidade ou teste foi executado por esse planejamento.
+
+## Ferramentas de desenvolvimento
+
+- Adicionada a skill `$economizar-contexto` para pesquisa de leitura com delegação seletiva a subagente econômico, quando disponível; a economia ainda não foi medida.
+
+## Fetch com Git e SSH do sistema
+
+- Verificada no desktop a revogação de confiança durante Fetch em conexão de fixture:
+  o cliente encerrou a conexão e retornou cancelamento com possível alteração.
+- Repetido com sucesso o teste do prazo integral de 120 segundos em fixture local.
+- Seguindo a direção escolhida pelo proprietário, Fetch em workspace confiável usa
+  a configuração Git e SSH do projeto e da conta. O usuário autoriza seus riscos ao
+  confiar no projeto; destino e comandos podem ser influenciados por essa configuração.
+- O painel e o rodapé oferecem Fetch manual do upstream, com progresso, cancelamento
+  e indicação de reescrita de refs. As limitações estão na ADR 045.
+
+## Fetch separado em preparação
+
+- Pesquisada recusa de configuração SSH por presença em fixture e identificado que
+  a configuração de sistema Fedora inclui política criptográfica; a escolha de
+  compatibilidade e os controles de concorrência continuam pendentes.
+- Ampliadas as sondagens SSH sobre includes, `Match exec` e troca após checagem de
+  ausência; documentada uma candidata conservadora de recusa, ainda sem aceite.
+- Pesquisada a interpretação de configuração SSH: `ssh -G` executou `Match exec`
+  em fixture; uma prova isolada com agente e `-F /dev/null` passou, sem resolver a
+  política de aceitação da configuração real da conta.
+- Acrescentada prova SSH de fixture com agente temporário, identidade válida e
+  agente vazio, sem usar o agente da conta; o Fetch continua bloqueado no IPC.
+- Ampliada a prova de configuração montada: um fetch local de fixture obtém o
+  destino pelo arquivo privado, mesmo após alteração do original, sem URL nos argumentos.
+  A prova não integra o aplicativo nem valida transporte de rede ou autenticação.
+- Adaptada a prova combinada SSH/HTTPS de loopback para ler a URL sintética da
+  configuração privada; os seis cenários passaram sem URL nos argumentos ou no
+  ambiente da invocação Git. Permanecem pendentes os controles integrados do produto.
+- Corrigidos os testes Rust de validação de destino: os casos de rejeição agora
+  verificam o erro retornado sem imprimir a URL. A validação também recusa URL SSH
+  com separador de senha vazio. O Fetch segue bloqueado no IPC; os controles e as
+  provas das ADRs 029 e 043 continuam pendentes.
+
+## Identidade do commit
+
+- O commit consulta o nome e e-mail efetivos do Git, respeitando a precedência do projeto
+  sobre a configuração global, sem ativar outras opções globais no processo de commit.
+  A mudança e seus limites estão na ADR 044.
+
+## Organização da fila 1.0 e planejamento JamirX
+
+- Aprovada a direção de prévia e confirmação do destino para cada fetch; a captura fixada, os detalhes e os controles necessários continuam pendentes (ADR 043).
+- Endurecida a validação da listagem de configuração do fetch, preservando formatos Git válidos e sem incluir chaves ou valores nos novos erros; o fetch continua bloqueado no IPC.
+- Tornado explícito no painel e no rodapé que fetch continua indisponível; respostas de sucesso obsoletas após mudança de confiança agora indicam possível alteração do repositório.
+- Acrescentados um modelo em memória para uma ação do protocolo e uma sonda funcional de bootstrap com filho sintético; nenhum dos dois demonstra isolamento ou controle gráfico do JamirX.
+- Detalhadas propostas para emissor sintético de eventos e fronteiras do bootstrap do JamirX; configuração e controles seguem pendentes de revisão e demonstração.
+- Identificado na fonte Weston um percurso interno de eventos sintéticos para investigação e documentadas as fronteiras de processos e evidências; controles e configuração de execução continuam pendentes.
+- Preparada a ADR 041 com proposta e portões para experimento gráfico sintético de foco; configuração executável e controles permanecem pendentes, sem sessão gráfica.
+- Aprovada a preparação do módulo experimental de foco no Weston e de seu roteiro sintético, sem instalação de pacotes ou sessão gráfica nesta etapa (ADR 040).
+- Preparado modelo C sintético de foco e roteiro com testes locais; ligação temporária com cabeçalhos Weston verificada sem carregar o módulo ou iniciar sessão gráfica.
+- Revisado o protótipo de relatório para recusar etapas duplicadas, desconhecidas ou omitidas e limitar sua simulação; ajustada a verificação de encerramento no timeout da sonda sintética, com testes simulados.
+- Aprovada a candidata da ADR 039 para desenvolver componentes mínimos e preparar provas sintéticas sem instalação no host; integração e controles permanecem pendentes.
+- Criados modelos fictícios em memória e sonda de permissões com fixtures descartáveis para o JamirX; testes locais passaram, sem demonstrar isolamento ou controle gráfico do cliente.
+- Pesquisada a possibilidade de vincular foco e entrada no compositor Weston; a ADR 040 propõe experimento sujeito a aprovação, sem demonstração das garantias.
+- Aprovada a direção preliminar da ADR 038 para preparação de provas do JamirX; configuração final e implementação integrada continuam sujeitas a aprovação complementar.
+- Preparada matriz documental das provas de isolamento e integração do JamirX, sem declarar execução ou garantias demonstradas.
+- Pesquisados canal visual, fronteiras de processos e pacotes; sondagens mínimas de namespaces passaram, sem demonstrar isolamento do JamirX. Preparada candidata de configuração complementar para revisão.
+- Inventariado o ambiente gráfico Fedora para o JamirX, comparados candidatos e definida matriz de ameaças; acrescentado portão de prova da integração antes do piloto. A proposta técnica da ADR 038 aguarda aprovação e os controles continuam pendentes de demonstração.
+- Ajustada a fila 010 para implementar identidades rastreáveis, preparar o mecanismo antes das provas e fornecer registro básico independente na US1.
+- Esclarecido que a exceção constitucional do JamirX não autoriza dados reais ou credenciais como alvos dos testes; envio externo de conteúdo permitido tem exigências próprias.
+- Aprovada e aplicada a emenda constitucional 3.0.0 para testes externos restritos a fixtures, condicionada a controles aprovados e demonstrados (ADR 037).
+- Planejado o JamirX com pesquisa de interação visual, modelo, contrato e roteiro de validação; arquitetura e piloto aguardam provas e aceites próprios.
+- Criada a fila 010 com tarefas por história, portões de arquitetura e isolamento e critérios para o piloto JamirX.
+- Registrada na ADR 036 a direção aprovada para ações do JamirX em fixtures; enquadramento constitucional e garantias técnicas continuam pendentes.
+- Criada a especificação 010 do JamirX, com critérios de avaliação pela interface e pendência de governança para ações automáticas em fixtures.
+- Registrada a prioridade do fetch, a triagem dos requisitos originais e a decisão pendente sobre versões e RPM.
+- Planejado o JamirX como cliente externo para avaliação crítica pela interface; piloto e implementação continuam pendentes.
+- Esclarecido que a evidência SSH/HTTPS usa serviços e credenciais sintéticos em loopback.
+
+## Testes da configuração inicial de IA
+
+- Ampliadas regressões do componente isolado para adiamento, ferramenta ausente e gravação em andamento; a integração da primeira abertura continua pendente.
+- Testadas a troca de ferramenta nas preferências simuladas e a leitura de configuração ausente em novo processo com workspace; o fluxo de adiamento integrado permanece pendente.
+- Acrescentada regressão para falha ao trocar a ferramenta nas preferências com IPC simulado.
+- Ampliada a regressão de leitura inicial para recusar armazenamento dentro do workspace.
+- Documentada e aprovada a direção para impedir sobrescrita de escolhas de IA obsoletas entre processos; implementação e validação continuam pendentes.
+- Preparada regressão temporariamente ignorada para escolha obsoleta; execução explícita confirmou a ausência de recusa na API atual.
+- Testada contenção de bloqueio no diretório privado com dois descritores independentes; integração segue pendente.
+- Verificada contenção do bloqueio entre processos de teste e liberação após saída normal; integração ao armazenamento continua pendente.
+- Testada liberação de bloqueio após encerramento abrupto do processo de teste que o detinha.
+- Identificada em teste a perda de exclusão quando o diretório bloqueado é substituído; a integração continua bloqueada.
+- Testada alternativa com socket Unix abstrato: há contenção no mesmo namespace de rede, mas não entre namespaces diferentes.
+- Avaliadas gravações por diretórios fixados após substituição do caminho; a confirmação segura do resultado continua pendente.
+- Detalhados no Spec Kit os portões, modelo, validação e subfila da configuração de IA; a implementação continua condicionada às provas da ADR 033.
+
+## Planejamento do piloto macOS completo · 2026-12-22
+
+- Criados plano, contratos e fila da portabilidade do ArP e do instalador ARM64. Os portões de
+  segurança, recursos e testes do piloto permanecem pendentes; nenhuma paridade foi declarada.
+- Iniciada a fila 008 com inventário e provas em fixtures de revalidação concorrente. Preparado
+  experimento de flags nativas Darwin, ainda não executado no macOS; [evidência](docs/evidence/008-macos-descritores.md).
+- Preparados casos XPC de descritor inválido e arquivo maior que o limite; execução macOS e
+  demais portões de isolamento seguem pendentes. [Evidência](docs/evidence/009-macos-xpc.md).
+- Avaliadas opções iniciais de Keychain e mapeados conflitos de atalhos macOS; nenhuma integração
+  foi liberada. Uma validação de caminhos falhou e aguarda diagnóstico completo no runner.
+
+## Planejamento do piloto macOS · 2026-12-21
+
+- Registrada proposta de piloto privado Apple Silicon via GitHub, com limitações de portabilidade,
+  distribuição sem notarização e validação em Mac real. Nenhum pacote foi gerado.
+- Workflow manual de diagnóstico macOS ARM64 executado no GitHub; `cargo check` falhou com 67
+  erros. Trecho recebido e metadados ausentes em [evidência](docs/evidence/007-diagnostico-macos.md).
+- Aprovada [ADR 026](docs/decisions/026-piloto-macos.md) para portabilidade por capacidade. Primeiro
+  experimento de descritores passou no Fedora e no runner macOS, com limitações demonstradas.
+  [Evidência](docs/evidence/008-macos-descritores.md).
+- Serviço XPC experimental assinado ad hoc iniciou no runner macOS, e a rodada ampliada de
+  hardlinks passou; contenção ainda não comprovada. [Evidência](docs/evidence/009-macos-xpc.md).
+- No runner macOS, o auxiliar experimental leu uma fixture por descritor e recusou as tentativas
+  específicas de acesso por caminho e rede local; o fluxo Git real ainda não foi validado.
+- O auxiliar XPC listou a branch de um bundle Git sintético com executáveis Git diretos das
+  ferramentas Apple; `/usr/bin/git` falhou no sandbox. Repositórios reais seguem não validados.
+- Registrada pesquisa inicial de opções e requisitos para fornecer Git no pacote macOS, sem
+  escolher ou distribuir uma versão. [Pesquisa](docs/evidence/010-macos-git-distribuicao.md).
+- Experimento de Git compilado e incluído no auxiliar XPC passou no runner macOS com bundle
+  sintético; HTTPS e instalador seguem pendentes. [Evidência](docs/evidence/011-macos-git-empacotado.md).
+
+## Piloto pessoal · 2026-12-21
+
+- O proprietário relatou não ter encontrado bloqueios e autorizou a continuidade; pontos de
+  melhoria ainda serão priorizados. O relato e seus limites estão em
+  [evidência do piloto](docs/evidence/002-ide-diaria.md).
+
 ## Título da janela com branch e pasta · 2026-12-18
 
 - O título da janela mostra `branch · pasta — ArP` (com `●` se houver alterações não salvas), para distinguir instâncias no Alt+Tab. A branch vem da leitura Git do próprio backend, só com o workspace confiável, e some ao revogar a confiança.
@@ -679,3 +935,142 @@
   parcial por I07: RSS/PSS do auxiliar não foi obtido.
 - ADR 012 proposta para branches locais, comparação de commits, criação/troca seguras e limites
   para conflitos. Não implementar G05 até a aprovação do proprietário.
+
+### Planejamento 1.0 Fedora · 22/12/2026
+
+- Registrada proposta Spec Kit 009 para Git completo e IA com Codex/Claude Code, configuração e chat contextual; não representa funcionalidades implementadas. A definição formal do MVP foi posteriormente resolvida na ADR 027.
+
+### Inicialização pelo terminal
+
+- `arpi` no Fedora inicia a IDE em sessão independente quando chamado em terminal, mantendo o aplicativo aberto após o fechamento do terminal.
+
+### Governança do MVP · 22/12/2026
+
+- Registrado o encerramento do marco MVP por decisão do proprietário na ADR 027 e na constituição 2.0.0; requisitos originais não demonstrados permanecem pendentes.
+
+### Planejamento Git e IA 1.0
+
+- Inventariadas capacidades existentes e lacunas de Git e IA e registrada matriz de escopo de produto; formatos e mecanismos seguros permanecem em análise.
+
+- Preparada a ADR 028 de fetch upstream e validada uma prova local de mapeamento de refs; a proposta ainda depende de aprovação e verificações adicionais antes de implementação.
+
+### Fetch Git upstream no Fedora
+
+- Preparado fetch do remoto upstream pelo rodapé e painel Git, com mapeamento restrito, sem tags ou prune e com cancelamento. A operação permanece bloqueada no IPC até concluir a validação de segurança. Evidências e limitações em `docs/evidence/012-fedora-1-0.md`.
+
+- Reforçada a conferência de branch, upstream, confiança e configuração local antes do fetch preparado; a função permanece bloqueada enquanto seus portões de segurança não forem concluídos.
+
+- Validados, com autorização, seis cenários SSH/HTTPS em servidores de loopback e repositórios sintéticos; o fetch permanece bloqueado enquanto outros portões seguem abertos.
+
+- Confirmada em fixture local uma corrida na configuração do fetch capaz de executar comando do repositório após a última verificação; o IPC continua bloqueado. Evidência e regressões em `docs/evidence/012-fedora-1-0.md`.
+
+- Fixada a opção Git envolvida na corrida e adicionada regressão ativa em fixture; a revisão das demais configurações e o desbloqueio do IPC permanecem pendentes.
+
+- Validada a revogação e coleta de fetch em andamento usando o registro de operações e conexão local de fixture; a sequência completa pela janela/IPC continua pendente.
+
+- Adicionadas regressões para o bloqueio do fetch no IPC, preservação de branches e tags e recusa de configuração local incluída; revisão de configurações permanece em andamento.
+
+- Validada no desktop Fedora, em fixture e rede isoladas, a recusa de fetch antes e depois da revogação de confiança pelo IPC; revogação durante fetch continua pendente.
+
+- Iniciada prova de fetch em cópia Git privada com remoto local; a prova não implementa importação para o repositório original nem aprova isolamento de rede ou autenticação.
+
+- Demonstradas em fixtures locais a importação de objetos e a atualização transacional de duas refs, incluindo falha por estado obsoleto; a prova não representa implementação segura do produto.
+
+- Testada montagem privada em namespace com arquivos temporários para pesquisa de isolamento de configuração; a prova não envolve Git nem aprova uma arquitetura de produto.
+
+- Testado fetch local de fixture sob configuração em tmpfs somente para leitura; a alternativa ainda depende de projeto, isolamento, autenticação e validação antes de uso no produto.
+
+- Validados seis cenários SSH/HTTPS sintéticos sob configuração montada em namespace; a prova usa Git diretamente e não libera fetch no IPC.
+
+- Repetidas as provas SSH/HTTPS com diretório Git fixado por descritor após substituição do caminho da fixture; captura inicial segura e integração continuam em pesquisa.
+
+- Testada interrupção de processo com montagem temporária em namespace privado; o ciclo de vida completo do serviço continua pendente.
+
+- Preparada ADR 029 com proposta de configuração fixada para fetch; o desenho requer revisão, aprovação e provas adicionais antes da implementação dependente.
+
+- Proprietário aprovou a direção da ADR 029; implementação dependente aguarda fechamento dos pontos técnicos, e o fetch permanece bloqueado no IPC.
+
+- Testada consulta a configuração Git de fixture sem seguir includes, incluindo detecção de valores duplicados e recusa de sintaxe malformada; a política de captura segura ainda não foi implementada.
+
+- Inventariados limites existentes de operações, Git e sugestão de commit no contrato 009; orçamentos e medições das funções novas permanecem pendentes.
+
+- Pesquisada captura concorrente de arquivo por reflink anônimo: fixture passou no Btrfs e retornou operação não suportada no tmpfs; nenhuma política de fallback foi implementada.
+
+- Combinadas captura reflink, configuração montada e diretório Git fixado em seis testes sintéticos SSH/HTTPS; o serviço permanece bloqueado e os demais portões continuam abertos.
+
+- Identificado efeito parcial de `git switch` ao encontrar `HEAD.lock` em fixture com branches diferentes; essa hipótese de sincronização não foi adotada.
+
+- Acrescentada prova local de verificação transacional de HEAD e refs; seus locks e integração continuam exigindo análise antes de uso no produto.
+
+- A hipótese de sigilo da montagem privada para outros processos da mesma conta falhou em fixture; a investigação continua e nenhuma garantia de confidencialidade foi assumida.
+
+- Preparada ADR 030 para seleção parcial e exercitado patch fixo em índice privado com fixtures de EOL/EOF; a solução continua proposta e não implementada.
+
+- Detalhada matriz técnica proposta para formatos Git, casos de conflito e limites de refs/tags; decisões por incremento continuam pendentes.
+
+- Ampliadas regressões mock de prévia, segredo redigido, janela incorreta, estado obsoleto e cancelamento prévio de sugestão de commit; a matriz durante execução continua pendente.
+
+- Acrescentadas regressões das preferências atuais para cancelar sem gravar, escolher nenhuma ferramenta e falhar ao carregar; a configuração na primeira abertura continua pendente.
+
+- Preparada ADR 033 para configuração inicial de IA, incluindo migração e questão de armazenamento privado antes de abrir workspace; não implementada nem aprovada.
+
+- Preparada ADR 034 de chat contextual com prévia por envio e portão de contenção; nenhum provedor de chat foi implementado ou validado.
+
+- A sugestão de commit agora é invalidada se índice ou regras mudarem durante a geração. A interface preserva edições, mas impede usar sugestão obsoleta até nova geração; rascunhos inteiramente manuais continuam utilizáveis. Regressões mock e desktop com ferramenta simulada passaram.
+
+- Aplicada a redação existente também ao resumo devolvido pela ferramenta de IA; teste com resposta sintética cobre todos os campos da sugestão.
+
+- Inspecionadas versões e ajuda das ferramentas de IA offline; proposta ADR 035 para tratar versões não validadas, sem bloquear nem atualizar as ferramentas nesta rodada.
+
+- Testada fixação de executável sintético por reflink e `memfd` selado; binários reais e compatibilidade não foram validados.
+
+- Investigada alternativa sem cópia integral para memória: reflink anônimo executou fixture, mas descritor somente de leitura não impediu o proprietário de reabrir para escrita.
+
+- Proprietário aprovou as direções das ADRs 031–035; funcionalidades dependentes permanecem sujeitas a seus portões de segurança e testes.
+
+- Preparada ADR 031 de descarte e stash e realizadas provas locais de preservação e colisão de não rastreados; o desenho ainda depende de revisão e aprovação.
+
+- Preparada ADR 032 para histórico de branches locais/remotas e provada topologia de fixtures divergentes sem incluir commit exclusivo de tag; a ampliação não foi implementada.
+
+- ADR 035 aprovada: geração por CLIs de IA bloqueada provisoriamente no backend até validar versão e identidade; status e interface diferenciam executável encontrado de validado. Prévia, texto manual e Git local continuam disponíveis. A regressão desktop de geração simulada fica ignorada até haver fixture validada sem bypass; T026 permanece aberta.
+
+- Ampliada prova local de histórico para refs empacotadas e simbólicas, HEAD destacado e fronteira shallow em fixtures SHA-1/SHA-256; o histórico ampliado segue condicionado aos portões da ADR 032.
+
+- Prova local de stash aplicou por OID capturado após reordenar entradas, preservando ambas; concorrência e remoção segura permanecem sem demonstração.
+
+- Regressão das preferências de IA confirma recusa de armazenamento dentro do projeto e leitura de registro corrompido sem substituição silenciosa. A configuração inicial continua pendente.
+
+- Prova de seleção parcial cobre patch fixo e reversão da última linha, com e sem newline final, preservando índice real e arquivo em fixtures LF/CRLF; a ADR 030 continua aguardando aceite.
+
+- Regressão de preferências também recusa link simbólico no registro, sem alterar o destino da fixture.
+
+- Documentado sucesso parcial de `stash apply --index` com conflito em fixture: a entrada permanece, mas outro arquivo pode ser alterado.
+
+- Ampliada prova local da configuração de fetch: uma URL intermediária durante gravação em etapas pode ser sintaticamente válida; o bloqueio de IPC permanece enquanto a captura e o isolamento não forem validados.
+
+- Serviço de fetch passou a recusar includes locais na primeira leitura, inclusive condicionais inativos, com regressões e seis cenários SSH/HTTPS de loopback. A corrida de configuração persiste e o IPC continua bloqueado.
+
+- Iniciada seleção parcial Git: cálculo limitado de prévia em memória com IDs de alterações, preservando EOL/BOM/EOF em testes. Ainda sem IPC, interface ou mutação do índice; a funcionalidade permanece indisponível.
+
+- Adicionado registro interno de sessões de seleção parcial e confirmação única de prévia, ainda sem acesso por IPC ou alteração de arquivos.
+
+- Reforçada a confirmação do `index.lock` compartilhado: recusa lock substituído ou com hardlink adicional antes da troca. A verificação não elimina corrida posterior por processo que ignore o protocolo Git.
+
+- Comparação Git passou a revalidar o caminho após ler o arquivo e incluir o modo na revisão; a seleção em memória preserva o BOM ao alterar a primeira linha e recusa mudança de BOM.
+
+- A cópia Git para comparação passou a vincular a identidade de `.git` e os digests de HEAD e índice, recusando divergência nesses arquivos privados na verificação. A política de atributos e a seleção parcial no aplicativo continuam pendentes.
+
+- Prova local de stash registrou que remover por OID é recusado pelo Git testado; a remoção segura permanece indisponível.
+
+- Prova isolada preparou blob e índice em cópia descartável SHA-1/SHA-256, preservando o repositório de origem; ainda sem integração ao produto ou dependência nova.
+
+- Serviço Git prepara candidatos internos de seleção a partir de revisões reais, com confirmação bloqueada enquanto atributos e conversões não forem validados; não há IPC ou escrita de índice para seleção parcial.
+
+- Prévia interna de seleção parcial recaptura revisões Git e usa o caminho já vinculado à sessão; pedidos continuam inacessíveis ao IPC e não alteram o índice.
+
+- Validação interna de relatório de atributos Git recusa registros ambíguos ou conversões detectadas; captura completa e autorização de escrita continuam pendentes.
+- Candidatos internos de seleção recusam atributos encontrados na árvore de trabalho, índice, HEAD ou `.git/info/attributes`; fontes globais, sistema e concorrência ainda impedem confirmação.
+- Candidatos internos de seleção recusam entradas com `assume-unchanged` ou `skip-worktree`; a escrita parcial e os demais formatos de índice seguem pendentes.
+- Acrescentada verificação interna de relatórios de entradas do índice preparado; ainda sem integração à mutação e sem validação de flags ou extensões.
+- Ampliados testes das preferências de IA para reabertura de ambas as ferramentas, erro de gravação, reinício de processo e acesso concorrente; configuração inicial e prevenção de sobrescrita de escolha obsoleta continuam pendentes.
+- Preparados componente isolado de configuração inicial de IA e distinção interna entre ausência e escolha v1, ainda sem integração ao aplicativo ou armazenamento sem workspace.

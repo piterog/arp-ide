@@ -1,0 +1,20 @@
+{
+  "checks": {
+    "allSummaryChecksPassed": true,
+    "sourceHashMatches": true,
+    "probeHashMatches": true,
+    "completedT107": true,
+    "pendingT081": true,
+    "pendingT082": true,
+    "localLinksValid": true,
+    "noReadableProbeLoopsRemain": false
+  },
+  "localLinkErrors": [],
+  "remainingReadableProbeLoops": [
+    "/sys/class/block/loop1/loop/backing_file",
+    "/sys/class/block/loop0/loop/backing_file"
+  ],
+  "unreadableLoopMetadata": [],
+  "testsRerun": false,
+  "reason": "Only documentation and evidence consolidation changed after the already-tested probe revision"
+}

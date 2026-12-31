@@ -19,10 +19,17 @@ fn startup_directory(
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let workspaces = WorkspaceRegistry::new()?;
     #[cfg(target_os = "linux")]
-    {
-        let args = std::env::args_os().skip(1).collect::<Vec<_>>();
+    let (args, detached) = {
+        let mut args = std::env::args_os().skip(1).collect::<Vec<_>>();
+        if args
+            .first()
+            .is_some_and(|arg| arg == "--internal-ai-capture")
+        {
+            std::process::exit(arp_poc::services::ai_tools::run_internal_capture_worker(
+                &args[1..],
+            ));
+        }
         if args
             .first()
             .is_some_and(|arg| arg == "--internal-analyzer-supervisor")
@@ -31,10 +38,56 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 arp_poc::services::language::run_internal_analyzer_supervisor(&args[1..]),
             );
         }
+        let detached = args.first().is_some_and(|arg| arg == "--internal-detached");
+        if detached {
+            args.remove(0);
+        }
+        (args, detached)
+    };
+    #[cfg(feature = "us5-desktop-fixture")]
+    if args
+        .first()
+        .is_some_and(|arg| arg == "--internal-us5-fixture-info")
+    {
+        if args.len() != 1 {
+            return Err("invalid fixture info arguments".into());
+        }
+        println!("{}", arp_poc::services::ai_tools::desktop_fixture::info());
+        return Ok(());
+    }
+    let workspaces = WorkspaceRegistry::new()?;
+    #[cfg(target_os = "linux")]
+    {
         if let Some(directory) = startup_directory(&args)? {
             workspaces
                 .open_initial(directory)
                 .map_err(|error| format!("arpi: {error}"))?;
+        }
+        use std::io::IsTerminal;
+        let invoked_as_arpi = std::env::args_os().next().is_some_and(|name| {
+            std::path::Path::new(&name)
+                .file_name()
+                .is_some_and(|name| name == "arpi")
+        });
+        if !detached && invoked_as_arpi && std::io::stdin().is_terminal() {
+            use std::os::unix::process::CommandExt;
+            use std::process::{Command, Stdio};
+
+            let mut command = Command::new(std::env::current_exe()?);
+            command
+                .arg0("arpi")
+                .arg("--internal-detached")
+                .args(&args)
+                .stdin(Stdio::null())
+                .stdout(Stdio::null());
+            // Only the async-signal-safe setsid syscall runs between fork and exec.
+            unsafe {
+                command.pre_exec(|| rustix::process::setsid().map(|_| ()).map_err(Into::into));
+            }
+            command
+                .spawn()
+                .map_err(|error| format!("arpi: falha ao iniciar: {error}"))?;
+            return Ok(());
         }
     }
     tauri::Builder::default()
@@ -46,6 +99,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .manage(arp_poc::services::search::SearchService::new())
         .manage(arp_poc::services::terminal::TerminalService::new())
         .setup(|app| {
+            #[cfg(feature = "us5-desktop-fixture")]
+            {
+                if app.config().identifier != "local.arp.us5fixture" {
+                    return Err("US5 fixture requires its dedicated Tauri identifier".into());
+                }
+                arp_poc::services::ai_tools::desktop_fixture::initialize()
+                    .map_err(|error| std::io::Error::other(format!("{error:?}")))?;
+                if let Some(window) = app.get_webview_window("main") {
+                    window.set_title("ArP · FIXTURE US5 · offline")?;
+                }
+            }
             let recovery_dir = app.path().app_data_dir()?.join("git-conflict-recovery");
             app.manage(arp_poc::services::git::GitService::with_recovery_dir(
                 recovery_dir,

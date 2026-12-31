@@ -1,0 +1,14 @@
+{
+  "syntax": "passed",
+  "regressions": {
+    "exitCode": 0,
+    "output": "test_image_block_size_matches_enable_argument (__main__.FsVerityProbeTests.test_image_block_size_matches_enable_argument) ... ok\ntest_ioctl_layout_matches_installed_linux_headers (__main__.FsVerityProbeTests.test_ioctl_layout_matches_installed_linux_headers) ... ok\n\n----------------------------------------------------------------------\nRan 2 tests in 0.033s\n\nOK\n",
+    "passed": 2
+  },
+  "probeSha256Matches": true,
+  "cleanupErrors": [],
+  "cleaned": true,
+  "productionAndRegressionSourcesUnchanged": true,
+  "remainingFixtureDirectories": [],
+  "temporaryRegressionDirectories": []
+}

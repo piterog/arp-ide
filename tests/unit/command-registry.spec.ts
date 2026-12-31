@@ -186,3 +186,19 @@ it('preserva digitação em diálogo, composição e AltGraph', () => {
   expect(registry.handleKeydown(altGraph)).toBe(false)
   expect(git).not.toHaveBeenCalled()
 })
+
+it('não intercepta Command nem combinações de Command e Control no registro atual', () => {
+  const save = vi.fn()
+  const registry = createCommandRegistry({ 'editor.save': { run: save } })
+  for (const ctrlKey of [false, true]) {
+    const event = new KeyboardEvent('keydown', {
+      key: 's',
+      metaKey: true,
+      ctrlKey,
+      cancelable: true,
+    })
+    expect(registry.handleKeydown(event)).toBe(false)
+    expect(event.defaultPrevented).toBe(false)
+  }
+  expect(save).not.toHaveBeenCalled()
+})

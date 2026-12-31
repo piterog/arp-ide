@@ -1,0 +1,208 @@
+{
+  "syntheticOnly": true,
+  "realCliExecution": false,
+  "aiNetworkCalls": 0,
+  "suitePassed": 18,
+  "sameVersionPolicyScope": "fixture digest comparison only, not production resolver",
+  "readOnlyCounterexampleObserved": true,
+  "unsupportedRefusedWithoutFallback": true,
+  "resourceSummary": [
+    {
+      "artifactBytes": 65536,
+      "mapped": false,
+      "runs": 3,
+      "captureMsMin": 2.999,
+      "captureMsMax": 3.405,
+      "pssMinBytes": 11105280,
+      "pssMaxBytes": 11134976,
+      "rssMinBytes": 20779008,
+      "rssMaxBytes": 20783104,
+      "sourceStBlocksBytes": [
+        65536,
+        65536,
+        65536
+      ],
+      "snapshotStBlocksBytes": [
+        65536,
+        65536,
+        65536
+      ],
+      "memfdStBlocksBytes": [
+        65536,
+        65536,
+        65536
+      ],
+      "descriptorsWhileHeld": [
+        5,
+        5,
+        5
+      ]
+    },
+    {
+      "artifactBytes": 65536,
+      "mapped": true,
+      "runs": 3,
+      "captureMsMin": 2.187,
+      "captureMsMax": 3.519,
+      "pssMinBytes": 11054080,
+      "pssMaxBytes": 11192320,
+      "rssMinBytes": 20848640,
+      "rssMaxBytes": 20922368,
+      "sourceStBlocksBytes": [
+        65536,
+        65536,
+        65536
+      ],
+      "snapshotStBlocksBytes": [
+        65536,
+        65536,
+        65536
+      ],
+      "memfdStBlocksBytes": [
+        65536,
+        65536,
+        65536
+      ],
+      "descriptorsWhileHeld": [
+        6,
+        6,
+        6
+      ]
+    },
+    {
+      "artifactBytes": 16777216,
+      "mapped": false,
+      "runs": 3,
+      "captureMsMin": 29.014,
+      "captureMsMax": 49.26,
+      "pssMinBytes": 14064640,
+      "pssMaxBytes": 14123008,
+      "rssMinBytes": 23764992,
+      "rssMaxBytes": 23797760,
+      "sourceStBlocksBytes": [
+        16777216,
+        16777216,
+        16777216
+      ],
+      "snapshotStBlocksBytes": [
+        16777216,
+        16777216,
+        16777216
+      ],
+      "memfdStBlocksBytes": [
+        16777216,
+        16777216,
+        16777216
+      ],
+      "descriptorsWhileHeld": [
+        5,
+        5,
+        5
+      ]
+    },
+    {
+      "artifactBytes": 16777216,
+      "mapped": true,
+      "runs": 3,
+      "captureMsMin": 31.955,
+      "captureMsMax": 39.212,
+      "pssMinBytes": 30882816,
+      "pssMaxBytes": 30888960,
+      "rssMinBytes": 40554496,
+      "rssMaxBytes": 40558592,
+      "sourceStBlocksBytes": [
+        16777216,
+        16777216,
+        16777216
+      ],
+      "snapshotStBlocksBytes": [
+        16777216,
+        16777216,
+        16777216
+      ],
+      "memfdStBlocksBytes": [
+        16777216,
+        16777216,
+        16777216
+      ],
+      "descriptorsWhileHeld": [
+        6,
+        6,
+        6
+      ]
+    },
+    {
+      "artifactBytes": 335544320,
+      "mapped": false,
+      "runs": 3,
+      "captureMsMin": 483.675,
+      "captureMsMax": 524.94,
+      "pssMinBytes": 14098432,
+      "pssMaxBytes": 14116864,
+      "rssMinBytes": 23764992,
+      "rssMaxBytes": 23773184,
+      "sourceStBlocksBytes": [
+        335544320,
+        335544320,
+        335544320
+      ],
+      "snapshotStBlocksBytes": [
+        335544320,
+        335544320,
+        335544320
+      ],
+      "memfdStBlocksBytes": [
+        335544320,
+        335544320,
+        335544320
+      ],
+      "descriptorsWhileHeld": [
+        5,
+        5,
+        5
+      ]
+    },
+    {
+      "artifactBytes": 335544320,
+      "mapped": true,
+      "runs": 3,
+      "captureMsMin": 447.049,
+      "captureMsMax": 630.543,
+      "pssMinBytes": 349538304,
+      "pssMaxBytes": 349675520,
+      "rssMinBytes": 359321600,
+      "rssMaxBytes": 359350272,
+      "sourceStBlocksBytes": [
+        335544320,
+        335544320,
+        335544320
+      ],
+      "snapshotStBlocksBytes": [
+        335544320,
+        335544320,
+        335544320
+      ],
+      "memfdStBlocksBytes": [
+        335544320,
+        335544320,
+        335544320
+      ],
+      "descriptorsWhileHeld": [
+        6,
+        6,
+        6
+      ]
+    }
+  ],
+  "sourceSha256": {
+    "scripts/poc/ai-executable-pin-probe.py": "14915f7fd743ec2739a08191866b7d6c463b320d6e6b824f7072fe7c2aa8e6a5",
+    "scripts/poc/ai-reflink-exec-probe.py": "a3523b87a88d22d533a53407c9241f4f7eb1109120910b4cfd527a9408e7e136"
+  },
+  "productionChanged": false,
+  "generationEnabled": false,
+  "measurementRounds": {
+    "finalRuns": 18,
+    "earlierSuccessfulRunsArchivedSeparately": 18,
+    "finalIncludesDiskAllocationMetadata": true
+  }
+}

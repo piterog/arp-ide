@@ -1,4 +1,5 @@
-//! Commit-message context: staged diff preview, project rules and the AI tool call (ADR 021).
+#[cfg(test)]
+use crate::services::ai_tools::AiTool;
 use crate::{
     core::{
         error::{AppError, ErrorCode},
@@ -6,7 +7,7 @@ use crate::{
     },
     security::{paths::PathError, redaction::redact_text},
     services::{
-        ai_tools::{self, AiTool},
+        ai_tools::{self, AiProvider, AiSettings, PreparedTool, ToolBlockedReason, ValidatedTool},
         git::{GitErrorCode, GitRequest, GitResponse, GitService},
     },
 };
@@ -17,7 +18,7 @@ use std::{
     io::{ErrorKind, Read},
     path::{Component, Path},
     sync::{
-        Mutex,
+        Arc, Mutex,
         atomic::{AtomicBool, Ordering},
     },
 };
@@ -26,6 +27,20 @@ const CONTEXT_LIMIT: usize = 256 * 1024;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Deserialize, Serialize)]
 #[serde(transparent)]
 pub struct ContextId(Uuid);
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(transparent)]
+pub struct PermitId(Uuid);
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GenerationReview {
+    pub permit_id: PermitId,
+    pub provider: AiProvider,
+    pub model: String,
+    pub destination: &'static str,
+    pub version: String,
+    pub policy_revision: String,
+    pub expires_in_ms: u64,
+}
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ContextState {
@@ -46,6 +61,8 @@ pub struct ContextPreview {
     pub prompt: String,
     pub prompt_trusted: bool,
     pub state: ContextState,
+    pub generation: Option<GenerationReview>,
+    pub blocked_reason: Option<ToolBlockedReason>,
 }
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -169,6 +186,59 @@ struct Entry {
     workspace: WorkspaceId,
     preview: ContextPreview,
     policy_digest: String,
+    trust_generation: u64,
+    requires_permit: bool,
+    permit: Option<GenerationPermit>,
+    active_cancel: Option<Arc<AtomicBool>>,
+}
+struct GenerationPermit {
+    id: PermitId,
+    tool: PreparedTool,
+}
+/// Sealed, non-serializable transfer of context-bound custody to one operation.
+pub struct ConsumedGeneration {
+    window: String,
+    workspace: WorkspaceId,
+    context: ContextId,
+    tool: ValidatedTool,
+    started: AtomicBool,
+    selection_confirmed: AtomicBool,
+}
+impl ConsumedGeneration {
+    pub fn provider(&self) -> AiProvider {
+        self.tool.provider()
+    }
+    pub fn model(&self) -> &str {
+        self.tool.model()
+    }
+    pub fn confirm_selection(
+        &self,
+        saved: &AiSettings,
+        provider: AiProvider,
+        model: &str,
+    ) -> Result<(), AppError> {
+        AiSettings {
+            provider,
+            model: model.into(),
+        }
+        .validate()?;
+        if provider == AiProvider::None {
+            return Err(AppError::invalid_input());
+        }
+        if saved.provider != provider
+            || saved.model != model
+            || self.provider() != provider
+            || self.model() != model
+        {
+            return Err(AppError::new(
+                ErrorCode::Conflict,
+                "A seleção de IA mudou. Prepare e revise novamente.",
+                false,
+            ));
+        }
+        self.selection_confirmed.store(true, Ordering::Release);
+        Ok(())
+    }
 }
 #[derive(Default)]
 pub struct AiMockService {
@@ -193,6 +263,8 @@ impl AiMockService {
             prompt_trusted: !prepared.prompt.is_empty(),
             prompt: prepared.prompt,
             state: ContextState::Preview,
+            generation: None,
+            blocked_reason: Some(ToolBlockedReason::NotPrepared),
         };
         if serde_json::to_vec(&preview)
             .map_err(|_| AiError::Internal)?
@@ -211,7 +283,7 @@ impl AiMockService {
             return Err(AiError::LimitExceeded);
         }
         // Recheck authorization under the insertion lock, matching teardown ordering.
-        authorized(workspaces, window, workspace)?;
+        let trust_generation = authorized(workspaces, window, workspace)?.trust_generation();
         entries.insert(
             id,
             Entry {
@@ -219,9 +291,218 @@ impl AiMockService {
                 workspace,
                 preview: preview.clone(),
                 policy_digest: prepared.policy_digest,
+                trust_generation,
+                requires_permit: false,
+                permit: None,
+                active_cancel: None,
             },
         );
         Ok(preview)
+    }
+    #[allow(clippy::too_many_arguments)]
+    pub fn preview_reviewed(
+        &self,
+        git: &GitService,
+        workspaces: &WorkspaceRegistry,
+        window: &str,
+        workspace: WorkspaceId,
+        settings: &AiSettings,
+        state_parent: &Path,
+        cancel: &AtomicBool,
+    ) -> Result<ContextPreview, AppError> {
+        let preview = self.preview(git, workspaces, window, workspace, cancel)?;
+        {
+            let mut entries = self.entries.lock().map_err(|_| AiError::Internal)?;
+            entries
+                .get_mut(&preview.id)
+                .ok_or(AiError::Unauthorized)?
+                .requires_permit = true;
+        }
+        let attempt = if settings.provider == AiProvider::None {
+            None
+        } else {
+            Some(ai_tools::prepare_tool(settings, state_parent, cancel))
+        };
+        let mut tool = match attempt {
+            Some(Ok(tool)) => Some(tool),
+            Some(Err(error))
+                if matches!(
+                    error.error.code,
+                    ErrorCode::Cancelled | ErrorCode::CleanupFailed
+                ) =>
+            {
+                self.discard(window, workspace, preview.id)?;
+                return Err(error.error);
+            }
+            other => {
+                let reason = match other {
+                    Some(Err(error)) => error.reason,
+                    _ => ToolBlockedReason::NotValidated,
+                };
+                let mut entries = self.entries.lock().map_err(|_| AiError::Internal)?;
+                let entry = entries
+                    .get_mut(&preview.id)
+                    .filter(|entry| entry.window == window && entry.workspace == workspace)
+                    .ok_or(AiError::Unauthorized)?;
+                entry.preview.blocked_reason = Some(reason);
+                return Ok(entry.preview.clone());
+            }
+        };
+        let result = (|| {
+            let fresh = prepare(git, workspaces, window, workspace, cancel)?;
+            let mut entries = self.entries.lock().map_err(|_| AiError::Internal)?;
+            let entry = entries
+                .get_mut(&preview.id)
+                .filter(|entry| entry.window == window && entry.workspace == workspace)
+                .ok_or(AiError::Unauthorized)?;
+            if entry.trust_generation
+                != authorized(workspaces, window, workspace)?.trust_generation()
+                || entry.preview.diff_digest != fresh.digest
+                || entry.policy_digest != fresh.policy_digest
+            {
+                return Err(AppError::from(AiError::Conflict));
+            }
+            let candidate = tool.as_ref().ok_or(AiError::Internal)?;
+            if candidate.expires_in_ms() == 0 {
+                return Err(AiError::Conflict.into());
+            }
+            let id = PermitId(Uuid::new_v4());
+            entry.preview.generation = Some(GenerationReview {
+                permit_id: id,
+                provider: candidate.provider(),
+                model: candidate.model().into(),
+                version: candidate.version().into(),
+                destination: match candidate.provider() {
+                    AiProvider::Claude => "Anthropic",
+                    AiProvider::Codex => "OpenAI",
+                    AiProvider::None => return Err(AiError::InvalidInput.into()),
+                },
+                policy_revision: candidate.policy_revision().into(),
+                expires_in_ms: candidate.expires_in_ms(),
+            });
+            entry.preview.blocked_reason = None;
+            if serde_json::to_vec(&entry.preview)
+                .map_err(|_| AiError::Internal)?
+                .len()
+                > crate::core::operation::CONTROL_MESSAGE_LIMIT
+            {
+                return Err(AiError::LimitExceeded.into());
+            }
+            entry.permit = Some(GenerationPermit {
+                id,
+                tool: tool.take().ok_or(AiError::Internal)?,
+            });
+            Ok(entry.preview.clone())
+        })();
+        if let Some(tool) = tool {
+            tool.finish()?;
+        }
+        if result.is_err() {
+            self.discard(window, workspace, preview.id)?;
+        }
+        result
+    }
+
+    pub fn consume_generation(
+        &self,
+        workspaces: &WorkspaceRegistry,
+        window: &str,
+        workspace: WorkspaceId,
+        context: ContextId,
+        token: PermitId,
+        cancel: Arc<AtomicBool>,
+    ) -> Result<ConsumedGeneration, AppError> {
+        let (permit, valid) = {
+            let mut entries = self.entries.lock().map_err(|_| AiError::Internal)?;
+            let entry = entries
+                .get_mut(&context)
+                .filter(|entry| entry.window == window && entry.workspace == workspace)
+                .ok_or(AiError::Unauthorized)?;
+            let current = authorized(workspaces, window, workspace)?;
+            let permit = entry.permit.take().ok_or(AiError::Conflict)?;
+            let valid = permit.id == token && entry.trust_generation == current.trust_generation();
+            entry.preview.generation = None;
+            entry.preview.blocked_reason = Some(ToolBlockedReason::NotPrepared);
+            (permit, valid)
+        };
+        if !valid {
+            permit.tool.finish()?;
+            return Err(AiError::Conflict.into());
+        }
+        let mut tool = permit.tool.consume()?;
+        tool.bind_cancellation(cancel);
+        let attached = (|| {
+            let mut entries = self.entries.lock().map_err(|_| AiError::Internal)?;
+            let entry = entries
+                .get_mut(&context)
+                .filter(|entry| entry.window == window && entry.workspace == workspace)
+                .ok_or(AiError::Unauthorized)?;
+            if entry.trust_generation
+                != authorized(workspaces, window, workspace)?.trust_generation()
+            {
+                return Err(AiError::Conflict);
+            }
+            entry.active_cancel = Some(tool.cancellation_handle());
+            Ok(())
+        })();
+        if let Err(error) = attached {
+            tool.finish()?;
+            return Err(error.into());
+        }
+        Ok(ConsumedGeneration {
+            window: window.into(),
+            workspace,
+            context,
+            tool,
+            started: AtomicBool::new(false),
+            selection_confirmed: AtomicBool::new(false),
+        })
+    }
+
+    pub fn generate_consumed(
+        &self,
+        git: &GitService,
+        workspaces: &WorkspaceRegistry,
+        window: &str,
+        workspace: WorkspaceId,
+        consumed: &ConsumedGeneration,
+    ) -> Result<Suggestion, AppError> {
+        if consumed.window != window || consumed.workspace != workspace {
+            return Err(AiError::Unauthorized.into());
+        }
+        if !consumed.selection_confirmed.load(Ordering::Acquire) {
+            return Err(AiError::Conflict.into());
+        }
+        if consumed.started.swap(true, Ordering::AcqRel) {
+            return Err(AiError::Conflict.into());
+        }
+        let cancel = consumed.tool.cancellation_handle();
+        self.generate_with(
+            git,
+            workspaces,
+            window,
+            workspace,
+            consumed.context,
+            &cancel,
+            true,
+            |prompt| ai_tools::draft_validated(&consumed.tool, prompt, &cancel),
+        )
+    }
+
+    pub fn finish_consumed(&self, consumed: ConsumedGeneration) -> Result<(), AppError> {
+        let update = self
+            .entries
+            .lock()
+            .map(|mut entries| {
+                if let Some(entry) = entries.get_mut(&consumed.context).filter(|entry| {
+                    entry.window == consumed.window && entry.workspace == consumed.workspace
+                }) {
+                    entry.active_cancel = None;
+                }
+            })
+            .map_err(|_| AppError::from(AiError::Internal));
+        consumed.tool.finish()?;
+        update
     }
     pub fn state(
         &self,
@@ -232,24 +513,66 @@ impl AiMockService {
         let entries = self.entries.lock().map_err(|_| AiError::Internal)?;
         Ok(owned(&entries, window, workspace, id)?.preview.state)
     }
+    pub(crate) fn validate_delivery(
+        &self,
+        workspaces: &WorkspaceRegistry,
+        window: &str,
+        workspace: WorkspaceId,
+        id: ContextId,
+        suggestion: bool,
+    ) -> Result<(), AppError> {
+        let entries = self.entries.lock().map_err(|_| AiError::Internal)?;
+        let entry = owned(&entries, window, workspace, id)?;
+        if entry.trust_generation != authorized(workspaces, window, workspace)?.trust_generation()
+            || (suggestion && entry.preview.state != ContextState::Ready)
+            || (!suggestion
+                && entry
+                    .permit
+                    .as_ref()
+                    .is_some_and(|permit| permit.tool.expires_in_ms() == 0))
+        {
+            return Err(AiError::Conflict.into());
+        }
+        Ok(())
+    }
     pub fn discard(
         &self,
         window: &str,
         workspace: WorkspaceId,
         id: ContextId,
     ) -> Result<(), AiError> {
-        let mut entries = self.entries.lock().map_err(|_| AiError::Internal)?;
-        owned(&entries, window, workspace, id)?;
-        entries.remove(&id);
+        let entry = {
+            let mut entries = self.entries.lock().map_err(|_| AiError::Internal)?;
+            owned(&entries, window, workspace, id)?;
+            entries.remove(&id).ok_or(AiError::Unauthorized)?
+        };
+        dispose_entry(entry)?;
         Ok(())
     }
     pub fn forget_workspace(&self, workspace: WorkspaceId) -> Result<(), AiError> {
-        self.entries
-            .lock()
-            .map_err(|_| AiError::Internal)?
-            .retain(|_, entry| entry.workspace != workspace);
+        let removed = {
+            let mut entries = self.entries.lock().map_err(|_| AiError::Internal)?;
+            let ids: Vec<_> = entries
+                .iter()
+                .filter(|(_, entry)| entry.workspace == workspace)
+                .map(|(id, _)| *id)
+                .collect();
+            ids.into_iter()
+                .filter_map(|id| entries.remove(&id))
+                .collect::<Vec<_>>()
+        };
+        let mut failed = false;
+        for entry in removed {
+            if dispose_entry(entry).is_err() {
+                failed = true;
+            }
+        }
+        if failed {
+            return Err(AiError::CleanupFailed);
+        }
         Ok(())
     }
+    #[cfg(test)]
     #[allow(clippy::too_many_arguments)]
     pub fn generate(
         &self,
@@ -261,12 +584,41 @@ impl AiMockService {
         tool: &AiTool,
         cancel: &AtomicBool,
     ) -> Result<Suggestion, AppError> {
+        self.generate_with(
+            git,
+            workspaces,
+            window,
+            workspace,
+            id,
+            cancel,
+            false,
+            |prompt| ai_tools::draft(tool, prompt, cancel),
+        )
+    }
+    #[allow(clippy::too_many_arguments)]
+    fn generate_with(
+        &self,
+        git: &GitService,
+        workspaces: &WorkspaceRegistry,
+        window: &str,
+        workspace: WorkspaceId,
+        id: ContextId,
+        cancel: &AtomicBool,
+        reviewed: bool,
+        draft: impl FnOnce(&str) -> Result<ai_tools::Draft, AppError>,
+    ) -> Result<Suggestion, AppError> {
         let (digest, policy_digest) = {
             let mut entries = self.entries.lock().map_err(|_| AiError::Internal)?;
             let entry = entries
                 .get_mut(&id)
                 .filter(|e| e.window == window && e.workspace == workspace)
                 .ok_or(AiError::Unauthorized)?;
+            if (entry.requires_permit && !reviewed)
+                || entry.trust_generation
+                    != authorized(workspaces, window, workspace)?.trust_generation()
+            {
+                return Err(AiError::Conflict.into());
+            }
             // Retrying after a tool failure is safe: the diff and rules are checked again below.
             if matches!(
                 entry.preview.state,
@@ -280,7 +632,7 @@ impl AiMockService {
                 entry.policy_digest.clone(),
             )
         };
-        let result = (|| -> Result<Suggestion, AppError> {
+        let mut result = (|| -> Result<Suggestion, AppError> {
             let fresh = prepare(git, workspaces, window, workspace, cancel)?;
             if fresh.digest != digest || fresh.policy_digest != policy_digest {
                 return Err(AiError::Conflict.into());
@@ -297,9 +649,10 @@ impl AiMockService {
             let room = limit
                 .saturating_sub(emoji.chars().count() + fresh.rules.subject_prefix.chars().count())
                 .max(16);
-            let draft = ai_tools::draft(tool, &commit_prompt(&fresh, room), cancel)?;
-            // A changed index during the call invalidates the answer as well.
-            if prepare(git, workspaces, window, workspace, cancel)?.digest != digest {
+            let draft = draft(&commit_prompt(&fresh, room))?;
+            // Both the index and the reviewed rules must still match after the call.
+            let after = prepare(git, workspaces, window, workspace, cancel)?;
+            if after.digest != digest || after.policy_digest != policy_digest {
                 return Err(AiError::Conflict.into());
             }
             let format = fresh.rules.format.as_deref().unwrap_or("{summary}");
@@ -327,15 +680,27 @@ impl AiMockService {
                 diff_digest: digest,
                 title,
                 body,
-                summary: draft.summary,
+                summary: redact_text(&draft.summary),
                 usage: draft.usage,
             })
         })();
         let mut entries = self.entries.lock().map_err(|_| AiError::Internal)?;
-        let entry = entries
+        let Some(entry) = entries
             .get_mut(&id)
             .filter(|e| e.window == window && e.workspace == workspace)
-            .ok_or(AiError::Unauthorized)?;
+        else {
+            return match result {
+                Err(error) => Err(error),
+                Ok(_) => Err(AiError::Unauthorized.into()),
+            };
+        };
+        if result.is_ok() {
+            match authorized(workspaces, window, workspace) {
+                Ok(current) if entry.trust_generation == current.trust_generation() => {}
+                Ok(_) => result = Err(AiError::Conflict.into()),
+                Err(error) => result = Err(error.into()),
+            }
+        }
         entry.preview.state = match &result {
             Ok(_) => ContextState::Ready,
             Err(error) if error.code == ErrorCode::Conflict => ContextState::Stale,
@@ -344,6 +709,15 @@ impl AiMockService {
         };
         result
     }
+}
+fn dispose_entry(entry: Entry) -> Result<(), AiError> {
+    if let Some(cancel) = entry.active_cancel {
+        cancel.store(true, Ordering::Release);
+    }
+    if let Some(permit) = entry.permit {
+        permit.tool.finish().map_err(|_| AiError::CleanupFailed)?;
+    }
+    Ok(())
 }
 fn owned<'a>(
     entries: &'a HashMap<ContextId, Entry>,
@@ -565,3 +939,483 @@ fn validate_rules(rules: &CommitRules) -> Result<(), AiError> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod permit_tests {
+    use super::*;
+    use crate::{
+        core::workspace::WorkspaceTarget,
+        services::ai_tools::{PrivateFixture, ToolPolicy},
+    };
+    use std::{
+        fs,
+        path::PathBuf,
+        process::Command,
+        time::{Duration, Instant},
+    };
+
+    const ANSWER: &str = r#"{"type":"result","is_error":false,"structured_output":{"summary":"Synthetic change","body":"Synthetic description"}}"#;
+    struct CancelOnPanic<'a>(&'a AtomicBool);
+    impl Drop for CancelOnPanic<'_> {
+        fn drop(&mut self) {
+            if std::thread::panicking() {
+                self.0.store(true, Ordering::Release);
+            }
+        }
+    }
+    struct Demo(PathBuf);
+    impl Demo {
+        fn new() -> Self {
+            let path = std::env::temp_dir().join(format!("arp-ai-permit-{}", Uuid::new_v4()));
+            fs::create_dir(&path).unwrap();
+            let demo = Self(path);
+            demo.git(&["init", "--quiet", "--initial-branch=main"]);
+            demo.git(&["config", "user.name", "ArP Fixture"]);
+            demo.git(&["config", "user.email", "fixture@example.invalid"]);
+            fs::write(demo.0.join("change.php"), "old\n").unwrap();
+            demo.git(&["add", "."]);
+            demo.git(&["commit", "--quiet", "-m", "baseline"]);
+            fs::write(demo.0.join("change.php"), "new\n").unwrap();
+            demo.git(&["add", "."]);
+            demo
+        }
+        fn git(&self, arguments: &[&str]) {
+            assert!(
+                Command::new("/usr/bin/git")
+                    .args(arguments)
+                    .current_dir(&self.0)
+                    .env("GIT_CONFIG_NOSYSTEM", "1")
+                    .env("GIT_CONFIG_GLOBAL", "/dev/null")
+                    .env("GIT_TERMINAL_PROMPT", "0")
+                    .output()
+                    .unwrap()
+                    .status
+                    .success()
+            );
+        }
+        fn registry(&self) -> (WorkspaceRegistry, WorkspaceId) {
+            let registry = WorkspaceRegistry::new().unwrap();
+            let workspace = registry
+                .open(
+                    "main",
+                    self.0.clone(),
+                    WorkspaceTarget {
+                        php_target: "7.0".into(),
+                        laravel_major: None,
+                    },
+                )
+                .unwrap();
+            registry
+                .set_trust("main", workspace.id(), WorkspaceTrust::Trusted)
+                .unwrap();
+            (registry, workspace.id())
+        }
+    }
+    impl Drop for Demo {
+        fn drop(&mut self) {
+            fs::remove_dir_all(&self.0).unwrap();
+        }
+    }
+    fn settings() -> AiSettings {
+        AiSettings {
+            provider: AiProvider::Claude,
+            model: "fixture".into(),
+        }
+    }
+
+    #[test]
+    #[ignore = "G1 opt-in private fs-verity filesystem and freshly built internal supervisor required"]
+    fn private_permit_owner_reuse_selection_context_and_trust_bindings() {
+        let fixture = PrivateFixture::new();
+        let demo = Demo::new();
+        let source = fixture.native("claude", ANSWER, "puts(\"1.2.3 (Claude Code)\");");
+        let policy = fixture.policy_for(&source, "1.2.3", AiProvider::Claude);
+        let (registry, workspace) = demo.registry();
+        let git = GitService::default();
+        let ai = AiMockService::default();
+        let cancel = AtomicBool::new(false);
+        let revised = policy.revised_fixture("fixture-next");
+        let source_again = source.clone();
+        ToolPolicy::with_fixture(policy, source, || {
+            let preview = ai
+                .preview_reviewed(
+                    &git,
+                    &registry,
+                    "main",
+                    workspace,
+                    &settings(),
+                    &fixture.0,
+                    &cancel,
+                )
+                .unwrap();
+            let review = preview.generation.as_ref().unwrap();
+            assert_eq!(review.model, "fixture");
+            assert_eq!(review.version, "1.2.3");
+            assert_eq!(review.destination, "Anthropic");
+            assert!(
+                !serde_json::to_string(&preview)
+                    .unwrap()
+                    .contains(fixture.0.to_str().unwrap())
+            );
+            assert_eq!(
+                ai.consume_generation(
+                    &registry,
+                    "other",
+                    workspace,
+                    preview.id,
+                    review.permit_id,
+                    Arc::new(AtomicBool::new(false))
+                )
+                .err()
+                .unwrap()
+                .code,
+                ErrorCode::Unauthorized
+            );
+            assert_eq!(
+                ai.consume_generation(
+                    &registry,
+                    "main",
+                    workspace,
+                    preview.id,
+                    PermitId(Uuid::new_v4()),
+                    Arc::new(AtomicBool::new(false))
+                )
+                .err()
+                .unwrap()
+                .code,
+                ErrorCode::Conflict
+            );
+            assert_eq!(
+                ai.consume_generation(
+                    &registry,
+                    "main",
+                    workspace,
+                    preview.id,
+                    review.permit_id,
+                    Arc::new(AtomicBool::new(false))
+                )
+                .err()
+                .unwrap()
+                .code,
+                ErrorCode::Conflict
+            );
+            ai.discard("main", workspace, preview.id).unwrap();
+
+            let preview = ai
+                .preview_reviewed(
+                    &git,
+                    &registry,
+                    "main",
+                    workspace,
+                    &settings(),
+                    &fixture.0,
+                    &cancel,
+                )
+                .unwrap();
+            let token = preview.generation.unwrap().permit_id;
+            assert_eq!(
+                ai.consume_generation(
+                    &registry,
+                    "other",
+                    workspace,
+                    preview.id,
+                    token,
+                    Arc::new(AtomicBool::new(false))
+                )
+                .err()
+                .unwrap()
+                .code,
+                ErrorCode::Unauthorized
+            );
+            let consumed = ai
+                .consume_generation(
+                    &registry,
+                    "main",
+                    workspace,
+                    preview.id,
+                    token,
+                    Arc::new(AtomicBool::new(false)),
+                )
+                .unwrap();
+            assert_eq!(consumed.provider(), AiProvider::Claude);
+            assert_eq!(consumed.model(), "fixture");
+            assert_eq!(
+                ai.consume_generation(
+                    &registry,
+                    "main",
+                    workspace,
+                    preview.id,
+                    token,
+                    Arc::new(AtomicBool::new(false))
+                )
+                .err()
+                .unwrap()
+                .code,
+                ErrorCode::Conflict
+            );
+            assert_eq!(
+                ai.generate_consumed(&git, &registry, "main", workspace, &consumed)
+                    .unwrap_err()
+                    .code,
+                ErrorCode::Conflict
+            );
+            consumed
+                .confirm_selection(&settings(), AiProvider::Claude, "fixture")
+                .unwrap();
+            let suggestion = ai
+                .generate_consumed(&git, &registry, "main", workspace, &consumed)
+                .unwrap();
+            assert_eq!(suggestion.title, "Synthetic change");
+            assert!(
+                ai.validate_delivery(&registry, "main", workspace, preview.id, true)
+                    .is_ok()
+            );
+            assert_eq!(
+                ai.generate_consumed(&git, &registry, "main", workspace, &consumed)
+                    .unwrap_err()
+                    .code,
+                ErrorCode::Conflict
+            );
+            ai.finish_consumed(consumed).unwrap();
+            ai.discard("main", workspace, preview.id).unwrap();
+            assert!(
+                ai.validate_delivery(&registry, "main", workspace, preview.id, true)
+                    .is_err()
+            );
+            fs::remove_file(fixture.0.join("generation-executed")).unwrap();
+
+            let preview = ai
+                .preview_reviewed(
+                    &git,
+                    &registry,
+                    "main",
+                    workspace,
+                    &settings(),
+                    &fixture.0,
+                    &cancel,
+                )
+                .unwrap();
+            let consumed = ai
+                .consume_generation(
+                    &registry,
+                    "main",
+                    workspace,
+                    preview.id,
+                    preview.generation.unwrap().permit_id,
+                    Arc::new(AtomicBool::new(false)),
+                )
+                .unwrap();
+            consumed
+                .confirm_selection(&settings(), AiProvider::Claude, "fixture")
+                .unwrap();
+            fs::write(demo.0.join("change.php"), "changed after review\n").unwrap();
+            demo.git(&["add", "."]);
+            assert_eq!(
+                ai.generate_consumed(&git, &registry, "main", workspace, &consumed)
+                    .unwrap_err()
+                    .code,
+                ErrorCode::Conflict
+            );
+            assert!(!fixture.0.join("generation-executed").exists());
+            ai.finish_consumed(consumed).unwrap();
+            ai.discard("main", workspace, preview.id).unwrap();
+
+            let preview = ai
+                .preview_reviewed(
+                    &git,
+                    &registry,
+                    "main",
+                    workspace,
+                    &settings(),
+                    &fixture.0,
+                    &cancel,
+                )
+                .unwrap();
+            registry
+                .set_trust("main", workspace, WorkspaceTrust::Untrusted)
+                .unwrap();
+            registry
+                .set_trust("main", workspace, WorkspaceTrust::Trusted)
+                .unwrap();
+            assert_eq!(
+                ai.consume_generation(
+                    &registry,
+                    "main",
+                    workspace,
+                    preview.id,
+                    preview.generation.unwrap().permit_id,
+                    Arc::new(AtomicBool::new(false))
+                )
+                .err()
+                .unwrap()
+                .code,
+                ErrorCode::Conflict
+            );
+            ai.discard("main", workspace, preview.id).unwrap();
+            for (provider, model) in [
+                (AiProvider::Codex, "fixture"),
+                (AiProvider::Claude, "different"),
+            ] {
+                let preview = ai
+                    .preview_reviewed(
+                        &git,
+                        &registry,
+                        "main",
+                        workspace,
+                        &settings(),
+                        &fixture.0,
+                        &cancel,
+                    )
+                    .unwrap();
+                let consumed = ai
+                    .consume_generation(
+                        &registry,
+                        "main",
+                        workspace,
+                        preview.id,
+                        preview.generation.unwrap().permit_id,
+                        Arc::new(AtomicBool::new(false)),
+                    )
+                    .unwrap();
+                assert_eq!(
+                    consumed
+                        .confirm_selection(&settings(), provider, model)
+                        .unwrap_err()
+                        .code,
+                    ErrorCode::Conflict
+                );
+                assert_eq!(
+                    ai.generate_consumed(&git, &registry, "main", workspace, &consumed)
+                        .unwrap_err()
+                        .code,
+                    ErrorCode::Conflict
+                );
+                assert!(!fixture.0.join("generation-executed").exists());
+                ai.finish_consumed(consumed).unwrap();
+                ai.discard("main", workspace, preview.id).unwrap();
+            }
+            let preview = ai
+                .preview_reviewed(
+                    &git,
+                    &registry,
+                    "main",
+                    workspace,
+                    &settings(),
+                    &fixture.0,
+                    &cancel,
+                )
+                .unwrap();
+            let token = preview.generation.unwrap().permit_id;
+            ToolPolicy::with_fixture(revised, source_again, || {
+                assert_eq!(
+                    ai.consume_generation(
+                        &registry,
+                        "main",
+                        workspace,
+                        preview.id,
+                        token,
+                        Arc::new(AtomicBool::new(false))
+                    )
+                    .err()
+                    .unwrap()
+                    .code,
+                    ErrorCode::Conflict
+                );
+            });
+            ai.discard("main", workspace, preview.id).unwrap();
+        });
+        assert!(!ToolPolicy::production().has_provider(AiProvider::Claude));
+    }
+
+    #[test]
+    #[ignore = "G1 opt-in private fs-verity filesystem and freshly built internal supervisor required"]
+    fn private_inflight_discard_revocation_close_and_rules_change() {
+        for action in ["discard", "revoke", "close", "rules"] {
+            let fixture = PrivateFixture::new();
+            let demo = Demo::new();
+            let release = fixture.0.join("release");
+            let release_literal = serde_json::to_string(&release.to_string_lossy()).unwrap();
+            let answer_literal = serde_json::to_string(ANSWER).unwrap();
+            let behavior = format!(
+                "while(access({release_literal},F_OK)!=0) usleep(1000); puts({answer_literal});"
+            );
+            let source =
+                fixture.native_behavior("claude", "puts(\"1.2.3 (Claude Code)\");", &behavior);
+            let policy = fixture.policy_for(&source, "1.2.3", AiProvider::Claude);
+            let (registry, workspace) = demo.registry();
+            let git = GitService::default();
+            let ai = AiMockService::default();
+            let cancel = Arc::new(AtomicBool::new(false));
+            ToolPolicy::with_fixture(policy, source, || {
+                let preview = ai
+                    .preview_reviewed(
+                        &git,
+                        &registry,
+                        "main",
+                        workspace,
+                        &settings(),
+                        &fixture.0,
+                        &cancel,
+                    )
+                    .unwrap();
+                let consumed = ai
+                    .consume_generation(
+                        &registry,
+                        "main",
+                        workspace,
+                        preview.id,
+                        preview.generation.unwrap().permit_id,
+                        Arc::clone(&cancel),
+                    )
+                    .unwrap();
+                consumed
+                    .confirm_selection(&settings(), AiProvider::Claude, "fixture")
+                    .unwrap();
+                let (result, started) = std::thread::scope(|scope| {
+                    let control = scope.spawn(|| {
+                        let _cancel_on_panic = CancelOnPanic(&cancel);
+                        let deadline = Instant::now() + Duration::from_secs(4);
+                        while !fixture.0.join("generation-executed").exists() {
+                            if Instant::now() >= deadline { cancel.store(true, Ordering::Release); return false; }
+                            std::thread::sleep(Duration::from_millis(5));
+                        }
+                        match action {
+                            "discard" => ai.discard("main", workspace, preview.id).unwrap(),
+                            "revoke" => {
+                                registry.set_trust("main", workspace, WorkspaceTrust::Untrusted).unwrap();
+                                ai.forget_workspace(workspace).unwrap();
+                            },
+                            "close" => { registry.begin_close("main", workspace).unwrap(); ai.forget_workspace(workspace).unwrap(); },
+                            _ => {
+                                fs::create_dir(demo.0.join(".arp")).unwrap();
+                                fs::write(demo.0.join(".arp/settings.json"), r#"{"schemaVersion":1,"git":{"aiCommit":{"subjectPrefix":"changed: "}}}"#).unwrap();
+                                fs::write(&release, "release").unwrap();
+                            }
+                        }
+                        true
+                    });
+                    let result =
+                        ai.generate_consumed(&git, &registry, "main", workspace, &consumed);
+                    (result, control.join().unwrap())
+                });
+                ai.finish_consumed(consumed).unwrap();
+                assert!(started, "{action}: native fixture did not start");
+                assert_eq!(
+                    result.unwrap_err().code,
+                    if action == "rules" {
+                        ErrorCode::Conflict
+                    } else {
+                        ErrorCode::Cancelled
+                    },
+                    "{action}"
+                );
+                let pid = fs::read_to_string(fixture.0.join("generation-executed")).unwrap();
+                assert!(!PathBuf::from(format!("/proc/{}", pid.trim())).exists());
+            });
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "ai_mock/legacy_tests.rs"]
+mod legacy_tests;

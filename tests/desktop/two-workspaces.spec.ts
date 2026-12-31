@@ -137,6 +137,43 @@ nativeTest(
     // Homonymous folders stay distinguishable by the workspace id suffix.
     assert.notEqual(labels[0], labels[1])
     await browser.switchToWindow(first)
+    const firstWorkspace = await browser.execute(async () => {
+      const bridge = (
+        window as unknown as {
+          __TAURI_INTERNALS__: {
+            invoke: (command: string, args: unknown) => Promise<unknown>
+          }
+        }
+      ).__TAURI_INTERNALS__
+      return (
+        (await bridge.invoke('workspace_open', { startup: true })) as {
+          id: string
+        }
+      ).id
+    })
+    await browser.switchToWindow(second)
+    const crossWindow = await browser.execute(async (workspaceId) => {
+      const bridge = (
+        window as unknown as {
+          __TAURI_INTERNALS__: {
+            invoke: (command: string, args: unknown) => Promise<unknown>
+            transformCallback: (handler: () => void) => number
+          }
+        }
+      ).__TAURI_INTERNALS__
+      try {
+        await bridge.invoke('git_start', {
+          workspaceId,
+          request: { type: 'status' },
+          onResult: `__CHANNEL__:${bridge.transformCallback(() => {})}`,
+        })
+        return 'accepted'
+      } catch (error) {
+        return (error as { code: string }).code
+      }
+    }, firstWorkspace)
+    assert.equal(crossWindow, 'UNAUTHORIZED')
+    await browser.switchToWindow(first)
     if (process.env.ARP_TEST_LANGUAGE_ISOLATION === '1') {
       const status = await browser.execute(
         () =>

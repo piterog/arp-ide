@@ -18,7 +18,16 @@ vi.mock('@tauri-apps/api/window', () => ({
 
 vi.mock('../../src/modules/editor/EditorPanel.vue', () => ({
   __esModule: true,
-  default: { template: '<div />', methods: { focus() {}, scheduleCheck() {} } },
+  default: {
+    template: '<div />',
+    methods: {
+      focus() {},
+      scheduleCheck() {},
+      view() {
+        return undefined
+      },
+    },
+  },
 }))
 vi.mock('../../src/modules/terminal/TerminalPanel.vue', () => ({
   __esModule: true,

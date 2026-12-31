@@ -58,6 +58,11 @@ fn operation_ids_cannot_cross_window_or_workspace_boundaries() {
     let operation = operations
         .start(&workspaces, "main", owner.id(), OperationKind::Persistent)
         .unwrap();
+    assert_eq!(
+        operations.cancel("main", other.id(), operation.id),
+        Err(OperationError::Unauthorized)
+    );
+    assert!(operations.get("main", owner.id(), operation.id).is_ok());
 
     assert_eq!(
         operations.get("comparison", owner.id(), operation.id),

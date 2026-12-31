@@ -1,0 +1,2947 @@
+{
+  "syntheticOnly": true,
+  "runs": [
+    {
+      "ready": true,
+      "artifactBytes": 65536,
+      "captureMs": 2.684,
+      "mappedAndTouchedForMeasurement": false,
+      "digest": "6985f159069f3d89caa52bcc63effc5e22b126572458f5425a2ab3335909fdc7",
+      "descriptorsWhileHeld": 5,
+      "backingStorage": "memfd RAM/swap, even when unmapped",
+      "repetition": 1,
+      "workerElapsedSeconds": 0.427,
+      "exitCode": 0,
+      "samples": [
+        {
+          "rootPid": 2462112,
+          "capturedAt": "2026-12-30T16:56:52+00:00",
+          "processes": [
+            {
+              "pid": 2462112,
+              "ppid": 2462111,
+              "startTicks": 19300175,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 20762624,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 11124736,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.02,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 20762624,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 11124736,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.02,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462112,
+          "capturedAt": "2026-12-30T16:56:52+00:00",
+          "processes": [
+            {
+              "pid": 2462112,
+              "ppid": 2462111,
+              "startTicks": 19300175,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 20762624,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 11111424,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.02,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 20762624,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 11111424,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.02,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462112,
+          "capturedAt": "2026-12-30T16:56:52+00:00",
+          "processes": [
+            {
+              "pid": 2462112,
+              "ppid": 2462111,
+              "startTicks": 19300175,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 20762624,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 11111424,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.02,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 20762624,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 11111424,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.02,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        }
+      ],
+      "processReaped": true,
+      "temporaryRootsRemoved": true
+    },
+    {
+      "ready": true,
+      "artifactBytes": 65536,
+      "captureMs": 3.864,
+      "mappedAndTouchedForMeasurement": false,
+      "digest": "6985f159069f3d89caa52bcc63effc5e22b126572458f5425a2ab3335909fdc7",
+      "descriptorsWhileHeld": 5,
+      "backingStorage": "memfd RAM/swap, even when unmapped",
+      "repetition": 2,
+      "workerElapsedSeconds": 0.427,
+      "exitCode": 0,
+      "samples": [
+        {
+          "rootPid": 2462118,
+          "capturedAt": "2026-12-30T16:56:53+00:00",
+          "processes": [
+            {
+              "pid": 2462118,
+              "ppid": 2462111,
+              "startTicks": 19300218,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 20795392,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 11142144,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.03,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 20795392,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 11142144,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.03,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462118,
+          "capturedAt": "2026-12-30T16:56:53+00:00",
+          "processes": [
+            {
+              "pid": 2462118,
+              "ppid": 2462111,
+              "startTicks": 19300218,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 20795392,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 11142144,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.03,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 20795392,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 11142144,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.03,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462118,
+          "capturedAt": "2026-12-30T16:56:53+00:00",
+          "processes": [
+            {
+              "pid": 2462118,
+              "ppid": 2462111,
+              "startTicks": 19300218,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 20795392,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 11142144,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.03,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 20795392,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 11142144,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.03,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        }
+      ],
+      "processReaped": true,
+      "temporaryRootsRemoved": true
+    },
+    {
+      "ready": true,
+      "artifactBytes": 65536,
+      "captureMs": 3.825,
+      "mappedAndTouchedForMeasurement": false,
+      "digest": "6985f159069f3d89caa52bcc63effc5e22b126572458f5425a2ab3335909fdc7",
+      "descriptorsWhileHeld": 5,
+      "backingStorage": "memfd RAM/swap, even when unmapped",
+      "repetition": 3,
+      "workerElapsedSeconds": 0.418,
+      "exitCode": 0,
+      "samples": [
+        {
+          "rootPid": 2462126,
+          "capturedAt": "2026-12-30T16:56:53+00:00",
+          "processes": [
+            {
+              "pid": 2462126,
+              "ppid": 2462111,
+              "startTicks": 19300260,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 20770816,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 11109376,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.02,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 20770816,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 11109376,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.02,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462126,
+          "capturedAt": "2026-12-30T16:56:53+00:00",
+          "processes": [
+            {
+              "pid": 2462126,
+              "ppid": 2462111,
+              "startTicks": 19300260,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 20770816,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 11109376,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.02,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 20770816,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 11109376,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.02,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462126,
+          "capturedAt": "2026-12-30T16:56:53+00:00",
+          "processes": [
+            {
+              "pid": 2462126,
+              "ppid": 2462111,
+              "startTicks": 19300260,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 20770816,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 11109376,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.02,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 20770816,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 11109376,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.02,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        }
+      ],
+      "processReaped": true,
+      "temporaryRootsRemoved": true
+    },
+    {
+      "ready": true,
+      "artifactBytes": 65536,
+      "captureMs": 3.284,
+      "mappedAndTouchedForMeasurement": true,
+      "digest": "6985f159069f3d89caa52bcc63effc5e22b126572458f5425a2ab3335909fdc7",
+      "descriptorsWhileHeld": 6,
+      "backingStorage": "memfd RAM/swap, even when unmapped",
+      "repetition": 1,
+      "workerElapsedSeconds": 0.448,
+      "exitCode": 0,
+      "samples": [
+        {
+          "rootPid": 2462150,
+          "capturedAt": "2026-12-30T16:56:53+00:00",
+          "processes": [
+            {
+              "pid": 2462150,
+              "ppid": 2462111,
+              "startTicks": 19300302,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 20824064,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 11198464,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.03,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 20824064,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 11198464,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.03,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462150,
+          "capturedAt": "2026-12-30T16:56:54+00:00",
+          "processes": [
+            {
+              "pid": 2462150,
+              "ppid": 2462111,
+              "startTicks": 19300302,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 20824064,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 11198464,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.03,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 20824064,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 11198464,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.03,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462150,
+          "capturedAt": "2026-12-30T16:56:54+00:00",
+          "processes": [
+            {
+              "pid": 2462150,
+              "ppid": 2462111,
+              "startTicks": 19300302,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 20824064,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 11198464,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.03,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 20824064,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 11198464,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.03,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        }
+      ],
+      "processReaped": true,
+      "temporaryRootsRemoved": true
+    },
+    {
+      "ready": true,
+      "artifactBytes": 65536,
+      "captureMs": 3.376,
+      "mappedAndTouchedForMeasurement": true,
+      "digest": "6985f159069f3d89caa52bcc63effc5e22b126572458f5425a2ab3335909fdc7",
+      "descriptorsWhileHeld": 6,
+      "backingStorage": "memfd RAM/swap, even when unmapped",
+      "repetition": 2,
+      "workerElapsedSeconds": 0.528,
+      "exitCode": 0,
+      "samples": [
+        {
+          "rootPid": 2462158,
+          "capturedAt": "2026-12-30T16:56:54+00:00",
+          "processes": [
+            {
+              "pid": 2462158,
+              "ppid": 2462111,
+              "startTicks": 19300347,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 20852736,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 11211776,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.05,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 20852736,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 11211776,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.05,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462158,
+          "capturedAt": "2026-12-30T16:56:54+00:00",
+          "processes": [
+            {
+              "pid": 2462158,
+              "ppid": 2462111,
+              "startTicks": 19300347,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 20852736,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 11211776,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.05,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 20852736,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 11211776,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.05,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462158,
+          "capturedAt": "2026-12-30T16:56:54+00:00",
+          "processes": [
+            {
+              "pid": 2462158,
+              "ppid": 2462111,
+              "startTicks": 19300347,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 20852736,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 11211776,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.05,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 20852736,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 11211776,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.05,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        }
+      ],
+      "processReaped": true,
+      "temporaryRootsRemoved": true
+    },
+    {
+      "ready": true,
+      "artifactBytes": 65536,
+      "captureMs": 3.317,
+      "mappedAndTouchedForMeasurement": true,
+      "digest": "6985f159069f3d89caa52bcc63effc5e22b126572458f5425a2ab3335909fdc7",
+      "descriptorsWhileHeld": 6,
+      "backingStorage": "memfd RAM/swap, even when unmapped",
+      "repetition": 3,
+      "workerElapsedSeconds": 0.456,
+      "exitCode": 0,
+      "samples": [
+        {
+          "rootPid": 2462186,
+          "capturedAt": "2026-12-30T16:56:54+00:00",
+          "processes": [
+            {
+              "pid": 2462186,
+              "ppid": 2462111,
+              "startTicks": 19300400,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 20811776,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 11108352,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.03,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 20811776,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 11108352,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.03,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462186,
+          "capturedAt": "2026-12-30T16:56:55+00:00",
+          "processes": [
+            {
+              "pid": 2462186,
+              "ppid": 2462111,
+              "startTicks": 19300400,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 20811776,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 10970112,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.03,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 20811776,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 10970112,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.03,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462186,
+          "capturedAt": "2026-12-30T16:56:55+00:00",
+          "processes": [
+            {
+              "pid": 2462186,
+              "ppid": 2462111,
+              "startTicks": 19300400,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 20811776,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 11200512,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.03,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 20811776,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 11200512,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.03,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        }
+      ],
+      "processReaped": true,
+      "temporaryRootsRemoved": true
+    },
+    {
+      "ready": true,
+      "artifactBytes": 16777216,
+      "captureMs": 26.974,
+      "mappedAndTouchedForMeasurement": false,
+      "digest": "856a9e7ea5a0e5fbbac700d181fb9a6dcc9895070a62a05969ecdaa808416e2a",
+      "descriptorsWhileHeld": 5,
+      "backingStorage": "memfd RAM/swap, even when unmapped",
+      "repetition": 1,
+      "workerElapsedSeconds": 0.483,
+      "exitCode": 0,
+      "samples": [
+        {
+          "rootPid": 2462248,
+          "capturedAt": "2026-12-30T16:56:55+00:00",
+          "processes": [
+            {
+              "pid": 2462248,
+              "ppid": 2462111,
+              "startTicks": 19300445,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 23760896,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 14119936,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.07,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 23760896,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 14119936,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.07,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462248,
+          "capturedAt": "2026-12-30T16:56:55+00:00",
+          "processes": [
+            {
+              "pid": 2462248,
+              "ppid": 2462111,
+              "startTicks": 19300445,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 23760896,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 14119936,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.07,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 23760896,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 14119936,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.07,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462248,
+          "capturedAt": "2026-12-30T16:56:55+00:00",
+          "processes": [
+            {
+              "pid": 2462248,
+              "ppid": 2462111,
+              "startTicks": 19300445,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 23760896,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 14119936,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.07,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 23760896,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 14119936,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.07,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        }
+      ],
+      "processReaped": true,
+      "temporaryRootsRemoved": true
+    },
+    {
+      "ready": true,
+      "artifactBytes": 16777216,
+      "captureMs": 27.649,
+      "mappedAndTouchedForMeasurement": false,
+      "digest": "856a9e7ea5a0e5fbbac700d181fb9a6dcc9895070a62a05969ecdaa808416e2a",
+      "descriptorsWhileHeld": 5,
+      "backingStorage": "memfd RAM/swap, even when unmapped",
+      "repetition": 2,
+      "workerElapsedSeconds": 0.512,
+      "exitCode": 0,
+      "samples": [
+        {
+          "rootPid": 2462274,
+          "capturedAt": "2026-12-30T16:56:55+00:00",
+          "processes": [
+            {
+              "pid": 2462274,
+              "ppid": 2462111,
+              "startTicks": 19300494,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 23883776,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 14258176,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.07,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 23883776,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 14258176,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.07,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462274,
+          "capturedAt": "2026-12-30T16:56:56+00:00",
+          "processes": [
+            {
+              "pid": 2462274,
+              "ppid": 2462111,
+              "startTicks": 19300494,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 23883776,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 14258176,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.07,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 23883776,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 14258176,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.07,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462274,
+          "capturedAt": "2026-12-30T16:56:56+00:00",
+          "processes": [
+            {
+              "pid": 2462274,
+              "ppid": 2462111,
+              "startTicks": 19300494,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 23883776,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 14258176,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.07,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 23883776,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 14258176,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.07,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        }
+      ],
+      "processReaped": true,
+      "temporaryRootsRemoved": true
+    },
+    {
+      "ready": true,
+      "artifactBytes": 16777216,
+      "captureMs": 27.511,
+      "mappedAndTouchedForMeasurement": false,
+      "digest": "856a9e7ea5a0e5fbbac700d181fb9a6dcc9895070a62a05969ecdaa808416e2a",
+      "descriptorsWhileHeld": 5,
+      "backingStorage": "memfd RAM/swap, even when unmapped",
+      "repetition": 3,
+      "workerElapsedSeconds": 0.504,
+      "exitCode": 0,
+      "samples": [
+        {
+          "rootPid": 2462301,
+          "capturedAt": "2026-12-30T16:56:56+00:00",
+          "processes": [
+            {
+              "pid": 2462301,
+              "ppid": 2462111,
+              "startTicks": 19300545,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 24686592,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 15054848,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.07,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 24686592,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 15054848,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.07,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462301,
+          "capturedAt": "2026-12-30T16:56:56+00:00",
+          "processes": [
+            {
+              "pid": 2462301,
+              "ppid": 2462111,
+              "startTicks": 19300545,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 24686592,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 15054848,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.07,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 24686592,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 15054848,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.07,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462301,
+          "capturedAt": "2026-12-30T16:56:56+00:00",
+          "processes": [
+            {
+              "pid": 2462301,
+              "ppid": 2462111,
+              "startTicks": 19300545,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 24686592,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 15054848,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.07,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 24686592,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 15054848,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.07,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        }
+      ],
+      "processReaped": true,
+      "temporaryRootsRemoved": true
+    },
+    {
+      "ready": true,
+      "artifactBytes": 16777216,
+      "captureMs": 28.022,
+      "mappedAndTouchedForMeasurement": true,
+      "digest": "856a9e7ea5a0e5fbbac700d181fb9a6dcc9895070a62a05969ecdaa808416e2a",
+      "descriptorsWhileHeld": 6,
+      "backingStorage": "memfd RAM/swap, even when unmapped",
+      "repetition": 1,
+      "workerElapsedSeconds": 0.524,
+      "exitCode": 0,
+      "samples": [
+        {
+          "rootPid": 2462308,
+          "capturedAt": "2026-12-30T16:56:56+00:00",
+          "processes": [
+            {
+              "pid": 2462308,
+              "ppid": 2462111,
+              "startTicks": 19300595,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 40542208,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 30898176,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.07,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 40542208,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 30898176,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.07,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462308,
+          "capturedAt": "2026-12-30T16:56:57+00:00",
+          "processes": [
+            {
+              "pid": 2462308,
+              "ppid": 2462111,
+              "startTicks": 19300595,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 40542208,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 30898176,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.07,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 40542208,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 30898176,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.07,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462308,
+          "capturedAt": "2026-12-30T16:56:57+00:00",
+          "processes": [
+            {
+              "pid": 2462308,
+              "ppid": 2462111,
+              "startTicks": 19300595,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 40542208,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 30898176,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.07,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 40542208,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 30898176,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.07,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        }
+      ],
+      "processReaped": true,
+      "temporaryRootsRemoved": true
+    },
+    {
+      "ready": true,
+      "artifactBytes": 16777216,
+      "captureMs": 26.325,
+      "mappedAndTouchedForMeasurement": true,
+      "digest": "856a9e7ea5a0e5fbbac700d181fb9a6dcc9895070a62a05969ecdaa808416e2a",
+      "descriptorsWhileHeld": 6,
+      "backingStorage": "memfd RAM/swap, even when unmapped",
+      "repetition": 2,
+      "workerElapsedSeconds": 0.538,
+      "exitCode": 0,
+      "samples": [
+        {
+          "rootPid": 2462350,
+          "capturedAt": "2026-12-30T16:56:57+00:00",
+          "processes": [
+            {
+              "pid": 2462350,
+              "ppid": 2462111,
+              "startTicks": 19300648,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 40558592,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 30930944,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.05,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 40558592,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 30930944,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.05,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462350,
+          "capturedAt": "2026-12-30T16:56:57+00:00",
+          "processes": [
+            {
+              "pid": 2462350,
+              "ppid": 2462111,
+              "startTicks": 19300648,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 40558592,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 30930944,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.05,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 40558592,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 30930944,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.05,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462350,
+          "capturedAt": "2026-12-30T16:56:57+00:00",
+          "processes": [
+            {
+              "pid": 2462350,
+              "ppid": 2462111,
+              "startTicks": 19300648,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 40558592,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 30930944,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.05,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 40558592,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 30930944,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.05,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        }
+      ],
+      "processReaped": true,
+      "temporaryRootsRemoved": true
+    },
+    {
+      "ready": true,
+      "artifactBytes": 16777216,
+      "captureMs": 31.477,
+      "mappedAndTouchedForMeasurement": true,
+      "digest": "856a9e7ea5a0e5fbbac700d181fb9a6dcc9895070a62a05969ecdaa808416e2a",
+      "descriptorsWhileHeld": 6,
+      "backingStorage": "memfd RAM/swap, even when unmapped",
+      "repetition": 3,
+      "workerElapsedSeconds": 0.566,
+      "exitCode": 0,
+      "samples": [
+        {
+          "rootPid": 2462376,
+          "capturedAt": "2026-12-30T16:56:57+00:00",
+          "processes": [
+            {
+              "pid": 2462376,
+              "ppid": 2462111,
+              "startTicks": 19300702,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 40534016,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 30918656,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.06,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 40534016,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 30918656,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.06,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462376,
+          "capturedAt": "2026-12-30T16:56:58+00:00",
+          "processes": [
+            {
+              "pid": 2462376,
+              "ppid": 2462111,
+              "startTicks": 19300702,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 40534016,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 30918656,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.06,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 40534016,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 30918656,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.06,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462376,
+          "capturedAt": "2026-12-30T16:56:58+00:00",
+          "processes": [
+            {
+              "pid": 2462376,
+              "ppid": 2462111,
+              "startTicks": 19300702,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 40534016,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 30918656,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.06,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 40534016,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 30918656,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.06,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        }
+      ],
+      "processReaped": true,
+      "temporaryRootsRemoved": true
+    },
+    {
+      "ready": true,
+      "artifactBytes": 335544320,
+      "captureMs": 632.894,
+      "mappedAndTouchedForMeasurement": false,
+      "digest": "a38313c612a2952e9982333e58e008009c4a6aa0aa0271f134ab54731466d951",
+      "descriptorsWhileHeld": 5,
+      "backingStorage": "memfd RAM/swap, even when unmapped",
+      "repetition": 1,
+      "workerElapsedSeconds": 1.244,
+      "exitCode": 0,
+      "samples": [
+        {
+          "rootPid": 2462433,
+          "capturedAt": "2026-12-30T16:56:59+00:00",
+          "processes": [
+            {
+              "pid": 2462433,
+              "ppid": 2462111,
+              "startTicks": 19300758,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 23748608,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 14123008,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.68,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 23748608,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 14123008,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.68,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462433,
+          "capturedAt": "2026-12-30T16:56:59+00:00",
+          "processes": [
+            {
+              "pid": 2462433,
+              "ppid": 2462111,
+              "startTicks": 19300758,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 23748608,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 14123008,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.68,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 23748608,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 14123008,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.68,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462433,
+          "capturedAt": "2026-12-30T16:56:59+00:00",
+          "processes": [
+            {
+              "pid": 2462433,
+              "ppid": 2462111,
+              "startTicks": 19300758,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 23748608,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 14123008,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.68,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 23748608,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 14123008,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.68,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        }
+      ],
+      "processReaped": true,
+      "temporaryRootsRemoved": true
+    },
+    {
+      "ready": true,
+      "artifactBytes": 335544320,
+      "captureMs": 650.33,
+      "mappedAndTouchedForMeasurement": false,
+      "digest": "a38313c612a2952e9982333e58e008009c4a6aa0aa0271f134ab54731466d951",
+      "descriptorsWhileHeld": 5,
+      "backingStorage": "memfd RAM/swap, even when unmapped",
+      "repetition": 2,
+      "workerElapsedSeconds": 1.368,
+      "exitCode": 0,
+      "samples": [
+        {
+          "rootPid": 2462454,
+          "capturedAt": "2026-12-30T16:57:00+00:00",
+          "processes": [
+            {
+              "pid": 2462454,
+              "ppid": 2462111,
+              "startTicks": 19300883,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 23752704,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 14110720,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.74,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 23752704,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 14110720,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.74,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462454,
+          "capturedAt": "2026-12-30T16:57:00+00:00",
+          "processes": [
+            {
+              "pid": 2462454,
+              "ppid": 2462111,
+              "startTicks": 19300883,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 23752704,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 14110720,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.74,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 23752704,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 14110720,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.74,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462454,
+          "capturedAt": "2026-12-30T16:57:00+00:00",
+          "processes": [
+            {
+              "pid": 2462454,
+              "ppid": 2462111,
+              "startTicks": 19300883,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 23752704,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 14110720,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 0.74,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 23752704,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 14110720,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 0.74,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        }
+      ],
+      "processReaped": true,
+      "temporaryRootsRemoved": true
+    },
+    {
+      "ready": true,
+      "artifactBytes": 335544320,
+      "captureMs": 1103.922,
+      "mappedAndTouchedForMeasurement": false,
+      "digest": "a38313c612a2952e9982333e58e008009c4a6aa0aa0271f134ab54731466d951",
+      "descriptorsWhileHeld": 5,
+      "backingStorage": "memfd RAM/swap, even when unmapped",
+      "repetition": 3,
+      "workerElapsedSeconds": 1.969,
+      "exitCode": 0,
+      "samples": [
+        {
+          "rootPid": 2462491,
+          "capturedAt": "2026-12-30T16:57:02+00:00",
+          "processes": [
+            {
+              "pid": 2462491,
+              "ppid": 2462111,
+              "startTicks": 19301020,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 23785472,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 14146560,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 1.12,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 23785472,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 14146560,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 1.12,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462491,
+          "capturedAt": "2026-12-30T16:57:02+00:00",
+          "processes": [
+            {
+              "pid": 2462491,
+              "ppid": 2462111,
+              "startTicks": 19301020,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 23785472,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 14146560,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 1.12,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 23785472,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 14146560,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 1.12,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462491,
+          "capturedAt": "2026-12-30T16:57:02+00:00",
+          "processes": [
+            {
+              "pid": 2462491,
+              "ppid": 2462111,
+              "startTicks": 19301020,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 23785472,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 14146560,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 1.12,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 23785472,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 14146560,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 1.12,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        }
+      ],
+      "processReaped": true,
+      "temporaryRootsRemoved": true
+    },
+    {
+      "ready": true,
+      "artifactBytes": 335544320,
+      "captureMs": 1462.154,
+      "mappedAndTouchedForMeasurement": true,
+      "digest": "a38313c612a2952e9982333e58e008009c4a6aa0aa0271f134ab54731466d951",
+      "descriptorsWhileHeld": 6,
+      "backingStorage": "memfd RAM/swap, even when unmapped",
+      "repetition": 1,
+      "workerElapsedSeconds": 2.758,
+      "exitCode": 0,
+      "samples": [
+        {
+          "rootPid": 2462512,
+          "capturedAt": "2026-12-30T16:57:05+00:00",
+          "processes": [
+            {
+              "pid": 2462512,
+              "ppid": 2462111,
+              "startTicks": 19301217,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 359309312,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 349551616,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 1.77,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 359309312,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 349551616,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 1.77,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462512,
+          "capturedAt": "2026-12-30T16:57:05+00:00",
+          "processes": [
+            {
+              "pid": 2462512,
+              "ppid": 2462111,
+              "startTicks": 19301217,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 359309312,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 349686784,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 1.77,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 359309312,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 349686784,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 1.77,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462512,
+          "capturedAt": "2026-12-30T16:57:05+00:00",
+          "processes": [
+            {
+              "pid": 2462512,
+              "ppid": 2462111,
+              "startTicks": 19301217,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 359309312,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 349686784,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 1.77,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 359309312,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 349686784,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 1.77,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        }
+      ],
+      "processReaped": true,
+      "temporaryRootsRemoved": true
+    },
+    {
+      "ready": true,
+      "artifactBytes": 335544320,
+      "captureMs": 1366.8,
+      "mappedAndTouchedForMeasurement": true,
+      "digest": "a38313c612a2952e9982333e58e008009c4a6aa0aa0271f134ab54731466d951",
+      "descriptorsWhileHeld": 6,
+      "backingStorage": "memfd RAM/swap, even when unmapped",
+      "repetition": 2,
+      "workerElapsedSeconds": 2.485,
+      "exitCode": 0,
+      "samples": [
+        {
+          "rootPid": 2462609,
+          "capturedAt": "2026-12-30T16:57:07+00:00",
+          "processes": [
+            {
+              "pid": 2462609,
+              "ppid": 2462111,
+              "startTicks": 19301493,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 359333888,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 349659136,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 1.54,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 359333888,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 349659136,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 1.54,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462609,
+          "capturedAt": "2026-12-30T16:57:07+00:00",
+          "processes": [
+            {
+              "pid": 2462609,
+              "ppid": 2462111,
+              "startTicks": 19301493,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 359333888,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 349659136,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 1.54,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 359333888,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 349659136,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 1.54,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462609,
+          "capturedAt": "2026-12-30T16:57:08+00:00",
+          "processes": [
+            {
+              "pid": 2462609,
+              "ppid": 2462111,
+              "startTicks": 19301493,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 359333888,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 349659136,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 1.54,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 359333888,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 349659136,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 1.54,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        }
+      ],
+      "processReaped": true,
+      "temporaryRootsRemoved": true
+    },
+    {
+      "ready": true,
+      "artifactBytes": 335544320,
+      "captureMs": 1097.133,
+      "mappedAndTouchedForMeasurement": true,
+      "digest": "a38313c612a2952e9982333e58e008009c4a6aa0aa0271f134ab54731466d951",
+      "descriptorsWhileHeld": 6,
+      "backingStorage": "memfd RAM/swap, even when unmapped",
+      "repetition": 3,
+      "workerElapsedSeconds": 1.826,
+      "exitCode": 0,
+      "samples": [
+        {
+          "rootPid": 2462732,
+          "capturedAt": "2026-12-30T16:57:09+00:00",
+          "processes": [
+            {
+              "pid": 2462732,
+              "ppid": 2462111,
+              "startTicks": 19301742,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 359395328,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 349673472,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 1.19,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 359395328,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 349673472,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 1.19,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462732,
+          "capturedAt": "2026-12-30T16:57:09+00:00",
+          "processes": [
+            {
+              "pid": 2462732,
+              "ppid": 2462111,
+              "startTicks": 19301742,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 359395328,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 349673472,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 1.19,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 359395328,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 349673472,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 1.19,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        },
+        {
+          "rootPid": 2462732,
+          "capturedAt": "2026-12-30T16:57:09+00:00",
+          "processes": [
+            {
+              "pid": 2462732,
+              "ppid": 2462111,
+              "startTicks": 19301742,
+              "measurements": [
+                {
+                  "name": "rss",
+                  "value": 359395328,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "pss",
+                  "value": 349673472,
+                  "unit": "bytes"
+                },
+                {
+                  "name": "cpu_seconds",
+                  "value": 1.19,
+                  "unit": "s"
+                }
+              ],
+              "unavailable": {}
+            }
+          ],
+          "aggregates": [
+            {
+              "name": "rss_sum",
+              "value": 359395328,
+              "unit": "bytes"
+            },
+            {
+              "name": "pss_sum",
+              "value": 349673472,
+              "unit": "bytes"
+            },
+            {
+              "name": "cpu_seconds_sum",
+              "value": 1.19,
+              "unit": "s"
+            }
+          ],
+          "unavailable": {},
+          "windowCount": 0,
+          "rssNote": "rss_sum can double-count shared pages; compare PSS when complete."
+        }
+      ],
+      "processReaped": true,
+      "temporaryRootsRemoved": true
+    }
+  ],
+  "sampling": "three samples after ready per worker; mapped mode deliberately touches the image; source generation excluded from captureMs",
+  "experimentalBounds": {
+    "maxArtifactBytes": 402653184,
+    "workerAddressSpaceBytes": 1610612736,
+    "workerCpuSoftSeconds": 15,
+    "workerFileBytes": 536870912
+  },
+  "probeSha256": "a1b700d5e44506f8680c7b222f4dcef5c6f085d1ec5c26f3885b46561df6bd16"
+}

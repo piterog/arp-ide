@@ -1,4 +1,5 @@
 # Editor e workspace
+
 Monaco gerencia modelos por URI; abas, grupos, sessões, arquivos e recuperação são responsabilidade do ArP. Sincronizar mudanças com LSP, preservar encoding/EOL, detectar arquivos externos e conflitos de salvamento. Não perder buffers ao trocar projeto. Explorer virtualizado, operações explícitas e Git decorations. Na árvore, cada arquivo e pasta tem um ícone do Material Icon Theme por nome ou extensão (ADR 025), e o que `.gitignore`, `.ignore` ou `.git/info/exclude` ignora aparece esmaecido e é anunciado como "ignorado", mesmo sem confiança, porque a leitura não executa Git. Uma janela por projeto; favoritos e recentes. Busca textual embutida (ADR 024) com regex, filtros, gitignore, streaming/cancelamento; busca de nomes e símbolos separada. Critérios: abrir/salvar/copiar/mover arquivo de fixture, restaurar sessão, pesquisar e navegar para linha; recuperar buffer após falha simulada sem sobrescrever mudança externa.
 
 O editor também permite comparar dois caminhos relativos do workspace em uma visualização Monaco
@@ -10,7 +11,7 @@ libera os modelos. Comparação entre versões Git ainda não integra esse fluxo
 ## Entrega 002 no Fedora
 
 No Fedora, `arpi .` escolhe o diretório atual para a janela principal e
-`arpi caminho` escolhe outra pasta. A [ADR 018](../decisions/018-alvo-composer.md) atualiza a abertura da ADR 017. A janela mostra a pasta e o alvo detectado pelo Composer. É possível adiar a escolha e abrir arquivos com a análise pendente. Fechar o projeto volta à tela inicial. O título da janela é `branch · pasta — ArP`, com `●` quando há alterações não salvas. A branch só aparece em workspace confiável. O lançador declara `StartupWMClass=arpi` para o GNOME associar o ícone.
+`arpi caminho` escolhe outra pasta. A [ADR 018](../decisions/018-alvo-composer.md) atualiza a abertura da ADR 017. A janela mostra a pasta e o alvo detectado pelo Composer. É possível adiar a escolha e abrir arquivos com a análise pendente. Fechar o projeto volta à tela inicial. O título da janela é `branch · pasta — ArP`, com `●` quando há alterações não salvas. A branch só aparece em workspace confiável. O lançador declara `StartupWMClass=arpi` para o GNOME associar o ícone. Ao executar `arpi` em um terminal no Fedora, o comando valida a pasta e inicia a IDE em uma sessão independente; o prompt retorna e fechar o terminal não encerra a IDE.
 
 Cada janela possui uma coleção de até 128 documentos e oito leituras simultâneas.
 Cada aba mantém modelo Monaco e posição. Só a aba ativa mantém a superfície de edição.
@@ -47,6 +48,36 @@ e Esc para sair. Os itens indisponíveis mostram o motivo ao receber foco. **Exi
 mostra Ctrl+Shift+G para Git e Ctrl+Shift+T para terminal. Os dois alternam a visibilidade.
 Atualizar o Git e iniciar uma sessão de terminal exigem confiança e ação explícita.
 **Sobre** mostra a versão da configuração Tauri, inclusive na tela inicial.
+
+## Inventário para macOS (T039)
+
+O registro atual rejeita eventos com `metaKey`, portanto Command+S e as demais
+combinações com Command não são atalhos do registro hoje. Ele usa Control nas
+combinações abaixo também quando executado no macOS; isso ainda não foi validado no
+WKWebView nem equivale à convenção de atalhos do Mac. A adaptação é trabalho de T040.
+
+| Comando                         | Combinação atual                         | Contexto                                                                   |
+| ------------------------------- | ---------------------------------------- | -------------------------------------------------------------------------- |
+| Salvar; abrir arquivo; recentes | Ctrl+S; Ctrl+P; Ctrl+E                   | Área de trabalho e editor                                                  |
+| Busca; Git; terminal            | Ctrl+Shift+F; Ctrl+Shift+G; Ctrl+Shift+T | Área de trabalho e editor; terminal também recebe o último                 |
+| Definição; referências          | Ctrl+B; Alt+F7                           | Editor                                                                     |
+| Voltar; revisão de commit; IA   | Alt+Esquerda; Ctrl+K; Ctrl+Alt+I         | Voltar e IA na área de trabalho/editor; revisão apenas na área de trabalho |
+
+Antes de substituir Control por Command, verificar conflitos com os atalhos nativos de
+edição e janela, Monaco, terminal, menus e IME. Preservar os atalhos de digitação e
+composição; uma tecla já consumida não deve executar novamente. Testes unitários
+documentam o comportamento atual e a detecção de duplicatas, mas a escolha dos atalhos
+e sua entrega pelo sistema precisam de validação no Mac real em T041.
+
+Uma substituição mecânica criaria conflitos com os atalhos padrão descritos pela
+[Apple](https://developer.apple.com/design/human-interface-guidelines/keyboards/):
+Command+P imprime, Command+E usa a seleção na busca, Shift+Command+G procura a
+ocorrência anterior e Command+B aplica negrito. Command+S corresponde a salvar.
+Além disso, Control+K tem significado de edição de texto no macOS segundo o
+[suporte Apple](https://support.apple.com/en-us/102650); o registro atual só o
+intercepta fora dos campos e do editor. Essas colisões são pontos de decisão para
+T040, não uma atribuição aprovada. Copiar, colar, desfazer, fechar e atalhos de
+sistema também devem continuar disponíveis nos contextos relevantes.
 
 ## Serviço de busca e watch da PoC — T038
 

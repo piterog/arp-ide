@@ -1,0 +1,17 @@
+[
+  {
+    "case": "optimized-python-refused",
+    "passed": true,
+    "observedExitCode": 1
+  },
+  {
+    "case": "oversized-worker-refused",
+    "passed": true,
+    "observedExitCode": 2
+  },
+  {
+    "case": "unsupported-mode-combination-refused",
+    "passed": true,
+    "observedExitCode": 2
+  }
+]

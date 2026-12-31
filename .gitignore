@@ -3,6 +3,7 @@ node_modules/
 dist/
 coverage/
 src-tauri/target/
+tools/jamirx/target/
 src-tauri/gen/
 
 # Ferramentas e dados gerados localmente

@@ -1,0 +1,28 @@
+{
+  "status": "failed",
+  "exitCode": 1,
+  "cases": [
+    "claude:status-alone-does-not-authorize",
+    "claude:schema-refuses-missing-permit-and-execution-parameters",
+    "claude:selection-mismatch-consumes-attempt",
+    "claude:wrong-token-consumes-attempt",
+    "claude:saved-selection-rechecked",
+    "claude:trust-generation-refuses-regrant",
+    "claude:index-changed-before-execution",
+    "claude:cross-window-refused-owner-can-generate-once",
+    "claude:other-workspace-readable-cannot-cancel-owner",
+    "claude:inflight-discard-collected-no-usable-late-answer",
+    "claude:inflight-cancel-collected-no-usable-late-answer",
+    "claude:inflight-revoke-collected-no-usable-late-answer",
+    "claude:inflight-rules-collected-no-usable-late-answer",
+    "claude:inflight-index-collected-no-usable-late-answer"
+  ],
+  "passedCases": 14,
+  "cleanupErrors": [],
+  "cleaned": true,
+  "realCliExecuted": false,
+  "normalReleasePreserved": true,
+  "normalReleaseSha256": "f6a03aad0e6a60d3bdf9730c3977a8174a998e4722269ecd87fa501a89b02c6f",
+  "fixtureBinarySha256": "117dac96051d46f2f281c1f9f55e6aa37b8d8773011859907a155bd57f5bd741",
+  "seconds": 28.76
+}

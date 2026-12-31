@@ -2,6 +2,10 @@
 
 Git CLI com cwd de repositório validado e argumentos separados. Status estável (porcelain), diff staged/unstaged, visualização lado a lado Monaco, stage/unstage, commit, pull/push/fetch, branches, histórico básico. Reutilizar autenticação do sistema (SSH/credential helper), mostrar erros e conflitos, nunca registrar credenciais. Descarte e operações destrutivas com confirmação; sem force push automático. Commit & push deve relatar sucesso parcial caso push falhe. Operações serializadas por repo quando necessário. IA recebe apenas diff autorizado e regras do projeto (AI.md). Testar com repos locais temporários e remote bare de fixture.
 
+O estado atual do Fetch está na seção **Fetch upstream · ADRs 028 e 045** abaixo.
+As seções identificadas como PoC registram o escopo histórico desse incremento;
+seus limites não substituem os contratos upstream posteriores.
+
 ## Serviço da PoC — T037
 
 `src-tauri/src/services/git.rs` aceita somente `GitRequest` com status, diff, stage, unstage,
@@ -16,6 +20,13 @@ de 60 s inclui a espera pelo repositório e todos os subprocessos da requisiçã
 de stdout/stderr tem limite de 4 MiB, com falha explícita ao exceder; diagnósticos redigidos têm
 um trecho de até 8192 caracteres com indicação de corte. Cancelamento/erro não presume rollback.
 `Commit` retorna o OID criado e `pushError` separadamente para preservar sucesso parcial.
+
+Na criação de commit, o backend consulta as opções de identidade de usuário, autor e committer,
+incluindo `user.useConfigOnly`, com a configuração da conta e do repositório, respeitando sua
+precedência. Apenas essas opções são passadas ao Git do commit, que continua sem carregar a configuração global
+ou de sistema. Valores ausentes deixam o Git informar o erro; não se usa identidade fictícia.
+Variáveis `GIT_*` da conta não são herdadas. Os limites estão na
+[ADR 044](../decisions/044-identidade-commit.md).
 
 A PoC configura no Rust um remoto bare local opcional, independente do `origin` do projeto.
 Pull/push usam a branch atual, sem force; pull permite merge e reporta conflitos. Não há
@@ -128,3 +139,142 @@ Não há stash, descarte automático ou force. Sessões e confirmações são de
 inválidas quando o estado observado muda. Se a recarga das branches falhar, por exemplo porque outro processo escreveu em `.git`
 durante a leitura, a UI descarta a lista e o token anteriores e pede nova atualização. A fixture desktop validou criação, troca e recusa com
 arquivo modificado em [evidência G05.4](../poc/evidence/git-branch-mutations.md). Conflitos simples de texto agora podem ser resolvidos pelo fluxo [G05.5 / ADR 013](../decisions/013-git-conflict-resolution.md). A UI exibe as três versões, permite editar o resultado completo, oferece prévia e exige confirmação explícita. O backend limita-se a arquivos regulares UTF-8 com estágios 1/2/3, valida novamente HEAD, índice, arquivo e confiança, e usa journal privado para recuperação. O journal é renomeado atomicamente para um tombstone antes da limpeza, que pode ser retomada após reinício. Se a escrita do `index.lock` falhar, o serviço compara o inode criado com o caminho antes de tentar remover o lock. Add/add, delete/modify, rename, binário, symlink, gitlink/submódulo, conflitos de modo e caminhos não representáveis são recusados; os endpoints de leitura e prévia também recusam IDs marcados como não suportados. Recuperação nunca sobrescreve estado divergente; detalhes e lacunas estão em [evidência G05.5](../poc/evidence/git-conflict-resolution.md).
+
+## Inventário para a 1.0 Fedora · 009
+
+Atualizado documentalmente na T062 em 30/12/2026, por conferência do código e das
+evidências T054–T060, sem executar nova bateria. O inventário inicial registrava Fetch
+e stash como ausentes de GitRequest; esse estado foi superado para Fetch pela ADR 045.
+O histórico da implementação e das provas anteriores permanece na
+[evidência 012](../evidence/012-fedora-1-0.md).
+
+| Capacidade | Estado observado | Limite para 1.0 |
+| --- | --- | --- |
+| Status, diff, stage/unstage por arquivo e commit | Operações e interface existentes | Seleção por trecho/linha e descarte ainda não estão no contrato. |
+| Pull/Push por upstream | Implementados segundo ADR 022; transportes sintéticos SSH/HTTPS na T058 e caminho positivo SSH real pela interface na T060 | Não comprova HTTPS real ou todas as configurações da conta; consolidação e aceite US1 pendentes. |
+| Fetch upstream | Disponível no serviço, IPC, painel e rodapé sob a ADR 045; T057 cobre dez casos sintéticos e T060 o caminho positivo SSH real pela interface | Só branches do remoto upstream; sem tags/prune. Limites de confiança e configuração descritos abaixo; não equivale ao aceite US1. |
+| Stash | Não consta em `GitRequest` | Necessita contrato, implementação e testes próprios; não decorre da disponibilização de Fetch. |
+| Histórico | Páginas dos ancestrais alcançáveis de HEAD, em leitura isolada | Branches divergentes/remotas e detalhes de commits ainda não são cobertos pelo fluxo atual. |
+| Branches | Consulta/comparação de branches locais; criação e troca com prévia | Listagem remota e cobertura acordada da 1.0 ainda exigem desenho. |
+| Conflitos | Resolução textual de arquivo regular com três estágios, sujeita à ADR 013 | Add/add, delete/modify, renomeações, binários e outros casos listados na ADR não são resolvidos por esse fluxo. |
+
+Estado inicial e escopo aprovado pelo proprietário: [spec 009](../../specs/009-fedora-git-ia-1-0/spec.md). Resultados de testes anteriores devem ser consultados nas evidências específicas acima; esta tabela não amplia o que foi demonstrado.
+
+## Fetch upstream · ADRs 028 e 045
+
+Os controles de Fetch, Pull e Push no rodapé e no painel compartilham o estado da
+sincronização. Durante uma operação, o botão correspondente mostra um indicador
+animado e os outros controles de sincronização e ações do painel que dependem do
+estado ocupado ficam bloqueados; cancelar continua disponível. Após
+sucesso, um check verde aparece por três segundos e desaparece com animação. Iniciar
+outra sincronização substitui o check pelo novo indicador. Erros e o aviso de
+reescrita de referências continuam visíveis, e o progresso e o resultado também são
+anunciados para tecnologias assistivas. A animação respeita movimento reduzido.
+
+O rodapé e o painel oferecem **Fetch** manual em workspace confiável. A ação busca
+branches do remoto upstream da branch atual; não busca tags, não remove referências
+remotas desaparecidas e não altera deliberadamente HEAD, branch local, índice ou
+arquivos. Refs remotas podem ser atualizadas após reescrita no servidor; a interface
+informa a reescrita e avisa que referências removidas podem permanecer visíveis.
+
+Pela [ADR 045](../decisions/045-fetch-git-sistema.md), Fetch usa Git e SSH do sistema
+com a configuração do projeto e da conta, inclusive includes. Em um projeto confiável,
+essas configurações podem alterar o destino ou executar comandos. A verificação local
+de mudanças não fixa a configuração, nem determina o endpoint final. O backend resolve
+o upstream e constrói a refspec; não aceita argumentos ou destino da interface. A
+operação mantém limite de 120 s, serialização, cancelamento e erro com possível
+alteração após início. Revogação não desfaz efeitos já ocorridos. Pull e Push continuam
+com sua política própria da ADR 022.
+
+O contrato da interface é `{ type: 'fetchUpstream' }`; o resultado de sucesso é
+`{ type: 'fetchCompleted', forced: boolean }`. Workspace e janela autorizados são
+conferidos no IPC; o backend resolve remoto/ref do upstream e monta o mapeamento
+`refs/heads/*` para `refs/remotes/<remoto>/*`. `forced` informa reescrita observada em
+referência remota, sem enumerar quais refs foram reescritas. Não há Fetch automático.
+
+O processo usa `/usr/bin/git`, remove variáveis GIT_* herdadas, define
+GIT_TERMINAL_PROMPT=0 e limita transportes a SSH, HTTPS e arquivo. Nesta operação,
+hooks e fsmonitor ficam desativados e alternateRefsCommand é fixado em /bin/false.
+Não há recursão em submódulos nem escrita deliberada de FETCH_HEAD, commit-graph ou
+manutenção automática. Isso não reproduz toda opção de uma sessão de terminal nem
+impede comandos escolhidos pelas demais configurações confiáveis.
+
+A revalidação detecta algumas mudanças de configuração local e branch/upstream, mas
+não fixa includes, configuração da conta, SSH ou endpoint. Não há confirmação de
+cada destino nem montagem privada de configuração no Fetch atual; as provas dessas
+alternativas nas ADRs 029/043 são históricas. Autenticação e política de chave de host
+ficam com Git/SSH e configuração da conta; não se copiam credenciais para o ArP.
+As restrições locais de Pull/Push da ADR 022 não se aplicam automaticamente ao Fetch.
+
+O validador preliminar recusa userinfo, query e fragmento HTTPS; em URLs SSH, recusa
+separador de senha mesmo quando vazia e nomes de usuário codificados com %. Ele não
+substitui controle do destino efetivamente usado pelo Git. Configurações confiáveis
+podem redirecionar a conexão após essa conferência.
+
+A saída combinada tem teto de 4 MiB e os diagnósticos redigidos até 8192 caracteres.
+O limite de 120 s inclui fila e subprocessos. Erro após início pode indicar alteração;
+revogação ou cancelamento não desfazem objetos ou refs já modificados. O watchdog IPC
+pode solicitar cancelamento no mesmo prazo, sem distinguir a causa no código CANCELLED.
+
+Validações registradas: T055 (ciclo de vida), T056 (feedback/teclado), T057 (sete casos
+SSH e três HTTPS do serviço em loopback) e T060 (dois Fetch pela interface com SSH real
+no repositório autorizado). Essas provas têm identidades e limites na evidência 012;
+não demonstram HTTPS real, todas as configurações possíveis ou aceite final da US1.
+
+
+## Seleção parcial · 009
+
+O cálculo de uma prévia por linhas existe somente em memória, com limites provisórios e
+recusa de combinações ambíguas perto de fim de arquivo sem newline. Ainda não há sessão de
+seleção na interface, stage/unstage parcial ou escrita de índice. A [ADR 030](../decisions/030-selecao-parcial-git.md)
+registra os controles e validações pendentes antes da disponibilização.
+
+## Revalidação de confiança e revisão observada · T054
+
+O serviço recusa geração de confiança divergente antes da execução e após espera na fila. A entrega IPC revalida respostas de sucesso; respostas mutáveis recusadas podem indicar alteração já ocorrida. Erros da operação são preservados. A revisão observada de stage/unstage é implementada separadamente pela [ADR 046 aprovada](../decisions/046-revalidacao-visao-git.md), conforme a seção seguinte.
+
+
+## Stage/unstage observado · ADR 046 aprovada
+
+O painel recebe revisão opaca no status e envia stage/unstage com essa revisão.
+Mudança de arquivo, índice, HEAD, confiança, nova consulta ou reutilização causam
+recusa antes da mutação e exigem atualizar e revisar. O IPC recusa as variantes
+legadas sem revisão; elas permanecem apenas para chamadas Rust internas.
+Captura indisponível mantém a lista de status, mas informa diagnóstico e não permite
+seleção. A primeira fatia aceita até 1000 entradas, 1 MiB por arquivo e 16 MiB totais;
+links e arquivos especiais impedem preparar a revisão. A revisão dura até dez minutos,
+é de uso único e só autoriza caminhos presentes na visão. Essas verificações não
+eliminam alterações externas depois da última conferência.
+
+
+## Ciclo de vida da sincronização · T055
+
+Fetch, Pull e Push compartilham prazo de serviço de 120 s contado antes da fila por
+repositório e coletor de grupo de processos. Provas com conexões locais paradas exercitam
+cancelamento, revogação e prazo integral para as três operações. Operações na mesma raiz
+aguardam; outro repositório continua utilizável. Erros após iniciar a sincronização podem
+indicar alteração; não há rollback presumido. O watchdog IPC solicita cancelamento ao
+expirar, então o diagnóstico pode ser Cancelled ou Timeout conforme o limite observado
+primeiro. Evidências e limites estão na seção T055 da evidência 012.
+
+## Feedback e teclado · T056
+
+Falhas de Fetch, Pull e Push preservam o aviso de possível alteração quando informado
+pelo backend. Falha ao solicitar cancelamento é um alerta e mantém o indicador até
+chegar o resultado real. TIMEOUT mantém o diagnóstico de prazo excedido; CANCELLED
+sem solicitação local é apresentado como interrupção cuja causa pode ser cancelamento,
+revogação ou limite de tempo. A interface não atribui uma causa que o contrato não informa.
+Os botões nativos admitem Tab e ativação por Enter/Espaço; o foco visível usa o estilo
+geral do workbench. Isso não equivale a validação de leitor de tela.
+
+
+## Transportes sintéticos de Pull/Push · T058
+
+A [fixture de loopback](../../scripts/poc/sync-loopback/README.md) validou 18 cenários
+do serviço sob a ADR 022: oito SSH e dez HTTPS. Inclui avanço, conflito textual no Pull,
+rejeição por divergência no Push, host desconhecido, autenticação ausente/recusada e
+certificado não confiável, com conferência de refs, HEAD, índice e arquivos.
+A prova usa credenciais e remotos temporários; não valida conta real, serviço externo
+ou desktop por esses transportes. Não altera as permissões de configuração do projeto.
+Resultados, identidade da revisão, limpeza e limites na seção T058 da
+[evidência 012](../evidence/012-fedora-1-0.md).

@@ -1,0 +1,6 @@
+{
+  "exitCode": 0,
+  "stdout": "\nrunning 2 tests\ntest services::ai_tools::identity::tests::private_filesystem_identity_and_worker_pipeline ... ok\ntest services::ai_tools::identity::tests::private_filesystem_version_failures_and_budget_release ... ok\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 130 filtered out; finished in 5.89s\n\n",
+  "stderr": "    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s\n     Running unittests src/lib.rs (src-tauri/target/debug/build/arp-poc/aaf73b5ec5e9076b/out/arp_poc-aaf73b5ec5e9076b)\n",
+  "scope": "G1-approved private synthetic fixtures, anonymous disk capture"
+}

@@ -1,0 +1,18 @@
+[
+  {
+    "device": "/dev/loop0",
+    "backing": "/home/piterortiz/dev/ArP/docs/evidence/assets/us5-identity/arp-ai-verity-drcojc69/disposable.ext4 (deleted)",
+    "unmountExitCode": 0,
+    "stdout": "Unmounted /dev/loop0.\n",
+    "stderr": "",
+    "sameBackingStillPresent": false
+  },
+  {
+    "device": "/dev/loop1",
+    "backing": "/home/piterortiz/dev/ArP/docs/evidence/assets/us5-identity/arp-ai-verity-z6tyc99g/disposable.ext4 (deleted)",
+    "unmountExitCode": 0,
+    "stdout": "Unmounted /dev/loop1.\n",
+    "stderr": "",
+    "sameBackingStillPresent": false
+  }
+]

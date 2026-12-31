@@ -1,0 +1,84 @@
+[
+  {
+    "name": "library-migrated",
+    "command": [
+      "cargo",
+      "test",
+      "--manifest-path",
+      "src-tauri/Cargo.toml",
+      "--offline",
+      "--locked",
+      "--lib",
+      "services::ai_",
+      "--",
+      "--test-threads=1"
+    ],
+    "exitCode": 0,
+    "expectedExitCode": 0,
+    "seconds": 8.815,
+    "stdout": "\nrunning 38 tests\ntest services::ai_mock::legacy_tests::ai_initial_absence_remains_pending_in_a_new_process ... ok\ntest services::ai_mock::legacy_tests::ai_initial_state_distinguishes_absence_from_explicit_none_and_existing_choices ... ok\ntest services::ai_mock::legacy_tests::ai_preferences_concurrent_access_returns_valid_record_or_explicit_refusal ... ok\ntest services::ai_mock::legacy_tests::ai_preferences_reject_project_storage_and_corrupt_records ... ok\ntest services::ai_mock::legacy_tests::ai_preferences_reject_stale_choice ... ignored, T023: grava\u00e7\u00e3o condicional por revis\u00e3o ainda n\u00e3o implementada\ntest services::ai_mock::legacy_tests::ai_preferences_round_trip_and_reject_option_like_models ... ok\ntest services::ai_mock::legacy_tests::ai_preferences_survive_process_restart ... ok\ntest services::ai_mock::legacy_tests::cancellation_and_missing_staged_context_are_explicit_errors ... ok\ntest services::ai_mock::legacy_tests::changing_index_or_project_rules_during_tool_execution_invalidates_the_answer ... ok\ntest services::ai_mock::legacy_tests::claude_runs_without_tools_in_an_empty_private_directory ... ok\ntest services::ai_mock::legacy_tests::codex_runs_read_only_with_shell_disabled_and_answer_file ... ok\ntest services::ai_mock::legacy_tests::context_changes_invalidate_reviewed_preview_and_cross_window_access_is_denied ... ok\ntest services::ai_mock::legacy_tests::preview_filters_staged_secrets_and_ignores_unstaged_and_diff_instructions ... ok\ntest services::ai_mock::legacy_tests::project_exclusions_are_applied_and_rule_changes_require_new_review ... ok\ntest services::ai_mock::legacy_tests::provider_response_is_redacted_in_every_returned_suggestion_field ... ok\ntest services::ai_mock::legacy_tests::real_tool_call_with_synthetic_diff ... ignored, chama o servi\u00e7o real da ferramenta de IA\ntest services::ai_mock::legacy_tests::reviewed_preview_without_qualified_tool_never_allows_legacy_path_generation ... ok\ntest services::ai_mock::legacy_tests::revocation_and_cancellation_collect_running_process_for_both_mock_providers ... ok\ntest services::ai_mock::legacy_tests::revoke_and_regrant_trust_cannot_reuse_an_old_context ... ok\ntest services::ai_mock::legacy_tests::tool_errors_bad_answers_and_cancellation_are_explicit ... ok\ntest services::ai_mock::legacy_tests::trusted_settings_customize_mock_but_cannot_enable_execution_or_network ... ok\ntest services::ai_mock::permit_tests::private_inflight_discard_revocation_close_and_rules_change ... ignored, G1 opt-in private fs-verity filesystem and freshly built internal supervisor required\ntest services::ai_mock::permit_tests::private_permit_owner_reuse_selection_context_and_trust_bindings ... ignored, G1 opt-in private fs-verity filesystem and freshly built internal supervisor required\ntest services::ai_tools::identity::tests::bounded_copy_rejects_overflow_cancellation_and_partial_disk_failure ... ok\ntest services::ai_tools::identity::tests::copy_read_error_is_not_silently_treated_as_eof ... ok\ntest services::ai_tools::identity::tests::private_filesystem_identity_and_worker_pipeline ... ignored, G1 opt-in private fs-verity filesystem and freshly built internal supervisor required\ntest services::ai_tools::identity::tests::private_filesystem_version_failures_and_budget_release ... ignored, G1 opt-in private fs-verity filesystem and freshly built internal supervisor required\ntest services::ai_tools::identity::tests::unsafe_shared_parent_and_non_absolute_paths_are_refused ... ok\ntest services::ai_tools::identity::tests::worker_refuses_paths_stdio_duplicate_and_invalid_descriptors ... ok\ntest services::ai_tools::validation::tests::exact_provider_versions_are_parsed ... ok\ntest services::ai_tools::validation::tests::incomplete_origin_runtime_or_argument_profile_is_not_qualified ... ok\ntest services::ai_tools::validation::tests::malformed_multiline_control_and_unqualified_version_styles_are_refused ... ok\ntest services::ai_tools::validation::tests::policy_accepts_only_exact_artifact_provider_and_parameters ... ok\ntest services::ai_tools::validation::tests::production_has_no_approved_artifacts ... ok\ntest services::ai_tools::validation_gate_tests::failed_pipe_read_cannot_be_accepted_as_a_valid_version_prefix ... ok\ntest services::ai_tools::validation_gate_tests::found_executable_is_rejected_before_generation_until_identity_is_validated ... ok\ntest services::ai_tools::validation_gate_tests::status_never_executes_an_unqualified_candidate ... ok\ntest services::ai_tools::validation_gate_tests::successful_child_that_refuses_stdin_is_not_successful_context_delivery ... ok\n\ntest result: ok. 32 passed; 0 failed; 6 ignored; 0 measured; 121 filtered out; finished in 1.74s\n\n",
+    "stderr": "   Compiling arp-poc v0.1.0 (/home/piterortiz/dev/ArP/src-tauri)\n    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.01s\n     Running unittests src/lib.rs (src-tauri/target/debug/build/arp-poc/19a976529dd5b1be/out/arp_poc-19a976529dd5b1be)\n"
+  },
+  {
+    "name": "ipc-unit",
+    "command": [
+      "cargo",
+      "test",
+      "--manifest-path",
+      "src-tauri/Cargo.toml",
+      "--offline",
+      "--locked",
+      "--lib",
+      "ipc::tests::ai_",
+      "--",
+      "--test-threads=1"
+    ],
+    "exitCode": 0,
+    "expectedExitCode": 0,
+    "seconds": 0.205,
+    "stdout": "\nrunning 2 tests\ntest ipc::tests::ai_generate_requires_opaque_permit_and_refuses_execution_parameters ... ok\ntest ipc::tests::ai_start_rejects_provider_or_model_changed_since_review ... ok\n\ntest result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 157 filtered out; finished in 0.00s\n\n",
+    "stderr": "    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.14s\n     Running unittests src/lib.rs (src-tauri/target/debug/build/arp-poc/19a976529dd5b1be/out/arp_poc-19a976529dd5b1be)\n"
+  },
+  {
+    "name": "clippy",
+    "command": [
+      "cargo",
+      "clippy",
+      "--manifest-path",
+      "src-tauri/Cargo.toml",
+      "--offline",
+      "--locked",
+      "--all-targets",
+      "--",
+      "-D",
+      "warnings"
+    ],
+    "exitCode": 0,
+    "expectedExitCode": 0,
+    "seconds": 14.693,
+    "stdout": "",
+    "stderr": "   Compiling arp-poc v0.1.0 (/home/piterortiz/dev/ArP/src-tauri)\n    Finished `dev` profile [unoptimized + debuginfo] target(s) in 14.61s\n"
+  },
+  {
+    "name": "release-fixture-rejected",
+    "command": [
+      "cargo",
+      "check",
+      "--manifest-path",
+      "src-tauri/Cargo.toml",
+      "--offline",
+      "--locked",
+      "--release",
+      "--features",
+      "us5-desktop-fixture",
+      "-j",
+      "2"
+    ],
+    "exitCode": 101,
+    "expectedExitCode": 101,
+    "seconds": 74.534,
+    "stdout": "",
+    "stderr": "    Checking libc v0.2.191\n    Checking serde_core v1.0.230\n    Checking bitflags v2.13.2\n    Checking memchr v2.8.3\n    Checking glib-sys v0.22.11\n    Checking smallvec v1.16.6\n    Checking gobject-sys v0.22.9\n    Checking pin-project-lite v0.2.19\n    Checking cfg-if v1.0.5\n    Checking futures-core v0.3.34\n    Checking gio-sys v0.22.11\n    Checking slab v0.4.12\n    Checking futures-task v0.3.34\n    Checking futures-util v0.3.34\n    Checking serde v1.0.230\n    Checking zerofrom v0.1.8\n    Checking stable_deref_trait v1.2.1\n    Checking yoke v0.8.4\n    Checking futures-channel v0.3.34\n    Checking typenum v1.20.1\n    Checking futures-executor v0.3.34\n    Checking glib v0.22.11\n    Checking futures-io v0.3.34\n    Checking pango-sys v0.22.11\n    Checking cairo-sys-rs v0.22.9\n    Checking gdk-pixbuf-sys v0.22.9\n    Checking zerovec v0.11.9\n    Checking log v0.4.35\n    Checking gdk-sys v0.19.0\n    Checking once_cell v1.21.4\n    Checking tinystr v0.8.5\n    Checking litemap v0.8.3\n    Checking utf_types v1.0.0\n    Checking writeable v0.6.4\n    Checking icu_locale_core v2.4.0\n    Checking utf8_iter v1.1.0\n    Checking potential_utf v0.1.6\n    Checking zerotrie v0.2.5\n    Checking icu_provider v2.4.0\n    Checking icu_collections v2.4.0\n    Checking atk-sys v0.19.0\n    Checking icu_properties_data v2.4.0\n    Checking icu_normalizer_data v2.4.0\n    Checking crossbeam-utils v0.8.23\n    Checking hybrid-array v0.4.15\n    Checking itoa v1.0.19\n    Checking percent-encoding v2.3.2\n    Checking getrandom v0.4.3\n    Checking icu_normalizer v2.4.0\n    Checking icu_properties v2.4.0\n    Checking memoffset v0.9.1\n    Checking gtk-sys v0.19.0\n    Checking gio v0.22.11\n    Checking cairo-rs v0.22.11\n    Checking aho-corasick v1.1.5\n    Checking regex-syntax v0.8.12\n    Checking winnow v1.0.5\n    Checking regex-automata v0.4.19\n    Checking zmij v1.0.23\n    Checking atk v0.19.0\n    Checking field-offset v0.3.6\n    Checking idna_adapter v1.2.2\n    Checking uuid v1.29.3\n    Checking linux-raw-sys v0.12.1\n    Checking num-conv v0.2.2\n    Checking powerfmt v0.2.1\n    Checking time-core v0.1.9\n    Checking deranged v0.5.9\n    Checking time v0.3.55\n    Checking pango v0.22.9\n    Checking gdk-pixbuf v0.22.11\n    Checking rustix v1.1.6\n    Checking gdk v0.19.0\n    Checking gtk v0.19.0\n    Checking thiserror v2.0.21\n    Checking soup3-sys v0.9.0\n    Checking idna v1.1.0\n    Checking serde_json v1.0.157\n    Checking javascriptcore-rs-sys v2.0.0\n    Checking form_urlencoded v1.2.3\n    Checking same-file v1.0.6\n    Checking alloc-no-stdlib v3.0.0\n    Checking bytes v1.12.2\n    Checking alloc-stdlib v0.3.0\n    Checking walkdir v2.5.1\n    Checking typeid v1.0.3\n    Checking url v2.5.9\n    Checking x11 v2.21.0\n    Checking crypto-common v0.2.2\n    Checking dpi v0.1.2\n    Checking web-time v1.1.0\n    Checking siphasher v1.0.4\n    Checking fnv v1.0.7\n    Checking parking v2.2.1\n    Checking equivalent v1.0.3\n    Checking hashbrown v0.17.2\n    Checking raw-window-handle v0.6.2\n    Checking indexmap v2.14.2\n    Checking event-listener v5.4.2\n    Checking cfb v0.14.0\n    Checking phf_shared v0.14.0\n    Checking erased-serde v0.4.11\n    Checking anyhow v1.0.105\n    Checking gdkx11-sys v0.19.0\n    Checking num-traits v0.2.19\n    Checking brotli-decompressor v6.4.1\n    Checking http v1.5.0\n    Checking javascriptcore-rs v2.0.0\n    Checking webkit2gtk-sys v3.0.0\n    Checking jsonptr v0.8.2\n    Checking soup3 v0.9.0\n    Checking regex v1.13.2\n    Checking toml_parser v1.1.7+spec-1.1.0\n   Compiling tauri v2.13.0\n    Checking libloading v0.8.9\n    Checking quick-xml v0.42.0\n    Checking toml_datetime v1.1.3+spec-1.1.0\n    Checking serde_spanned v1.1.3\n    Checking toml_writer v1.2.0+spec-1.1.0\n    Checking base64 v0.23.1\n    Checking option-ext v0.2.0\n    Checking scopeguard v1.2.0\n    Checking lock_api v0.4.14\n    Checking dirs-sys v0.5.0\n    Checking plist v1.10.5\n    Checking toml v1.2.3+spec-1.1.0\n    Checking parking_lot_core v0.9.12\n    Checking dlib v0.5.3\n    Checking urlpattern v0.6.0\n    Checking json-patch v5.0.0\n    Checking brotli v9.1.3\n    Checking webkit2gtk v3.0.0\n    Checking cookie v0.18.3\n    Checking serde-untagged v0.1.9\n    Checking x11-dl v2.21.0\n    Checking libdbus-sys v0.2.7\n    Checking phf v0.14.0\n    Checking infer v0.22.0\n    Checking event-listener-strategy v0.5.4\n    Checking concurrent-queue v2.5.0\n    Checking crossbeam-channel v0.5.17\n    Checking serde_with v3.25.0\n    Checking glob v0.3.4\n    Checking downcast-rs v1.2.1\n    Checking cmov v0.5.4\n    Checking semver v1.0.28\n    Checking dunce v1.0.5\n    Checking ctor v1.0.14\n    Checking ctutils v0.4.8\n    Checking dlopen2 v0.8.2\n    Checking async-channel v2.5.0\n    Checking tauri-utils v2.11.0\n    Checking dbus v0.9.12\n    Checking generic-array v0.14.7\n    Checking wayland-sys v0.31.11\n    Checking parking_lot v0.12.5\n    Checking dirs v7.0.0\n    Checking num-integer v0.1.47\n    Checking gdkx11 v0.19.0\n    Checking block-padding v0.4.2\n    Checking block-buffer v0.12.1\n    Checking gdkwayland-sys v0.19.0\n    Checking const-oid v0.10.3\n    Checking scoped-tls v1.0.1\n    Checking wayland-backend v0.3.17\n    Checking tauri-runtime v2.13.0\n    Checking digest v0.11.3\n    Checking tao v0.38.0\n    Checking inout v0.2.6\n    Checking wry v0.58.2\n   Compiling tauri-plugin-fs v2.7.1\n    Checking tracing-core v0.1.36\n    Checking keyboard-types v0.8.3\n    Checking serialize-to-javascript v0.1.2\n    Checking tracing v0.1.44\n    Checking tauri-runtime-wry v2.13.0\n    Checking muda v0.22.0\n   Compiling tauri-macros v2.8.0\n    Checking cipher v0.5.2\n    Checking wayland-client v0.31.15\n    Checking getrandom v0.3.4\n    Checking num-bigint v0.4.8\n    Checking crypto-common v0.1.7\n    Checking block-buffer v0.10.4\n    Checking tokio v1.54.1\n    Checking socket2 v0.6.5\n    Checking const-oid v0.9.6\n    Checking cpufeatures v0.3.1\n    Checking mime v0.3.18\n    Checking digest v0.10.7\n    Checking thiserror v1.0.69\n    Checking zruntime v0.2.4\n    Checking num-rational v0.4.2\n   Compiling tauri-plugin-dialog v2.8.4\n    Checking wayland-protocols v0.32.13\n    Checking inotify-sys v0.1.8\n    Checking crossbeam-epoch v0.9.21\n    Checking hmac v0.13.0\n    Checking num-iter v0.1.46\n    Checking num-complex v0.4.6\n    Checking zbus_utils v6.2.0\n    Checking zcheapstr v1.4.0\n    Checking ordered-stream v0.2.0\n    Checking bstr v1.14.0\n    Checking cpubits v0.1.1\n    Checking endi v1.1.1\n    Checking hex v0.4.3\n    Checking pollster v0.4.0\n    Checking cpufeatures v0.2.17\n    Checking sha1 v0.10.7\n    Checking rfd v0.17.2\n    Checking zbus v6.6.0\n    Checking aes v0.9.4\n    Checking globset v0.4.22\n    Checking num v0.4.3\n    Checking hkdf v0.13.0\n    Checking crossbeam-deque v0.8.8\n    Checking inotify v0.11.5\n    Checking nix v0.28.0\n    Checking filedescriptor v0.8.3\n   Compiling arp-poc v0.1.0 (/home/piterortiz/dev/ArP/src-tauri)\n    Checking sha2 v0.11.3\n    Checking cbc v0.2.1\n    Checking mio v1.2.5\n    Checking serial2 v0.2.39\n    Checking notify-types v2.3.1\n    Checking shell-words v1.1.1\n    Checking portable-pty v0.9.0\n    Checking notify v8.2.0\n    Checking secret-service v6.0.0\nerror: failed to run custom build command for `arp-poc v0.1.0 (/home/piterortiz/dev/ArP/src-tauri)`\n\nCaused by:\n  process didn't exit successfully: `/home/piterortiz/dev/ArP/src-tauri/target/release/build/arp-poc/73cd62f37ab28034/out/build_script_build` (exit status: 101)\n  --- stdout\n  cargo:rerun-if-changed=../scripts/poc/us5-desktop-fixture/tool.c\n  cargo:rerun-if-changed=../scripts/poc/us5-desktop-fixture/build.py\n\n  --- stderr\n\n  thread 'main' (408712) panicked at build.rs:5:9:\n  assertion `left == right` failed: US5 fixture is debug-only; release is forbidden\n    left: Ok(\"release\")\n   right: Ok(\"debug\")\n  note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nwarning: build failed, waiting for other jobs to finish...\n",
+    "guardMatched": true
+  }
+]
